@@ -71,9 +71,9 @@ const addOne = (id: string) => {
       >
         <GripVertical v-if="editable" class="drag-handle size-3.5 shrink-0 text-muted-foreground cursor-grab" />
         <Badge variant="outline" class="text-xs">
-          {{ routeById.get(id)?.overrideName || routeById.get(id)?.name || id.slice(0, 8) }}
+          {{ routeById.get(id)?.name || id.slice(0, 8) }}
         </Badge>
-        <span class="text-muted-foreground">{{ routeById.get(id)?.outbound ?? "?" }}</span>
+        <span class="text-muted-foreground">{{ routeById.get(id)?.outbound }}<template v-if="routeById.get(id)?.overrideName"> [{{ routeById.get(id)?.overrideName }}]</template></span>
         <span class="flex-1"></span>
         <Button
           v-if="editable"
@@ -102,9 +102,9 @@ const addOne = (id: string) => {
             class="flex flex-col items-start gap-0 w-full px-1 py-1 rounded hover:bg-accent text-left"
             @click="addOne(r.id)"
           >
-            <span class="text-xs truncate">{{ r.overrideName || r.name }}</span>
+            <span class="text-xs truncate">{{ r.name }}</span>
             <span class="text-xs text-muted-foreground truncate">
-              {{ r.outbound }} · {{ r.rulesets.length }} 规则集
+              {{ r.outbound }}<template v-if="r.overrideName"> [{{ r.overrideName }}]</template> · {{ r.rulesets.length }} 规则集
             </span>
           </button>
           <p v-if="!filtered.length" class="text-xs text-muted-foreground px-1 py-2">无可添加路由</p>

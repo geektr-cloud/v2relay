@@ -11,7 +11,7 @@ import { Check, Copy, File, SquarePen, Trash2 } from "lucide-vue-next";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";
 
-type Row = { id: string; name: string; type: string; overrideName: string; apiToken: string };
+type Row = { id: string; name: string; overrideName: string; apiToken: string };
 
 const { useAll, useRemoval } = useAppConfigStore();
 const [items] = useAll();
@@ -26,7 +26,7 @@ const CLASH_UPDATE_INTERVAL_MIN = 24 * 60;
 const subUrl = (token: string) => (token ? `${window.location.origin}/sub/${token}` : "");
 const importUrl = (row: Row) => {
   const url = subUrl(row.apiToken);
-  if (!url || row.type !== "clash") return "";
+  if (!url) return "";
   const name = row.overrideName || row.name;
   const q = new URLSearchParams({ url, name, "update-interval": String(CLASH_UPDATE_INTERVAL_MIN) });
   return `clash://install-config?${q.toString()}`;
@@ -52,7 +52,6 @@ const copyValue = (key: string, value: string) => {
       <TableHeader>
         <TableRow>
           <TableHead>名称</TableHead>
-          <TableHead>类型</TableHead>
           <TableHead class="w-[120px]">操作</TableHead>
           <TableHead class="w-[100px]">订阅</TableHead>
           <TableHead class="w-[100px]">导入</TableHead>
@@ -65,7 +64,6 @@ const copyValue = (key: string, value: string) => {
               {{ row.name }}
             </Route>
           </TableCell>
-          <TableCell>{{ row.type || "—" }}</TableCell>
           <TableCell>
             <Button variant="ghost" size="icon" as-child>
               <RouterLink :to="{ name: 'app-config-detail', params: { idOrName: row.id } }">
@@ -102,7 +100,7 @@ const copyValue = (key: string, value: string) => {
               variant="ghost"
               size="icon"
               :disabled="!importUrl(row)"
-              :title="importUrl(row) ? '复制导入链接 (clash://)' : 'clash 类型且已轮换 API Token 后可用'"
+              :title="importUrl(row) ? '复制导入链接 (clash://)' : '需先轮换生成 API Token'"
               @click="copyValue(`import-${row.id}`, importUrl(row))"
             >
               <Check v-if="copiedKey === `import-${row.id}`" />

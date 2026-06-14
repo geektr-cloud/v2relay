@@ -6,8 +6,7 @@ import { Check, Copy, Edit, RefreshCw } from "lucide-vue-next";
 import { VueMonacoEditor } from "@guolao/vue-monaco-editor";
 import { useAppConfigStore } from "@/stores/app-configs";
 import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
-import { CopyBtn, DataItem, DataView, QrBtn, VSeparator } from "@/components/DataView";
-import CopyTag from "@/components/DataView/CopyTag.vue";
+import { CopyBtn, CopyTag, DataItem, DataView, QrBtn, VSeparator } from "@/components/DataView";
 import Button from "@/components/ui/button/Button.vue";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { client, rpc } from "@/utils/api";
@@ -60,7 +59,6 @@ const CLASH_UPDATE_INTERVAL_MIN = 24 * 60;
 /** clash:// install URL for one-tap import on clients that support the URL scheme. */
 const importUrl = computed(() => {
   if (!subUrl.value || !item.value) return "";
-  if (item.value.type !== "clash") return "";
   const name = item.value.overrideName || item.value.name;
   const q = new URLSearchParams({
     url: subUrl.value,
@@ -69,11 +67,6 @@ const importUrl = computed(() => {
   });
   return `clash://install-config?${q.toString()}`;
 });
-const language = computed(() =>
-  item.value?.type === "clash" ? "yaml" : item.value?.type === "v2ray" ? "json" : "plaintext",
-);
-const usesRoutesPicker = computed(() => item.value?.type === "clash");
-
 const rotate = async () => {
   if (!item.value) return;
   if (!confirm("轮换后旧订阅链接立即失效，确认轮换？")) return;
@@ -148,7 +141,7 @@ const { copy, copied } = useClipboard();
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>
             <DataItem v-if="item.overrideName" label="展示名称">{{ item.overrideName }}</DataItem>
-            <DataItem label="类型">{{ item.type || "—" }}</DataItem>
+            <DataItem label="保留 no-resolve">{{ item.keepNoResolve ? "是" : "否" }}</DataItem>
             <DataItem label="API Token">
               <template v-if="item.apiToken">
                 <CopyTag :value="item.apiToken" />
@@ -188,7 +181,7 @@ const { copy, copied } = useClipboard();
         <CardContent>
           <VueMonacoEditor
             :value="item.template"
-            :language="language"
+            language="yaml"
             theme="vs-dark"
             :options="readonlyOptions"
             height="320px"
@@ -201,8 +194,7 @@ const { copy, copied } = useClipboard();
           <CardTitle class="text-base">配置</CardTitle>
         </CardHeader>
         <CardContent>
-          <RoutesConfig v-if="usesRoutesPicker" :model-value="item.config" :editable="false" />
-          <CopyTag v-else :value="JSON.stringify(item.config, null, 2)" />
+          <RoutesConfig :model-value="item.config" :editable="false" />
         </CardContent>
       </Card>
 
@@ -231,7 +223,7 @@ const { copy, copied } = useClipboard();
           <VueMonacoEditor
             v-else
             :value="rendered"
-            :language="language"
+            language="yaml"
             theme="vs-dark"
             :options="readonlyOptions"
             height="480px"

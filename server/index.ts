@@ -36,17 +36,14 @@ export const app = new Hono()
     if (!item) throw HttpErr(404, "not found");
     const filter = item.nodeFilter as import("@server/core/nodes/node-filter").Filter;
     const displayName = item.overrideName || item.name;
-    if (item.type === "clash") {
-      const adapter = new ClashConfigAdapter(
-        item.template,
-        item.config as ClashConfigData,
-        filter,
-        displayName,
-        item.keepNoResolve,
-      );
-      return adapter.send();
-    }
-    throw HttpErr(400, "type not supported");
+    const adapter = new ClashConfigAdapter(
+      item.template,
+      item.config as ClashConfigData,
+      filter,
+      displayName,
+      item.keepNoResolve,
+    );
+    return adapter.send();
   });
 
 export type AppType = typeof app;
