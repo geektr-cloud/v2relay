@@ -58,7 +58,7 @@ export const useFormModel = (Form: Component) => {
             class: "flex overflow-y-auto py-[10vh]",
             contentClass: "m-auto flex flex-col max-w-5xl px-4",
             focusTrap: false,
-            zIndexFn: ({ index }) => 1000 + index,
+            zIndexFn: ({ index }) => 50 + index,
           },
           {
             default: () =>
