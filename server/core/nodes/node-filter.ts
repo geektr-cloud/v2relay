@@ -53,7 +53,12 @@ export interface Price {
   value: number;
 }
 
-export type Filter = None | All | And | Or | Not | Subscription | Tag | Protocol | Name | Price;
+export interface Nodes {
+  type: "nodes";
+  value: string[];
+}
+
+export type Filter = None | All | And | Or | Not | Subscription | Tag | Protocol | Name | Price | Nodes;
 
 export const filterSchema: z.ZodType<Filter> = z.lazy(() =>
   z.union([
@@ -74,6 +79,7 @@ export const filterSchema: z.ZodType<Filter> = z.lazy(() =>
       }),
     }),
     z.object({ type: z.literal("price"), value: z.number() }),
+    z.object({ type: z.literal("nodes"), value: z.array(z.string()) }),
   ]),
 );
 
@@ -104,6 +110,8 @@ export function match(node: Node, rules: Filter): boolean {
       return true;
     case "price":
       return node.price <= rules.value;
+    case "nodes":
+      return rules.value.includes(node.id);
   }
 }
 

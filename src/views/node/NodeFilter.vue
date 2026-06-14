@@ -17,6 +17,7 @@ import {
 import { useAllTagsStore } from "@/stores/tags";
 import { useNodeStore } from "@/stores/nodes";
 import SubscriptionSelect from "@/views/subscription/SubscriptionSelect.vue";
+import NodeMultiSelect from "@/views/app-config/NodeMultiSelect.vue";
 import type { nodeFilter } from "@server/core/nodes";
 
 type Filter = nodeFilter.Filter;
@@ -39,6 +40,7 @@ const TYPE_LABELS: Record<FilterType, string> = {
   protocol: "协议",
   name: "名称",
   price: "最大价格",
+  nodes: "指定节点",
 };
 
 function blankFilter(type: FilterType): Filter {
@@ -63,6 +65,8 @@ function blankFilter(type: FilterType): Filter {
       return { type: "name", value: {} };
     case "price":
       return { type: "price", value: 0 };
+    case "nodes":
+      return { type: "nodes", value: [] };
   }
 }
 
@@ -142,6 +146,14 @@ function setPrice(v: string) {
   const n = parseFloat(v);
   priceValue.value = Number.isFinite(n) && n >= 0 ? n : 0;
 }
+
+// ── nodes helpers ─────────────────────────────────────────────────────────────
+const nodesValue = computed<string[]>({
+  get: () => (model.value.type === "nodes" ? model.value.value : []),
+  set: (v: string[]) => {
+    if (model.value.type === "nodes") model.value = { type: "nodes", value: v };
+  },
+});
 
 // ── tag / protocol options ────────────────────────────────────────────────────
 const allTagsStore = useAllTagsStore();
@@ -260,6 +272,11 @@ const indentClass = computed(() => (depth.value > 0 ? "border-l-2 pl-3" : ""));
           @change="(e: Event) => setPrice((e.target as HTMLInputElement).value)"
         />
       </Field>
+    </div>
+
+    <!-- nodes -->
+    <div v-if="model.type === 'nodes'" class="mt-1">
+      <NodeMultiSelect v-model="nodesValue" :editable="editable" />
     </div>
 
     <!-- not -->
