@@ -1,19 +1,51 @@
-name: Build mihomo image
+name: Build mihomo
 
 on:
   push:
     branches: [main]
     paths:
-      - "docker/mihomo/**"
-      - ".github/workflows/mihomo-image.yml"
+      - "tools/mihomo/**"
+      - ".github/workflows/mihomo.yml"
   workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}/mihomo
+  IMAGE_NAME: ${{ github.repository }}/v2relay-mihomo
 
 jobs:
-  build:
+  binaries:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/mihomo/go.mod
+          cache-dependency-path: tools/mihomo/go.sum
+
+      - name: Build binary
+        working-directory: tools/mihomo
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          go build -trimpath -ldflags="-s -w" \
+            -o "v2relay-mihomo-linux-${{ matrix.arch }}" .
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2relay-mihomo-linux-${{ matrix.arch }}
+          path: tools/mihomo/v2relay-mihomo-linux-${{ matrix.arch }}
+          if-no-files-found: error
+
+  image:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -47,7 +79,7 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: docker/mihomo
+          context: tools/mihomo
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
