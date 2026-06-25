@@ -1,4 +1,4 @@
 export interface AppConfigAdapter {
   serialize(): Promise<string>;
-  send(): Promise<Response>;
+  send(req?: Request): Promise<Response>;
 }

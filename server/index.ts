@@ -29,7 +29,7 @@ export const app = new Hono()
   .route("/api/routes", routeRoutes)
   .route("/api/static-files", staticFileRoutes)
   .route("/files", publicStaticFileRoutes)
-  .get("/sub/:token", async (c) => {
+  .on(["GET", "HEAD"], "/sub/:token", async (c) => {
     const token = c.req.param("token");
     if (!token) throw HttpErr(404, "not found");
     const item = await prisma.appConfig.findFirst({ where: { apiToken: token } });
@@ -43,7 +43,7 @@ export const app = new Hono()
       displayName,
       item.keepNoResolve,
     );
-    return adapter.send();
+    return adapter.send(c.req.raw);
   });
 
 export type AppType = typeof app;

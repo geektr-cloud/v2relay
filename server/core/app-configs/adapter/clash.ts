@@ -138,16 +138,46 @@ export class ClashConfigAdapter implements AppConfigAdapter {
     return YAML.stringify(await this.build());
   }
 
-  async send(): Promise<Response> {
+  async send(req?: Request): Promise<Response> {
+    const body = await this.serialize();
+
+    // Weak ETag over the rendered body so clients can revalidate cheaply.
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+    const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const etag = `"${hex}"`;
+
     const headers: Record<string, string> = {
       "content-type": "text/yaml; charset=utf-8",
       "profile-update-interval": String(this.updateIntervalHours),
+      etag,
     };
     if (this.displayName) {
       // RFC 5987 encoded form so clients show non-ASCII names correctly.
       const encoded = encodeURIComponent(this.displayName);
       headers["content-disposition"] = `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`;
     }
-    return new Response(await this.serialize(), { headers });
+
+    // Conditional request: ETag matches → 304, no body, same validators.
+    const inm = req?.headers.get("if-none-match");
+    if (inm && etagMatches(inm, etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+
+    // HEAD must mirror GET headers exactly but carry no body.
+    if (req?.method === "HEAD") {
+      return new Response(null, { headers });
+    }
+
+    return new Response(body, { headers });
   }
+}
+
+// Matches an `If-None-Match` header value (comma-separated list, `*`, or weak
+// `W/` prefixed tags) against our strong ETag, ignoring the weak prefix.
+function etagMatches(ifNoneMatch: string, etag: string): boolean {
+  const strip = (t: string) => t.trim().replace(/^W\//, "");
+  const target = strip(etag);
+  return ifNoneMatch
+    .split(",")
+    .some((t) => t.trim() === "*" || strip(t) === target);
 }
