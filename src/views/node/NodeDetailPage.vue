@@ -2,64 +2,94 @@
 import { computed } from "vue";
 import YAML from "yaml";
 import { useClipboard } from "@vueuse/core";
-import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
-import { CopyBtn, DataItem, DataView, VSeparator } from "@/components/DataView";
 import { useRouteParams } from "@vueuse/router";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useNodeStore } from "@/stores/nodes";
+import { useRouter } from "vue-router";
 import { Edit } from "@lucide/vue";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import Route from "@/components/DataView/Route.vue";
-import NodeEditor from "./NodeEditor.vue";
+import { RemovalButton, useFormModel } from "@acrux/ui/actions";
+import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
+import { CodeBlock, DataItem, DataView, MultiLine, Route } from "@acrux/ui/display";
+import { PageDetail } from "@acrux/ui/page";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Button } from "@acrux/ui/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { useNodeStore } from "@/stores/nodes";
 import { parseClash } from "@/utils/protocols";
 
 const id = useRouteParams<string>("id");
+const router = useRouter();
 const { useRemoval, useItem } = useNodeStore();
-const { update } = useFormModel(NodeEditor);
-
+const { update } = useFormModel(() => import("./NodeEditor.vue"));
 const [item, status, reload] = useItem(id);
-
 const removal = useRemoval(id);
 
 const protocol = computed(() => (item.value ? parseClash(item.value.connInfo) : null));
+const connInfoText = computed(() => (item.value ? (JSON.stringify(item.value.connInfo, null, 2) ?? "null") : ""));
+const canExportClash = computed(() => Boolean(protocol.value?.toClash()));
+const canExportV2Ray = computed(() => Boolean(protocol.value?.toV2Ray()));
 
 const { copy } = useClipboard();
+const copyAs = async (format: "url" | "clash" | "v2ray") => {
+  const current = protocol.value;
+  if (!current) return;
 
-const copyAs = (format: "url" | "clash" | "v2ray") => {
-  const p = protocol.value;
-  if (!p) return;
-  if (format === "url") {
-    copy(p.toUrl());
-  } else if (format === "clash") {
-    const c = p.toClash();
-    if (c) copy(YAML.stringify(c));
-  } else {
-    const v = p.toV2Ray();
-    if (v) copy(JSON.stringify(v, null, 2));
+  let value: string | undefined;
+  if (format === "url") value = current.toUrl();
+  if (format === "clash") {
+    const clash = current.toClash();
+    if (clash) value = YAML.stringify(clash);
   }
+  if (format === "v2ray") {
+    const v2ray = current.toV2Ray();
+    if (v2ray) value = JSON.stringify(v2ray, null, 2);
+  }
+  if (value !== undefined) await copy(value);
+};
+
+const onRemoved = () => {
+  void router.push({ name: "nodes" });
 };
 </script>
 
 <template>
-  <DetailPage :loading="status.loading" :error="status.error" @retry="reload">
+  <PageDetail
+    :title="item?.name || '节点详情'"
+    :back-to="{ name: 'nodes' }"
+    :loading="status.loading"
+    :error="status.error"
+    :empty="!status.loading && !item"
+    empty-title="节点不存在"
+    empty-description="该节点可能已被删除，或链接中的 ID 不正确。"
+    @retry="void reload()"
+  >
+    <template #actions>
+      <template v-if="item">
+        <IconBtn
+          :icon="Edit"
+          variant="secondary"
+          :aria-label="`编辑节点 ${item.name || item.id}`"
+          :title="`编辑节点 ${item.name || item.id}`"
+          @click="update(item.id)"
+        />
+        <RemovalButton
+          :ctx="removal"
+          :message="`确定删除节点 ${item.name || item.id}？不可恢复。`"
+          :trigger-label="`删除节点 ${item.name || item.id}`"
+          @removed="onRemoved"
+        />
+      </template>
+    </template>
+
     <template v-if="item">
       <Card>
         <CardHeader>
           <CardTitle class="text-base">节点信息</CardTitle>
-          <CardAction>
-            <Button variant="secondary" @click="update(item!.id)">
-              <Edit />
-            </Button>
-            <RemovalButton :ctx="removal" confirm="确定删除此节点？不可恢复。" />
-          </CardAction>
         </CardHeader>
         <CardContent>
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
               <VSeparator />
-              <CopyBtn :value="item.id" />
+              <CopyBtn :value="item.id" label="复制节点 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name || "—" }}</DataItem>
             <DataItem label="协议">
@@ -74,18 +104,20 @@ const copyAs = (format: "url" | "clash" | "v2ray") => {
             </DataItem>
             <DataItem label="价格">
               <span class="tabular-nums">{{ item.price.toFixed(2) }}</span>
-              <span class="text-muted-foreground ml-1 text-xs">¥/GiB</span>
+              <span class="ml-1 text-xs text-muted-foreground">¥/GiB</span>
             </DataItem>
             <DataItem label="标签">
               <div v-if="item.tags.length" class="flex flex-wrap gap-1">
-                <Badge v-for="(tag, i) in item.tags" :key="i" variant="outline">{{ tag }}</Badge>
+                <Badge v-for="(tag, index) in item.tags" :key="`${tag}-${index}`" variant="outline">{{ tag }}</Badge>
               </div>
               <span v-else class="text-muted-foreground">—</span>
             </DataItem>
-            <DataItem label="备注">{{ item.remark || "—" }}</DataItem>
+            <DataItem label="备注">
+              <MultiLine :value="item.remark" />
+            </DataItem>
             <DataItem label="所属订阅">
-              <Route :to="{ name: 'subscription-detail', params: { id: item.subscriptionId } }">
-                {{ item.subscription.name }}
+              <Route :to="{ name: 'subscription-detail', params: { id: item.subscriptionId } }" variant="raw">
+                {{ item.subscription.name || item.subscription.id }}
               </Route>
             </DataItem>
           </DataView>
@@ -96,21 +128,43 @@ const copyAs = (format: "url" | "clash" | "v2ray") => {
         <CardHeader>
           <CardTitle class="text-base">连接信息</CardTitle>
           <CardAction>
-            <Button variant="ghost" size="sm" :disabled="!protocol" @click="copyAs('url')">Url</Button>
-            <Button variant="ghost" size="sm" :disabled="!protocol || !protocol.toClash()" @click="copyAs('clash')"
-              >Clash</Button
+            <Button
+              variant="ghost"
+              size="sm"
+              :disabled="!protocol"
+              :aria-label="`导出节点 ${item.name || item.id} 为 Url`"
+              @click="void copyAs('url')"
             >
-            <Button variant="ghost" size="sm" :disabled="!protocol || !protocol.toV2Ray()" @click="copyAs('v2ray')"
-              >V2Ray</Button
+              Url
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              :disabled="!canExportClash"
+              :aria-label="`导出节点 ${item.name || item.id} 为 Clash`"
+              @click="void copyAs('clash')"
             >
+              Clash
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              :disabled="!canExportV2Ray"
+              :aria-label="`导出节点 ${item.name || item.id} 为 V2Ray`"
+              @click="void copyAs('v2ray')"
+            >
+              V2Ray
+            </Button>
           </CardAction>
         </CardHeader>
         <CardContent>
-          <pre class="bg-muted rounded-md p-4 font-mono text-xs overflow-x-auto whitespace-pre-wrap break-all">{{
-            JSON.stringify(item.connInfo, null, 2)
-          }}</pre>
+          <CodeBlock
+            :value="connInfoText"
+            :copy-label="`复制节点 ${item.name || item.id} 的连接信息`"
+            max-height="60vh"
+          />
         </CardContent>
       </Card>
     </template>
-  </DetailPage>
+  </PageDetail>
 </template>

@@ -15,7 +15,7 @@ const ip = z.union([z.ipv4(), z.ipv6()]);
 const priceRate = z.number().min(0);
 const price = z.number().min(0);
 const tags = z.array(z.string().trim());
-const connInfo = z.any();
+const connInfo = z.json();
 
 // ── single schema for create, update, and client-side form validation ─────────
 // 必须完成一个完整的 Node 的 schema
@@ -36,27 +36,17 @@ export const newItem = (): Node => ({
   connInfo: {},
 });
 
-// 对于业务中实际需要的每一类变体，都应该有对应的 schema，只允许在这个文件里派生 Schema
-// 此处的用于 aggregate 查询
+// Node 管理列表始终携带完整 Subscription；前端筛选与选择组件依赖父记录字段。
 export const aggregatedNode = node.extend({ subscription });
 export type AggregatedNode = z.infer<typeof aggregatedNode>;
 
 // ── api schemas ──────────────────────────────────────────────────────────────
 
 export const create = {
-  body: node,
+  // id 由数据库或订阅同步的 UUIDv5 流程管理，普通创建禁止下发。
+  body: node.omit({ id: true }),
 };
 
 export const upsert = {
-  body: node.extend({ id: z.union([id, z.literal("")]).optional() }),
-};
-
-const aggregate = z.enum(["true", "false"]).transform(Boolean).optional().default(false);
-
-export const fetch = {
-  query: z.object({ aggregate }).optional().default({ aggregate: false }),
-};
-
-export const fetchAll = {
-  query: z.object({ aggregate, subscriptionId: z.string().optional() }).optional().default({ aggregate: false }),
+  body: node.omit({ id: true }).extend({ id: z.union([id, z.literal("")]).optional() }),
 };

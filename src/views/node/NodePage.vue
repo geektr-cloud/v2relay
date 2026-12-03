@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { useFormModel } from "@acrux/ui/actions";
+import { PageEntry } from "@acrux/ui/page";
 import { useNodeStore } from "@/stores/nodes";
 import NodeList from "./NodeList.vue";
-import NodeEditor from "./NodeEditor.vue";
-import { PageEntry, useFormModel } from "@/components/CMS";
 
 const { useAll } = useNodeStore();
-const { create } = useFormModel(NodeEditor);
+const { create } = useFormModel(() => import("./NodeEditor.vue"));
 
 const [items, status, refresh] = useAll();
 </script>

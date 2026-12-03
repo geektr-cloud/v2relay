@@ -1,18 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { CopyTag, JsonTextArea } from "@/components/DataView";
+import { computed, ref, useId } from "vue";
+import { FormShell } from "@acrux/ui/actions";
+import { CopyTag } from "@acrux/ui/display";
+import { JsonTextArea } from "@acrux/ui/fields";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@acrux/ui/ui/field";
+import { Input } from "@acrux/ui/ui/input";
+import { Textarea } from "@acrux/ui/ui/textarea";
 import {
   TagsInput,
   TagsInputInput,
@@ -30,96 +23,214 @@ const id = computed(() => props.id);
 const { useUpsert } = useNodeStore();
 const [form, issues, status, submit] = useUpsert(id);
 
-const jsonInvalid = ref(false);
+const formId = useId();
+const subscriptionId = `${formId}-subscription`;
+const subscriptionErrorId = `${subscriptionId}-error`;
+const nameId = `${formId}-name`;
+const nameErrorId = `${nameId}-error`;
+const protocolId = `${formId}-protocol`;
+const protocolErrorId = `${protocolId}-error`;
+const ipId = `${formId}-ip`;
+const ipDescriptionId = `${ipId}-description`;
+const ipErrorId = `${ipId}-error`;
+const priceRateId = `${formId}-price-rate`;
+const priceRateErrorId = `${priceRateId}-error`;
+const priceId = `${formId}-price`;
+const priceDescriptionId = `${priceId}-description`;
+const priceErrorId = `${priceId}-error`;
+const tagsId = `${formId}-tags`;
+const tagsErrorId = `${tagsId}-error`;
+const remarkId = `${formId}-remark`;
+const remarkErrorId = `${remarkId}-error`;
+const connInfoId = `${formId}-conn-info`;
+const connInfoDescriptionId = `${connInfoId}-description`;
+
+const subscriptionErrors = computed(() => issues.errors("subscriptionId"));
+const nameErrors = computed(() => issues.errors("name"));
+const protocolErrors = computed(() => issues.errors("protocol"));
+const ipErrors = computed(() => issues.errors("ip"));
+const priceRateErrors = computed(() => issues.errors("priceRate"));
+const priceErrors = computed(() => issues.errors("price"));
+const tagErrors = computed(() => issues.errors("tags"));
+const remarkErrors = computed(() => issues.errors("remark"));
+const connInfoErrors = computed(() => issues.errors("connInfo"));
+const connInfoInvalid = ref(false);
+
+const onConnInfoInvalid = (invalid: boolean) => {
+  connInfoInvalid.value = invalid;
+  issues.set("connInfo", invalid ? ["JSON 格式无效"] : undefined);
+  if (!invalid) issues.ingore("connInfo");
+};
+const clearTagErrors = () => issues.ingore("tags");
 </script>
 
 <template>
-  <FieldSet class="w-xl">
-    <FieldLegend>{{ id ? "编辑" : "创建" }}节点</FieldLegend>
-    <FieldDescription>
+  <FormShell
+    :title="id ? '编辑节点' : '新建节点'"
+    :status="status"
+    :validate="issues.validate"
+    :submit="submit"
+    class="max-w-xl"
+    @close="emit('close')"
+  >
+    <FieldDescription v-if="id">
       <CopyTag :value="id" variant="raw" />
     </FieldDescription>
-    <FieldGroup>
-      <Field>
-        <FieldLabel>所属订阅</FieldLabel>
-        <SubscriptionSelect v-model="form.subscriptionId" :disabled="status.loading" />
-        <FieldError :errors="issues.errors('subscriptionId')" />
-      </Field>
-      <Field>
-        <FieldLabel for="name">名称</FieldLabel>
-        <Input id="name" v-model="form.name" placeholder="节点名称" @focus="issues.ingore('name')" />
-        <FieldError :errors="issues.errors('name')" />
-      </Field>
-      <Field>
-        <FieldLabel for="protocol">协议</FieldLabel>
-        <Input
-          id="protocol"
-          v-model="form.protocol"
-          placeholder="vmess / vless / trojan …"
-          @focus="issues.ingore('protocol')"
-        />
-        <FieldError :errors="issues.errors('protocol')" />
-      </Field>
-      <Field>
-        <FieldLabel for="ip">IP</FieldLabel>
-        <Input id="ip" v-model="form.ip" placeholder="1.2.3.4" @focus="issues.ingore('ip')" />
-        <FieldError :errors="issues.errors('ip')" />
-      </Field>
-      <Field>
-        <FieldLabel for="priceRate">倍率</FieldLabel>
-        <Input
-          id="priceRate"
-          type="number"
-          min="0"
-          :model-value="form.priceRate"
-          @change="(e: Event) => (form.priceRate = parseFloat((e.target as HTMLInputElement).value) || 1)"
-          @focus="issues.ingore('priceRate')"
-        />
-        <FieldError :errors="issues.errors('priceRate')" />
-      </Field>
-      <Field>
-        <FieldLabel for="price">价格 (¥/GiB)</FieldLabel>
-        <Input
-          id="price"
-          type="number"
-          min="0"
-          step="0.01"
-          :model-value="form.price"
-          @change="(e: Event) => (form.price = parseFloat((e.target as HTMLInputElement).value) || 0)"
-          @focus="issues.ingore('price')"
-        />
-        <FieldDescription>由订阅单价 × 倍率自动计算；同步订阅时会覆盖。</FieldDescription>
-        <FieldError :errors="issues.errors('price')" />
-      </Field>
-      <Field>
-        <FieldLabel>标签</FieldLabel>
-        <TagsInput v-model="form.tags" @focusin="issues.ingore('tags')">
-          <TagsInputItem v-for="(tag, i) in form.tags" :key="`${tag}-${i}`" :value="tag">
-            <TagsInputItemText />
-            <TagsInputItemDelete />
-          </TagsInputItem>
-          <TagsInputInput placeholder="输入标签后按回车" />
-        </TagsInput>
-        <FieldError :errors="issues.errors('tags')" />
-      </Field>
-      <Field>
-        <FieldLabel for="remark">备注</FieldLabel>
-        <Textarea id="remark" v-model="form.remark" @focus="issues.ingore('remark')" />
-        <FieldError :errors="issues.errors('remark')" />
-      </Field>
-      <Field>
-        <FieldLabel for="connInfo">连接信息 (JSON)</FieldLabel>
-        <JsonTextArea
-          id="connInfo"
-          v-model="form.connInfo"
-          :disabled="status.loading"
-          @update:invalid="jsonInvalid = $event"
-        />
-      </Field>
-    </FieldGroup>
-  </FieldSet>
-  <div class="mt-4 flex justify-end gap-2">
-    <Button :disabled="status.loading || jsonInvalid" @click="submit().then(() => emit('close'))"> 保存 </Button>
-    <Button variant="secondary" :disabled="status.loading" @click="emit('close')">取消</Button>
-  </div>
+    <Field :data-invalid="subscriptionErrors.length > 0">
+      <FieldLabel :for="subscriptionId">所属订阅 <span aria-hidden="true">*</span></FieldLabel>
+      <SubscriptionSelect
+        :id="subscriptionId"
+        v-model="form.subscriptionId"
+        name="subscriptionId"
+        required
+        :disabled="status.loading"
+        :aria-invalid="subscriptionErrors.length > 0"
+        :aria-describedby="subscriptionErrors.length > 0 ? subscriptionErrorId : undefined"
+        @update:model-value="issues.ingore('subscriptionId')"
+      />
+      <FieldError :id="subscriptionErrorId" :errors="subscriptionErrors" />
+    </Field>
+    <Field :data-invalid="nameErrors.length > 0">
+      <FieldLabel :for="nameId">名称</FieldLabel>
+      <Input
+        :id="nameId"
+        v-model="form.name"
+        name="name"
+        maxlength="64"
+        autocomplete="off"
+        placeholder="节点名称"
+        :disabled="status.loading"
+        :aria-invalid="nameErrors.length > 0"
+        :aria-describedby="nameErrors.length > 0 ? nameErrorId : undefined"
+        @input="issues.ingore('name')"
+      />
+      <FieldError :id="nameErrorId" :errors="nameErrors" />
+    </Field>
+    <Field :data-invalid="protocolErrors.length > 0">
+      <FieldLabel :for="protocolId">协议</FieldLabel>
+      <Input
+        :id="protocolId"
+        v-model="form.protocol"
+        name="protocol"
+        maxlength="32"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="vmess / vless / trojan …"
+        :disabled="status.loading"
+        :aria-invalid="protocolErrors.length > 0"
+        :aria-describedby="protocolErrors.length > 0 ? protocolErrorId : undefined"
+        @input="issues.ingore('protocol')"
+      />
+      <FieldError :id="protocolErrorId" :errors="protocolErrors" />
+    </Field>
+    <Field :data-invalid="ipErrors.length > 0">
+      <FieldLabel :for="ipId">IP <span aria-hidden="true">*</span></FieldLabel>
+      <Input
+        :id="ipId"
+        v-model="form.ip"
+        name="ip"
+        required
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        placeholder="192.0.2.1 或 2001:db8::1"
+        :disabled="status.loading"
+        :aria-invalid="ipErrors.length > 0"
+        :aria-describedby="ipErrors.length > 0 ? `${ipDescriptionId} ${ipErrorId}` : ipDescriptionId"
+        @input="issues.ingore('ip')"
+      />
+      <FieldDescription :id="ipDescriptionId">填写合法 IPv4 或 IPv6 地址，不含端口。</FieldDescription>
+      <FieldError :id="ipErrorId" :errors="ipErrors" />
+    </Field>
+    <Field :data-invalid="priceRateErrors.length > 0">
+      <FieldLabel :for="priceRateId">倍率 <span aria-hidden="true">*</span></FieldLabel>
+      <Input
+        :id="priceRateId"
+        v-model.number="form.priceRate"
+        name="priceRate"
+        type="number"
+        required
+        min="0"
+        step="0.01"
+        autocomplete="off"
+        :disabled="status.loading"
+        :aria-invalid="priceRateErrors.length > 0"
+        :aria-describedby="priceRateErrors.length > 0 ? priceRateErrorId : undefined"
+        @input="issues.ingore('priceRate')"
+      />
+      <FieldError :id="priceRateErrorId" :errors="priceRateErrors" />
+    </Field>
+    <Field :data-invalid="priceErrors.length > 0">
+      <FieldLabel :for="priceId">价格 (¥/GiB) <span aria-hidden="true">*</span></FieldLabel>
+      <Input
+        :id="priceId"
+        v-model.number="form.price"
+        name="price"
+        type="number"
+        required
+        min="0"
+        step="0.01"
+        autocomplete="off"
+        :disabled="status.loading"
+        :aria-invalid="priceErrors.length > 0"
+        :aria-describedby="priceErrors.length > 0 ? `${priceDescriptionId} ${priceErrorId}` : priceDescriptionId"
+        @input="issues.ingore('price')"
+      />
+      <FieldDescription :id="priceDescriptionId">由订阅单价 × 倍率自动计算；同步订阅时会覆盖。</FieldDescription>
+      <FieldError :id="priceErrorId" :errors="priceErrors" />
+    </Field>
+    <Field :data-invalid="tagErrors.length > 0">
+      <FieldLabel :for="tagsId">标签</FieldLabel>
+      <TagsInput
+        v-model="form.tags"
+        :disabled="status.loading"
+        :aria-invalid="tagErrors.length > 0"
+        :aria-describedby="tagErrors.length > 0 ? tagsErrorId : undefined"
+        @update:model-value="clearTagErrors"
+        @focusin="clearTagErrors"
+      >
+        <TagsInputItem v-for="(tag, index) in form.tags" :key="`${tag}-${index}`" :value="tag">
+          <TagsInputItemText />
+          <TagsInputItemDelete
+            type="button"
+            :aria-label="`删除标签 ${tag}`"
+            :title="`删除标签 ${tag}`"
+            @click="clearTagErrors"
+          />
+        </TagsInputItem>
+        <TagsInputInput :id="tagsId" name="tags" placeholder="输入标签后按回车" @input="clearTagErrors" />
+      </TagsInput>
+      <FieldError :id="tagsErrorId" :errors="tagErrors" />
+    </Field>
+    <Field :data-invalid="remarkErrors.length > 0">
+      <FieldLabel :for="remarkId">备注</FieldLabel>
+      <Textarea
+        :id="remarkId"
+        v-model="form.remark"
+        name="remark"
+        maxlength="512"
+        rows="3"
+        placeholder="可选，用于描述节点"
+        :disabled="status.loading"
+        :aria-invalid="remarkErrors.length > 0"
+        :aria-describedby="remarkErrors.length > 0 ? remarkErrorId : undefined"
+        @input="issues.ingore('remark')"
+      />
+      <FieldError :id="remarkErrorId" :errors="remarkErrors" />
+    </Field>
+    <Field :data-invalid="connInfoInvalid || connInfoErrors.length > 0">
+      <FieldLabel :for="connInfoId">连接信息 (JSON) <span aria-hidden="true">*</span></FieldLabel>
+      <FieldDescription :id="connInfoDescriptionId">填写合法 JSON 值；对象可直接用于协议导出。</FieldDescription>
+      <JsonTextArea
+        :id="connInfoId"
+        v-model="form.connInfo"
+        name="connInfo"
+        required
+        :disabled="status.loading"
+        :aria-invalid="connInfoErrors.length > 0"
+        :aria-describedby="connInfoDescriptionId"
+        @update:invalid="onConnInfoInvalid"
+      />
+    </Field>
+  </FormShell>
 </template>

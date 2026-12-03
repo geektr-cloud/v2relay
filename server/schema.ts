@@ -40,8 +40,11 @@ const isoTimestamp = customType<{ data: string; driverData: string }>({
   fromDriver: normalizeIsoTimestamp,
 });
 
-// JSON payloads stay untyped by design: the previous DTOs exposed `any` and the
-// API contract must not change.
+/** JSON values accepted by Node.connInfo and z.json(). */
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
+// AppConfig still exposes its historical untyped JSON contract. Its migration
+// to JsonValue belongs to the AppConfig vertical slice.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type UntypedJson = any;
 
@@ -116,7 +119,7 @@ export const node = sqliteTable(
     ip: text("ip").notNull().default(""),
     priceRate: real("priceRate").notNull().default(1),
     price: real("price").notNull().default(0),
-    connInfo: text("connInfo", { mode: "json" }).$type<UntypedJson>().notNull().default({}),
+    connInfo: text("connInfo", { mode: "json" }).$type<JsonValue>().notNull().default({}),
   },
   (table) => [
     primaryKey({ columns: [table.id] }),

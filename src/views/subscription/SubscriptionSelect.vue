@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
+import { Skeleton } from "@acrux/ui/ui/skeleton";
 import { useSubscriptionStore } from "@/stores/subscriptions";
 
-defineProps<{ disabled?: boolean; size?: "sm" | "md" | "lg" }>();
+defineOptions({ inheritAttrs: false });
+withDefaults(
+  defineProps<{
+    id?: string;
+    name?: string;
+    disabled?: boolean;
+    required?: boolean;
+    size?: "sm" | "default";
+  }>(),
+  { id: undefined, name: undefined, disabled: false, required: false, size: "default" },
+);
 const modelValue = defineModel<string | undefined>();
 
 const { useAll } = useSubscriptionStore();
@@ -12,8 +22,8 @@ const [items, status] = useAll();
 
 <template>
   <Skeleton v-if="status.loading" class="h-8 w-full" />
-  <Select v-else v-model="modelValue" :disabled="disabled">
-    <SelectTrigger size="sm">
+  <Select v-else v-model="modelValue" :name="name" :required="required" :disabled="disabled">
+    <SelectTrigger :id="id" :size="size" class="w-full" v-bind="$attrs">
       <SelectValue placeholder="选择订阅" />
     </SelectTrigger>
     <SelectContent :use-portal="false">

@@ -5,6 +5,7 @@ import { isStructuredContentType, sniffContentType } from "@server/utils/sniff-c
 import { fromNodelist, fromYaml, type Protocol } from "@server/pkgs/protocols";
 import { batchUpdate } from "@server/core/nodes/batch-update";
 import type { Node } from "@server/core/nodes/schema";
+import type { JsonValue } from "@server/schema";
 import { dnsResolve } from "@server/utils/dns-resolve";
 import { createNotice, createNotices } from "../system-notices/create-notices";
 import { tagMatcher } from "../tags/tag-matcher";
@@ -191,7 +192,8 @@ export class SubscriptionManager {
         ip,
         priceRate,
         price,
-        connInfo: p.toClash() ?? {},
+        // Protocol.toClash() returns JSON-safe objects; keep the shared Protocol interface unchanged.
+        connInfo: (p.toClash() ?? {}) as Record<string, JsonValue>,
       };
     });
 
@@ -204,8 +206,8 @@ export class SubscriptionManager {
       if (IGNORED_IPS.has(node.ip)) return false;
       const next = nodes[i + 1];
       if (!next) return true;
-      const { name: _na, ...a } = node.connInfo;
-      const { name: _nb, ...b } = next.connInfo;
+      const { name: _na, ...a } = node.connInfo as Record<string, JsonValue>;
+      const { name: _nb, ...b } = next.connInfo as Record<string, JsonValue>;
       return JSON.stringify(a) !== JSON.stringify(b);
     });
 

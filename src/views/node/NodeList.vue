@@ -1,50 +1,50 @@
 <script setup lang="ts">
-import { useClipboard } from "@vueuse/core";
-import Route from "@/components/DataView/Route.vue";
+import { useId } from "vue";
+import { File, SquarePen, Trash2 } from "@lucide/vue";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { CopyBtn, IconBtn } from "@acrux/ui/base";
+import { Route } from "@acrux/ui/display";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
 import { useNodeStore } from "@/stores/nodes";
-import NodeEditor from "./NodeEditor.vue";
-import Button from "@/components/ui/button/Button.vue";
-import { useConfirmPopover } from "@/components/Actions";
-import { Copy, File, SquarePen, Trash2 } from "@lucide/vue";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFormModel } from "@/components/CMS";
-import { Badge } from "@/components/ui/badge";
+import type { node } from "@server/core/nodes";
 
 const { useAll, useRemoval } = useNodeStore();
 const [items] = useAll();
-const { update } = useFormModel(NodeEditor);
-const { copy } = useClipboard();
+const { update } = useFormModel(() => import("./NodeEditor.vue"));
 
 const removal = useConfirmPopover({
-  message: "确定删除该节点？不可恢复。",
+  message: (item) => `确定删除节点 ${item?.name || item?.id || "该节点"}？不可恢复。`,
   useRemoval,
 });
+const tableCaptionId = `${useId()}-node-table-caption`;
+const stringifyConnInfo = (value: node.Node["connInfo"]) => JSON.stringify(value, null, 2) ?? "null";
 </script>
 
 <template>
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>共 {{ items.length }} 个节点</TableCaption>
+    <Table tabindex="0" role="region" :aria-labelledby="tableCaptionId">
+      <TableCaption :id="tableCaptionId">共 {{ items.length }} 个节点，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>名称</TableHead>
-          <TableHead>协议</TableHead>
-          <TableHead>IP</TableHead>
-          <TableHead>倍率</TableHead>
-          <TableHead>价格</TableHead>
-          <TableHead>订阅</TableHead>
-          <TableHead>连接信息</TableHead>
-          <TableHead class="w-[120px]">操作</TableHead>
+          <TableHead scope="col">名称</TableHead>
+          <TableHead scope="col">协议</TableHead>
+          <TableHead scope="col">IP</TableHead>
+          <TableHead scope="col">倍率</TableHead>
+          <TableHead scope="col">价格</TableHead>
+          <TableHead scope="col">订阅</TableHead>
+          <TableHead scope="col">连接信息</TableHead>
+          <TableHead scope="col" class="w-[120px]">操作</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-for="row in items" :key="row.id">
-          <TableCell>
+          <TableHead scope="row">
             <Route :to="{ name: 'node-detail', params: { id: row.id } }">
               {{ row.name || "—" }}
             </Route>
-          </TableCell>
+          </TableHead>
           <TableCell>
             <Badge v-if="row.protocol" variant="secondary">{{ row.protocol }}</Badge>
             <span v-else class="text-muted-foreground">—</span>
@@ -55,36 +55,39 @@ const removal = useConfirmPopover({
           </TableCell>
           <TableCell>
             <span class="tabular-nums">{{ row.price.toFixed(2) }}</span>
-            <span class="text-muted-foreground ml-0.5 text-xs">¥/GiB</span>
+            <span class="ml-0.5 text-xs text-muted-foreground">¥/GiB</span>
           </TableCell>
           <TableCell>
             <Route :to="{ name: 'subscription-detail', params: { id: row.subscriptionId } }">
-              {{ row.subscription.name }}
+              {{ row.subscription.name || row.subscription.id }}
             </Route>
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="sm" class="gap-1.5" @click="copy(JSON.stringify(row.connInfo, null, 2))">
-              <Copy class="size-3.5" />
-              复制连接信息
-            </Button>
+            <CopyBtn
+              :value="stringifyConnInfo(row.connInfo)"
+              :label="`复制节点 ${row.name || row.id} 的连接信息`"
+              :title="`复制节点 ${row.name || row.id} 的连接信息`"
+            />
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
+            <IconBtn as-child :aria-label="`查看节点 ${row.name || row.id}`" :title="`查看节点 ${row.name || row.id}`">
               <RouterLink :to="{ name: 'node-detail', params: { id: row.id } }">
-                <File />
+                <File aria-hidden="true" />
               </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            </IconBtn>
+            <IconBtn
+              :icon="SquarePen"
+              :aria-label="`编辑节点 ${row.name || row.id}`"
+              :title="`编辑节点 ${row.name || row.id}`"
+              @click="update(row.id)"
+            />
+            <IconBtn
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
-              @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+              :aria-label="`删除节点 ${row.name || row.id}`"
+              :title="`删除节点 ${row.name || row.id}`"
+              @click="(event: MouseEvent) => removal.open(event, row.id)"
+            />
           </TableCell>
         </TableRow>
       </TableBody>

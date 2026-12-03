@@ -9,10 +9,24 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/
 import { subscription } from "@server/core/subscriptions";
 import { sniffContentType } from "@server/utils/sniff-content-type";
 import { client, throwIfUnauthorized } from "@/utils/api";
+import { useNodeStore } from "@/stores/nodes";
+import { useSystemNoticeStore } from "@/stores/system-notices";
+import { useAllTagsStore } from "@/stores/tags";
 
 const props = withDefaults(defineProps<{ id: string; hasUrls?: boolean }>(), { hasUrls: true });
 const showContent = ref(false);
 const contentId = `${useId()}-content`;
+
+const [, , reloadNodes] = useNodeStore().useAll();
+const allTags = useAllTagsStore();
+const [, , reloadSystemNotices] = useSystemNoticeStore().useAll();
+
+const refreshDerivedState = async () => {
+  const results = await Promise.allSettled([reloadNodes(), allTags.load(true), reloadSystemNotices()]);
+  for (const result of results) {
+    if (result.status === "rejected") console.error("Failed to refresh subscription-derived state", result.reason);
+  }
+};
 
 // ── cache status ──────────────────────────────────────────────────────────────
 
@@ -70,12 +84,16 @@ watch(showContent, (value) => {
 
 const doForceReload = async () => {
   forceReload.value = true;
+  let succeeded = false;
   try {
     await reload();
+    succeeded = !status.error;
+  } catch {
+    // useAsyncState exposes the original content error through status.
   } finally {
     forceReload.value = false;
   }
-  await reloadCacheStatus();
+  await Promise.allSettled(succeeded ? [reloadCacheStatus(), refreshDerivedState()] : [reloadCacheStatus()]);
 };
 
 // ── manual upload ─────────────────────────────────────────────────────────────
@@ -129,6 +147,7 @@ onFilesChange(async (files) => {
       throw new Error(message);
     }
     cacheStatus.value = subscription.cacheStatus.parse(await res.json());
+    await refreshDerivedState();
     if (showContent.value) await reload();
   } catch (error) {
     uploadStatus.value = { loading: false, error };
