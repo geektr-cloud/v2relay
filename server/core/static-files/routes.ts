@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import z from "zod";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { createCrudRoutes, HttpErr } from "@acrux/server";
 import { db } from "@server/db";
@@ -70,7 +71,10 @@ export const publicStaticFileRoutes = new Hono().get("*", async (c) => {
   }
   if (!rest) throw HttpErr(404, "not found");
 
-  const item = await db.select().from(staticFile).where(eq(staticFile.name, rest)).get();
+  // Public capability URLs historically accept either the resource name or its UUID.
+  const item = z.uuid().safeParse(rest).success
+    ? await db.select().from(staticFile).where(eq(staticFile.id, rest)).get()
+    : await db.select().from(staticFile).where(eq(staticFile.name, rest)).get();
   if (!item) throw HttpErr(404, "not found");
   const handle = new StaticFileManager(item);
   const { response, cacheStatus } = await handle.get();
