@@ -8,7 +8,7 @@ import eslintConfigPrettier from "eslint-config-prettier/flat";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig([
-  { ignores: ["src/components/ui/**", "server/generated/**", "src/assets/main.css"] },
+  { ignores: ["src/components/ui/**", "src/assets/main.css"] },
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,vue}"],
     plugins: { js },

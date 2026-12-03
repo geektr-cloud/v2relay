@@ -12,9 +12,9 @@ import Button from "@/components/ui/button/Button.vue";
 import { File, SquarePen, Trash2 } from "lucide-vue-next";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";
-import type { Subscription } from "@server/generated/prisma/dto";
+import type { subscription } from "@server/core/subscriptions";
 
-const props = defineProps<{ filter?: (s: Subscription) => boolean }>();
+const props = defineProps<{ filter?: (s: subscription.Subscription) => boolean }>();
 
 const { useAll, useRemoval } = useSubscriptionStore();
 const [items] = useAll();

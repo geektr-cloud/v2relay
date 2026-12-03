@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
-import type { AppConfig } from "@server/generated/prisma/dto";
+import type { appConfig as appConfigTable } from "@server/schema";
 import { filterSchema } from "../nodes/node-filter";
 
 const id = z.uuid();
@@ -14,8 +14,8 @@ const nodeFilter = filterSchema;
 const keepNoResolve = z.boolean();
 
 export const appConfig = z.object({ id, name, overrideName, apiToken, template, config, nodeFilter, keepNoResolve });
-assert<Equals<z.infer<typeof appConfig>, AppConfig>>();
-export type { AppConfig };
+assert<Equals<z.infer<typeof appConfig>, typeof appConfigTable.$inferSelect>>();
+export type AppConfig = z.infer<typeof appConfig>;
 export const newItem = (): AppConfig => ({
   id: "",
   name: "",
@@ -32,7 +32,5 @@ export const create = {
 };
 
 export const upsert = {
-  body: appConfig
-    .omit({ apiToken: true })
-    .extend({ id: z.union([id, z.literal("")]).optional() }),
+  body: appConfig.omit({ apiToken: true }).extend({ id: z.union([id, z.literal("")]).optional() }),
 };

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
 import { provider } from "../providers/schema";
-import type { Subscription } from "@server/generated/prisma/dto";
+import type { subscription as subscriptionTable } from "@server/schema";
 
 // ── field definitions ─────────────────────────────────────────────────────────
 // 这里逐个定义字段，作为项目所有有关 Subscription 的 schema 的基石
@@ -19,9 +19,9 @@ const updatedAt = z.string();
 // ── single schema for create, update, and client-side form validation ─────────
 // 必须完成一个完整的 Subscription 的 schema
 export const subscription = z.object({ id, providerId, name, remark, urls, enabled, price, createdAt, updatedAt });
-// 必须断言 zod 体系和 prisma 体系的一致性
-assert<Equals<z.infer<typeof subscription>, Subscription>>();
-export type { Subscription };
+// 必须断言 zod 体系和 drizzle 表结构的一致性
+assert<Equals<z.infer<typeof subscription>, typeof subscriptionTable.$inferSelect>>();
+export type Subscription = z.infer<typeof subscription>;
 export const newItem = (): Subscription => ({
   id: "",
   providerId: "",

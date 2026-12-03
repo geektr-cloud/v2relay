@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
-import type { Route } from "@server/generated/prisma/dto";
+import type { route as routeTable } from "@server/schema";
 import { filterSchema } from "../nodes/node-filter";
 
 export const OUTBOUND_VALUES = ["DIRECT", "REJECT", "REJECT-DROP", "PROXY"] as const;
@@ -21,8 +21,8 @@ const features = z.array(z.string().refine((v) => (FEATURE_VALUES as readonly st
 const filter = filterSchema;
 
 export const route = z.object({ id, name, overrideName, outbound, rulesets, rules, features, filter });
-assert<Equals<z.infer<typeof route>, Route>>();
-export type { Route };
+assert<Equals<z.infer<typeof route>, typeof routeTable.$inferSelect>>();
+export type Route = z.infer<typeof route>;
 export const newItem = (): Route => ({
   id: "",
   name: "",

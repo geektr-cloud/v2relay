@@ -1,4 +1,5 @@
 import YAML from "yaml";
+import { waitUntil } from "cloudflare:workers";
 
 import { AnyTls } from "./anytls";
 import { Shadowsocks } from "./shadowsocks";
@@ -130,7 +131,9 @@ export const fromYaml = (content: string): ClashYamlParseResult => {
     }
   }
 
-  if (notices.size > 0) createNotices(notices);
+  if (notices.size > 0) {
+    waitUntil(createNotices(notices).catch((error) => console.error("Failed to write system notices", error)));
+  }
 
   const groupToProxy = new Map<string, Set<string>>();
   const proxyGroups = (doc as Record<string, unknown>)["proxy-groups"];

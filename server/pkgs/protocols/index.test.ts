@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { base64UrlEncode } from "./base64";
 import {
   AnyTls,
@@ -14,6 +14,9 @@ import {
   VLess,
   VMess,
 } from "./index";
+
+vi.mock("cloudflare:workers", () => ({ waitUntil: vi.fn() }));
+vi.mock("@server/core/system-notices/create-notices", () => ({ createNotices: vi.fn().mockResolvedValue(undefined) }));
 
 const sampleVmessUrl = `vmess://${base64UrlEncode(
   JSON.stringify({

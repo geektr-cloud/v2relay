@@ -1,22 +1,30 @@
-import { prisma } from "@server/db";
-import { Prisma } from "@server/generated/prisma/client";
-import type { Node } from "@server/generated/prisma/dto";
+import { eq } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import { db } from "@server/db";
+import { node } from "@server/schema";
+import type { Node } from "./schema";
+
+// Node has ten columns. Nine rows use at most 90 bindings per INSERT, below
+// D1's limit of 100 bound parameters per statement.
+const INSERT_CHUNK_SIZE = 9;
 
 /**
  * 用 nodes 整体替换 subscriptionId 下的所有节点：
  *   1. 删除该订阅当前的全部 Node
- *   2. 插入 nodes 作为新记录；subscriptionId 强制覆盖为入参。
+ *   2. 分块插入 nodes；subscriptionId 强制覆盖为入参。
  *      调用方应提供稳定 id（如 uuid v5 派生）以保证再次拉取同一订阅的幂等性。
  *
- * 删除 + 写入在同一个事务里执行；任一步骤失败整体回滚。
+ * 删除 + 写入在同一个 D1 batch 里原子执行；任一步骤失败整体回滚。
  */
 export async function batchUpdate(subscriptionId: string, nodes: Node[]): Promise<void> {
-  const data = nodes.map((n) => ({ ...n, subscriptionId }));
+  const data = nodes.map((item) => ({ ...item, subscriptionId }));
+  const statements: [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]] = [
+    db.delete(node).where(eq(node.subscriptionId, subscriptionId)),
+  ];
 
-  const ops: Prisma.PrismaPromise<unknown>[] = [prisma.node.deleteMany({ where: { subscriptionId } })];
-  if (data.length > 0) {
-    ops.push(prisma.node.createMany({ data }));
+  for (let i = 0; i < data.length; i += INSERT_CHUNK_SIZE) {
+    statements.push(db.insert(node).values(data.slice(i, i + INSERT_CHUNK_SIZE)));
   }
 
-  await prisma.$transaction(ops);
+  await db.batch(statements);
 }

@@ -1,6 +1,4 @@
 import { env } from "cloudflare:workers";
-import { PrismaD1 } from "@prisma/adapter-d1";
-import { PrismaClient } from "@server/generated/prisma/client";
+import { drizzle } from "drizzle-orm/d1";
 
-const adapter = new PrismaD1(env.DB);
-export const prisma = new PrismaClient({ adapter });
+export const db = drizzle(env.DB);

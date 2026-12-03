@@ -1,11 +1,11 @@
 import { node } from "@server/core/nodes";
+import type { subscription } from "@server/core/subscriptions";
 import { useHonoApi, useSortedCollection } from "@/lib/acrux";
-import type { Subscription } from "@server/generated/prisma/dto";
 import { client } from "@/utils/api";
 import { defineStore } from "pinia";
 
 const resolveFn = async (item: node.Node): Promise<node.AggregatedNode> => {
-  const getSub = useHonoApi<Subscription, Subscription, [string]>(() =>
+  const getSub = useHonoApi<subscription.Subscription, subscription.Subscription, [string]>(() =>
     client.api.subscriptions[":id"].$get({ param: { id: item.subscriptionId } }),
   );
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
-import type { StaticFile } from "@server/generated/prisma/dto";
+import type { staticFile as staticFileTable } from "@server/schema";
 
 const id = z.uuid();
 const name = z
@@ -18,8 +18,8 @@ const url = z.string().trim().url();
 const expire = z.number().int().min(60);
 
 export const staticFile = z.object({ id, name, url, expire });
-assert<Equals<z.infer<typeof staticFile>, StaticFile>>();
-export type { StaticFile };
+assert<Equals<z.infer<typeof staticFile>, typeof staticFileTable.$inferSelect>>();
+export type StaticFile = z.infer<typeof staticFile>;
 export const newItem = (): StaticFile => ({
   id: "",
   name: "",

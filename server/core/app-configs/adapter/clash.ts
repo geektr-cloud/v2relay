@@ -1,5 +1,7 @@
 import YAML from "yaml";
-import { prisma } from "@server/db";
+import { inArray } from "drizzle-orm";
+import { db } from "@server/db";
+import { node, route, ruleset } from "@server/schema";
 import { RulesetManager } from "@server/core/rulesets/ruleset-manager";
 import { RuleCollection } from "@server/pkgs/rules";
 import { type Filter, filterNodes } from "@server/core/nodes/node-filter";
@@ -25,7 +27,7 @@ export class ClashConfigAdapter implements AppConfigAdapter {
   async build(): Promise<Record<string, unknown>> {
     const base: Record<string, unknown> = this.template ? (YAML.parse(this.template) ?? {}) : {};
 
-    let allNodes = await prisma.node.findMany();
+    let allNodes = await db.select().from(node);
     if (this.nodeFilter && this.nodeFilter.type !== "none") {
       allNodes = filterNodes(allNodes, this.nodeFilter);
     }
@@ -40,14 +42,17 @@ export class ClashConfigAdapter implements AppConfigAdapter {
     };
 
     const routeRows: Route[] = this.config.routes.length
-      ? ((await prisma.route.findMany({ where: { id: { in: this.config.routes } } })) as Route[])
+      ? await db.select().from(route).where(inArray(route.id, this.config.routes))
       : [];
     const routeById = new Map<string, Route>(routeRows.map((r) => [r.id, r]));
 
     const allRulesetIds = new Set<string>();
     for (const r of routeRows) for (const id of r.rulesets) allRulesetIds.add(id);
     const rulesetRows = allRulesetIds.size
-      ? await prisma.ruleset.findMany({ where: { id: { in: [...allRulesetIds] } } })
+      ? await db
+          .select()
+          .from(ruleset)
+          .where(inArray(ruleset.id, [...allRulesetIds]))
       : [];
     const rulesetById = new Map(rulesetRows.map((rs) => [rs.id, rs]));
 
@@ -177,7 +182,5 @@ export class ClashConfigAdapter implements AppConfigAdapter {
 function etagMatches(ifNoneMatch: string, etag: string): boolean {
   const strip = (t: string) => t.trim().replace(/^W\//, "");
   const target = strip(etag);
-  return ifNoneMatch
-    .split(",")
-    .some((t) => t.trim() === "*" || strip(t) === target);
+  return ifNoneMatch.split(",").some((t) => t.trim() === "*" || strip(t) === target);
 }

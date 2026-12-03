@@ -1,10 +1,10 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { NIL, v5 as uuidv5 } from "uuid";
 import { HttpErr } from "@server/utils/http-errors";
 import { isStructuredContentType, sniffContentType } from "@server/utils/sniff-content-type";
 import { fromNodelist, fromYaml, type Protocol } from "@server/pkgs/protocols";
 import { batchUpdate } from "@server/core/nodes/batch-update";
-import type { Node } from "@server/generated/prisma/dto";
+import type { Node } from "@server/core/nodes/schema";
 import { dnsResolve } from "@server/utils/dns-resolve";
 import { createNotice, createNotices } from "../system-notices/create-notices";
 import { tagMatcher } from "../tags/tag-matcher";
@@ -147,7 +147,8 @@ export class SubscriptionManager {
       protocols = result.protocols;
       groupToProxy = result.groupToProxy;
     } else {
-      createNotice(`subscription ${this.id}: unrecognized content type: ${ct}`);
+      const message = `subscription ${this.id}: unrecognized content type: ${ct}`;
+      waitUntil(createNotice(message).catch((error) => console.error("Failed to write system notice", error)));
       return;
     }
 
@@ -171,7 +172,9 @@ export class SubscriptionManager {
         }
       }
 
-      if (notices.size > 0) createNotices(notices);
+      if (notices.size > 0) {
+        waitUntil(createNotices(notices).catch((error) => console.error("Failed to write system notices", error)));
+      }
     }
 
     if (hook?.rewriteProtocols) protocols = hook.rewriteProtocols(this.sub, protocols);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
-import type { Ruleset } from "@server/generated/prisma/dto";
+import type { ruleset as rulesetTable } from "@server/schema";
 
 const id = z.uuid();
 const name = z.string().trim().min(1).max(64);
@@ -11,8 +11,8 @@ const createdAt = z.string();
 const updatedAt = z.string();
 
 export const ruleset = z.object({ id, name, description, url, rules, createdAt, updatedAt });
-assert<Equals<z.infer<typeof ruleset>, Ruleset>>();
-export type { Ruleset };
+assert<Equals<z.infer<typeof ruleset>, typeof rulesetTable.$inferSelect>>();
+export type Ruleset = z.infer<typeof ruleset>;
 export const newItem = (): Ruleset => ({
   id: "",
   name: "",

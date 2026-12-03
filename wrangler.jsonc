@@ -29,6 +29,8 @@
 			"binding": "DB",
 			"database_name": "v2relay",
 			"database_id": "f7fda464-f94f-4cd7-b638-5f37756dfa3d",
+			"migrations_dir": "drizzle",
+			"migrations_pattern": "drizzle/*/migration.sql",
 			// "remote": true
 		}
 	],

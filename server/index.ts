@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 
 import { providerRoutes } from "@server/core/providers/routes";
 import { subscriptionRoutes } from "@server/core/subscriptions/routes";
@@ -12,7 +13,8 @@ import { routeRoutes } from "@server/core/routes/routes";
 import { authRoutes } from "@server/core/auth/routes";
 import { staticFileRoutes, publicStaticFileRoutes } from "@server/core/static-files/routes";
 import { ClashConfigAdapter, type ClashConfigData } from "@server/core/app-configs/adapter/clash";
-import { prisma } from "@server/db";
+import { db } from "@server/db";
+import { appConfig } from "@server/schema";
 import { requireAuth } from "@server/middlewares/auth";
 import { ErrorHandler, HttpErr } from "@server/utils/http-errors";
 
@@ -32,14 +34,13 @@ export const app = new Hono()
   .on(["GET", "HEAD"], "/sub/:token", async (c) => {
     const token = c.req.param("token");
     if (!token) throw HttpErr(404, "not found");
-    const item = await prisma.appConfig.findFirst({ where: { apiToken: token } });
+    const item = await db.select().from(appConfig).where(eq(appConfig.apiToken, token)).get();
     if (!item) throw HttpErr(404, "not found");
-    const filter = item.nodeFilter as import("@server/core/nodes/node-filter").Filter;
     const displayName = item.overrideName || item.name;
     const adapter = new ClashConfigAdapter(
       item.template,
       item.config as ClashConfigData,
-      filter,
+      item.nodeFilter,
       displayName,
       item.keepNoResolve,
     );

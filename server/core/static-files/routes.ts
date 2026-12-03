@@ -1,51 +1,65 @@
 import { Hono } from "hono";
 import z from "zod";
-import { prisma } from "@server/db";
+import { asc, eq } from "drizzle-orm";
+import { db } from "@server/db";
+import { staticFile } from "@server/schema";
 import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
 import { HttpErr } from "@server/utils/http-errors";
 import { StaticFileManager } from "./static-file-manager";
 
-function idOrNameWhere(idOrName: string) {
-  return z.uuid().safeParse(idOrName).success ? { id: idOrName } : { name: idOrName };
+function findByIdOrName(idOrName: string) {
+  return z.uuid().safeParse(idOrName).success
+    ? db.select().from(staticFile).where(eq(staticFile.id, idOrName)).get()
+    : db.select().from(staticFile).where(eq(staticFile.name, idOrName)).get();
 }
 
 export const staticFileRoutes = new Hono()
-  .get("/", async (c) => c.json(await prisma.staticFile.findMany({ orderBy: { name: "asc" } })))
+  .get("/", async (c) => c.json(await db.select().from(staticFile).orderBy(asc(staticFile.name))))
   .get("/:idOrName", mid.paramIdOrName, async (c) => {
     const { idOrName } = c.req.valid("param");
-    const item = await prisma.staticFile.findUnique({ where: idOrNameWhere(idOrName) });
+    const item = await findByIdOrName(idOrName);
     if (!item) throw HttpErr(404, "StaticFile not found");
     return c.json(item);
   })
   .put("/", zValidator("json", schema.upsert.body), async (c) => {
     const { id, ...data } = c.req.valid("json");
     if (id) {
-      const existing = await prisma.staticFile.findUnique({ where: { id } });
+      const existing = await db.select().from(staticFile).where(eq(staticFile.id, id)).get();
       if (!existing) throw HttpErr(404, "StaticFile not found");
-      return c.json(await prisma.staticFile.update({ where: { id }, data }));
+      const item = await db.update(staticFile).set(data).where(eq(staticFile.id, id)).returning().get();
+      if (!item) throw HttpErr(404, "StaticFile not found");
+      return c.json(item);
     }
-    return c.json(await prisma.staticFile.create({ data }), 201);
+    const item = await db.insert(staticFile).values(data).returning().get();
+    if (!item) throw HttpErr(500, "StaticFile creation failed");
+    return c.json(item, 201);
   })
-  .post("/", zValidator("json", schema.create.body), async (c) =>
-    c.json(await prisma.staticFile.create({ data: c.req.valid("json") }), 201),
-  )
+  .post("/", zValidator("json", schema.create.body), async (c) => {
+    const item = await db.insert(staticFile).values(c.req.valid("json")).returning().get();
+    if (!item) throw HttpErr(500, "StaticFile creation failed");
+    return c.json(item, 201);
+  })
   .put("/:id", mid.paramId, zValidator("json", schema.create.body), async (c) => {
     const { id } = c.req.valid("param");
-    const existing = await prisma.staticFile.findUnique({ where: { id } });
+    const existing = await db.select().from(staticFile).where(eq(staticFile.id, id)).get();
     if (!existing) throw HttpErr(404, "StaticFile not found");
-    return c.json(await prisma.staticFile.update({ where: { id }, data: c.req.valid("json") }));
+    const item = await db.update(staticFile).set(c.req.valid("json")).where(eq(staticFile.id, id)).returning().get();
+    if (!item) throw HttpErr(404, "StaticFile not found");
+    return c.json(item);
   })
   .delete("/:id", mid.paramId, async (c) => {
     const { id } = c.req.valid("param");
-    const existing = await prisma.staticFile.findUnique({ where: { id } });
+    const existing = await db.select().from(staticFile).where(eq(staticFile.id, id)).get();
     if (!existing) throw HttpErr(404, "StaticFile not found");
-    return c.json(await prisma.staticFile.delete({ where: { id } }));
+    const item = await db.delete(staticFile).where(eq(staticFile.id, id)).returning().get();
+    if (!item) throw HttpErr(404, "StaticFile not found");
+    return c.json(item);
   })
   .get("/:id/status", mid.paramId, async (c) => {
     const { id } = c.req.valid("param");
-    const item = await prisma.staticFile.findUnique({ where: { id } });
+    const item = await db.select().from(staticFile).where(eq(staticFile.id, id)).get();
     if (!item) throw HttpErr(404, "StaticFile not found");
     const handle = new StaticFileManager(item);
     const { cacheStatus } = await handle.get();
@@ -54,7 +68,7 @@ export const staticFileRoutes = new Hono()
   .get("/:id/content", mid.paramId, zValidator("query", schema.content.query), async (c) => {
     const { id } = c.req.valid("param");
     const { force_reload } = c.req.valid("query");
-    const item = await prisma.staticFile.findUnique({ where: { id } });
+    const item = await db.select().from(staticFile).where(eq(staticFile.id, id)).get();
     if (!item) throw HttpErr(404, "StaticFile not found");
     const handle = new StaticFileManager(item);
     const { response } = await handle.get({ forceReload: force_reload });
@@ -83,7 +97,7 @@ export const publicStaticFileRoutes = new Hono().get("*", async (c) => {
   }
   if (!rest) throw HttpErr(404, "not found");
 
-  const item = await prisma.staticFile.findFirst({ where: idOrNameWhere(rest) });
+  const item = await findByIdOrName(rest);
   if (!item) throw HttpErr(404, "not found");
   const handle = new StaticFileManager(item);
   const { response, cacheStatus } = await handle.get();

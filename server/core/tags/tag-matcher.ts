@@ -1,5 +1,6 @@
 import { AhoCorasick } from "@monyone/aho-corasick/greedy";
-import { prisma } from "@server/db";
+import { db } from "@server/db";
+import { tag } from "@server/schema";
 import { regionMatcher } from "@server/pkgs/regions/region-matcher";
 
 export class TagMatcher {
@@ -8,11 +9,11 @@ export class TagMatcher {
   private loadPromise: Promise<void> | null = null;
 
   private async load(): Promise<void> {
-    const tags = await prisma.tag.findMany();
+    const items = await db.select().from(tag);
     const keywordToTag = new Map<string, string>();
-    for (const tag of tags) {
-      for (const keyword of tag.keywords) {
-        keywordToTag.set(keyword.toLowerCase(), tag.name);
+    for (const item of items) {
+      for (const keyword of item.keywords) {
+        keywordToTag.set(keyword.toLowerCase(), item.name);
       }
     }
     this.keywordToTag = keywordToTag;

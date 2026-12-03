@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
-import type { Provider } from "@server/generated/prisma/dto";
+import type { provider as providerTable } from "@server/schema";
 
 // ── field definitions ─────────────────────────────────────────────────────────
 // 这里逐个定义字段，作为项目所有有关 Provider 的 schema 的基石
@@ -13,9 +13,9 @@ const syncTags = z.boolean();
 // ── single schema for create, update, and client-side form validation ─────────
 // 必须完成一个完整的 Provider 的 schema
 export const provider = z.object({ id, name, url, syncTags });
-// 必须断言 zod 体系和 prisma 体系的一致性
-assert<Equals<z.infer<typeof provider>, Provider>>();
-export type { Provider };
+// 必须断言 zod 体系和 drizzle 表结构的一致性
+assert<Equals<z.infer<typeof provider>, typeof providerTable.$inferSelect>>();
+export type Provider = z.infer<typeof provider>;
 export const newItem = (): Provider => ({
   id: "",
   name: "",

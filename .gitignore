@@ -45,5 +45,4 @@ __screenshots__/
 .env*
 !.env.example
 
-/server/generated
 playground
