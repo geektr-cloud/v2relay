@@ -304,7 +304,7 @@ proxies:
 });
 
 describe("fromYaml — proxy-groups", () => {
-  it("builds reverse map of select proxy-groups", () => {
+  it("maps select proxy-groups to their members", () => {
     const yaml = `
 proxies:
   - name: ss-node
@@ -332,8 +332,8 @@ proxy-groups:
     const { protocols, groupToProxy: groups } = fromYaml(yaml);
     expect(protocols).toHaveLength(1);
     expect(groups.size).toBe(2);
-    expect(groups.get("ss-node")).toEqual(new Set(["手动选择", "备用"]));
-    expect(groups.get("自动选择")).toEqual(new Set(["手动选择"]));
+    expect(groups.get("手动选择")).toEqual(new Set(["ss-node", "自动选择"]));
+    expect(groups.get("备用")).toEqual(new Set(["ss-node"]));
   });
 
   it("ignores non-select groups and malformed entries", () => {
@@ -355,9 +355,9 @@ proxy-groups:
     proxies: not-an-array
 `;
     const { groupToProxy: groups } = fromYaml(yaml);
-    expect(groups.get("a")).toEqual(new Set(["G2"]));
-    expect(groups.get("c")).toEqual(new Set(["G2"]));
-    expect(groups.has("b")).toBe(false);
-    expect(groups.has("")).toBe(false);
+    expect(groups.get("G2")).toEqual(new Set(["a", "c"]));
+    expect(groups.has("G1")).toBe(false);
+    expect(groups.has("G3")).toBe(false);
+    expect(groups.has("G4")).toBe(false);
   });
 });

@@ -22,6 +22,11 @@ const COUNTRY_ZH_OVERRIDE: Record<string, string> = {
 /** cca2 values whose tag set also includes `region:中国` (Greater China). */
 const GREATER_CHINA = new Set(["TW", "HK", "MO"]);
 
+/** City names whose source aliases select a traditional or otherwise non-canonical Chinese form first. */
+const CITY_ZH_OVERRIDE: Record<string, string> = {
+  "TW:Taipei": "台北市",
+};
+
 /** Trailing Chinese admin suffixes stripped to form canonical city tag (台北市 → 台北). */
 const ADMIN_SUFFIX_RE = /(市|县|縣|区|區|镇|鎮|村)$/;
 
@@ -30,7 +35,7 @@ type Country = (typeof countries)[number];
 const zhCountryName = (c: Country): string =>
   COUNTRY_ZH_OVERRIDE[c.cca2] ?? c.translations.zho?.common ?? c.name.common;
 
-type CityRow = { country_iso2: string; name: string; alt: string };
+type CityRow = { country_iso2: string; name: string; alt_en: string; alt_zh: string };
 
 const buildKeywordMap = (): Map<string, Set<string>> => {
   const map = new Map<string, Set<string>>();
@@ -75,13 +80,14 @@ const buildKeywordMap = (): Map<string, Set<string>> => {
     if (!row?.country_iso2 || !row?.name) continue;
     const countryTags = cca2ToTags.get(row.country_iso2);
     if (!countryTags) continue;
-    const stripped = row.name.replace(ADMIN_SUFFIX_RE, "").trim();
-    const canonical = stripped || row.name;
+    const localizedName = CITY_ZH_OVERRIDE[`${row.country_iso2}:${row.name}`] ?? row.alt_zh?.split("|")[0]?.trim();
+    const stripped = (localizedName || row.name).replace(ADMIN_SUFFIX_RE, "").trim();
+    const canonical = stripped || localizedName || row.name;
     const cityTags = [tag(canonical), ...countryTags];
     add(row.name, cityTags);
     if (stripped && stripped !== row.name) add(stripped, cityTags);
-    if (row.alt) {
-      for (const a of row.alt.split("|")) add(a, cityTags);
+    for (const aliases of [row.alt_en, row.alt_zh]) {
+      if (aliases) for (const alias of aliases.split("|")) add(alias, cityTags);
     }
   }
 

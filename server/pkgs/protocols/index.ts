@@ -146,7 +146,8 @@ export const fromYaml = (content: string): ClashYamlParseResult => {
       if (!groupName) continue;
       const items = g["proxies"];
       if (!Array.isArray(items)) continue;
-      groupToProxy.set(groupName, new Set(items));
+      const nodeNames = items.filter((item): item is string => typeof item === "string" && item.length > 0);
+      groupToProxy.set(groupName, new Set(nodeNames));
     }
   }
 
