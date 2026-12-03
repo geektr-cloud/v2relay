@@ -8,7 +8,7 @@ const name = z.string().trim().min(1).max(64);
 const overrideName = z.string().trim().max(64);
 const apiToken = z.string();
 const template = z.string();
-const config = z.any();
+const config = z.object({ routes: z.array(z.uuid()) });
 const nodeFilter = filterSchema;
 // 生成订阅时是否保留 no-resolve；false/空 → 删除所有 no-resolve。
 const keepNoResolve = z.boolean();
@@ -22,15 +22,15 @@ export const newItem = (): AppConfig => ({
   overrideName: "",
   apiToken: "",
   template: "",
-  config: {},
+  config: { routes: [] },
   nodeFilter: { type: "none" },
   keepNoResolve: false,
 });
 
 export const create = {
-  body: appConfig.omit({ apiToken: true }),
+  body: appConfig.omit({ id: true, apiToken: true }),
 };
 
 export const upsert = {
-  body: appConfig.omit({ apiToken: true }).extend({ id: z.union([id, z.literal("")]).optional() }),
+  body: appConfig.omit({ id: true, apiToken: true }).extend({ id: z.union([id, z.literal("")]).optional() }),
 };

@@ -43,11 +43,6 @@ const isoTimestamp = customType<{ data: string; driverData: string }>({
 /** JSON values accepted by Node.connInfo and z.json(). */
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
-// AppConfig still exposes its historical untyped JSON contract. Its migration
-// to JsonValue belongs to the AppConfig vertical slice.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type UntypedJson = any;
-
 const id = () =>
   text("id")
     .notNull()
@@ -167,7 +162,10 @@ export const appConfig = sqliteTable(
       .notNull()
       .$defaultFn(() => crypto.randomUUID()),
     template: text("template").notNull().default(""),
-    config: text("config", { mode: "json" }).$type<UntypedJson>().notNull().default({}),
+    config: text("config", { mode: "json" })
+      .$type<{ routes: string[] }>()
+      .notNull()
+      .default(sql`'{}'`),
     nodeFilter: text("nodeFilter", { mode: "json" }).$type<Filter>().notNull().default({ type: "none" }),
     keepNoResolve: integer("keepNoResolve", { mode: "boolean" }).notNull().default(false),
   },

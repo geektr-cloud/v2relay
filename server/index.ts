@@ -12,7 +12,7 @@ import { appConfigRoutes } from "@server/core/app-configs/routes";
 import { routeRoutes } from "@server/core/routes/routes";
 import { authRoutes } from "@server/core/auth/routes";
 import { staticFileRoutes, publicStaticFileRoutes } from "@server/core/static-files/routes";
-import { ClashConfigAdapter, type ClashConfigData } from "@server/core/app-configs/adapter/clash";
+import { ClashConfigAdapter } from "@server/core/app-configs/adapter/clash";
 import { db } from "@server/db";
 import { appConfig } from "@server/schema";
 import { requireAuth } from "@server/middlewares/auth";
@@ -39,7 +39,7 @@ export const app = new Hono()
     const displayName = item.overrideName || item.name;
     const adapter = new ClashConfigAdapter(
       item.template,
-      item.config as ClashConfigData,
+      item.config,
       item.nodeFilter,
       displayName,
       item.keepNoResolve,

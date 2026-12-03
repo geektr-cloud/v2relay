@@ -1,114 +1,91 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { useClipboard } from "@vueuse/core";
-import { useConfirmPopover } from "@/components/Actions";
-import { QrBtn } from "@/components/DataView";
-import Route from "@/components/DataView/Route.vue";
+import { useId } from "vue";
+import { File, SquarePen, Trash2 } from "@lucide/vue";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { CopyBtn, IconBtn } from "@acrux/ui/base";
+import { QrBtn, Route } from "@acrux/ui/display";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
 import { useAppConfigStore } from "@/stores/app-configs";
-import AppConfigEditor from "./AppConfigEditor.vue";
-import Button from "@/components/ui/button/Button.vue";
-import { Check, Copy, File, SquarePen, Trash2 } from "@lucide/vue";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFormModel } from "@/components/CMS";
-
-type Row = { id: string; name: string; overrideName: string; apiToken: string };
+import { appConfigClashImportUrl, appConfigSubscriptionUrl } from "./urls";
 
 const { useAll, useRemoval } = useAppConfigStore();
 const [items] = useAll();
 
-const { update } = useFormModel(AppConfigEditor);
+const { update } = useFormModel(() => import("./AppConfigEditor.vue"));
 const removal = useConfirmPopover({
-  message: "确定删除此配置？不可恢复。",
+  message: (item) => `确定删除配置 ${item?.name ?? "该配置"}？不可恢复。`,
   useRemoval,
 });
 
-const CLASH_UPDATE_INTERVAL_MIN = 24 * 60;
-// vue-tsc 3.3.14 mishandles "//" in component prop expressions.
-const importLinkTitle = "复制导入链接 (clash://)";
-const subUrl = (token: string) => (token ? `${window.location.origin}/sub/${token}` : "");
-const importUrl = (row: Row) => {
-  const url = subUrl(row.apiToken);
-  if (!url) return "";
-  const name = row.overrideName || row.name;
-  const q = new URLSearchParams({ url, name, "update-interval": String(CLASH_UPDATE_INTERVAL_MIN) });
-  return `clash://install-config?${q.toString()}`;
-};
-
-const { copy } = useClipboard();
-const copiedKey = ref<string | null>(null);
-const copyValue = (key: string, value: string) => {
-  if (!value) return;
-  copy(value);
-  copiedKey.value = key;
-  setTimeout(() => {
-    if (copiedKey.value === key) copiedKey.value = null;
-  }, 1500);
-};
+const origin = location.origin;
+const subUrl = (token: string) => appConfigSubscriptionUrl(origin, token);
+const importUrl = (item: (typeof items.value)[number]) => appConfigClashImportUrl(origin, item);
+const tableCaptionId = `${useId()}-app-config-table-caption`;
 </script>
 
 <template>
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>共 {{ items.length }} 个配置</TableCaption>
+    <Table tabindex="0" role="region" :aria-labelledby="tableCaptionId">
+      <TableCaption :id="tableCaptionId">共 {{ items.length }} 个配置，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>名称</TableHead>
-          <TableHead class="w-[120px]">操作</TableHead>
-          <TableHead class="w-[100px]">订阅</TableHead>
-          <TableHead class="w-[100px]">导入</TableHead>
+          <TableHead scope="col">名称</TableHead>
+          <TableHead scope="col" class="w-[120px]">操作</TableHead>
+          <TableHead scope="col" class="w-[100px]">订阅</TableHead>
+          <TableHead scope="col" class="w-[100px]">导入</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-for="row in items" :key="row.id">
           <TableCell>
-            <Route :to="{ name: 'app-config-detail', params: { idOrName: row.id } }">
+            <Route :to="{ name: 'app-config-detail', params: { id: row.id } }">
               {{ row.name }}
             </Route>
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
-              <RouterLink :to="{ name: 'app-config-detail', params: { idOrName: row.id } }">
-                <File />
+            <IconBtn as-child :aria-label="`查看配置 ${row.name}`" :title="`查看配置 ${row.name}`">
+              <RouterLink :to="{ name: 'app-config-detail', params: { id: row.id } }">
+                <File aria-hidden="true" />
               </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            </IconBtn>
+            <IconBtn
+              :icon="SquarePen"
+              :aria-label="`编辑配置 ${row.name}`"
+              :title="`编辑配置 ${row.name}`"
+              @click="update(row.id)"
+            />
+            <IconBtn
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
-              @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+              :aria-label="`删除配置 ${row.name}`"
+              :title="`删除配置 ${row.name}`"
+              @click="(event: MouseEvent) => removal.open(event, row.id)"
+            />
           </TableCell>
           <TableCell>
-            <Button
-              variant="ghost"
-              size="icon"
-              :disabled="!row.apiToken"
-              :title="row.apiToken ? '复制订阅链接' : '需先在详情页轮换生成 API Token'"
-              @click="copyValue(`sub-${row.id}`, subUrl(row.apiToken))"
-            >
-              <Check v-if="copiedKey === `sub-${row.id}`" />
-              <Copy v-else />
-            </Button>
-            <QrBtn :value="subUrl(row.apiToken)" title="订阅链接二维码" />
+            <CopyBtn
+              :value="subUrl(row.apiToken)"
+              :label="`复制配置 ${row.name} 的订阅链接`"
+              :title="row.apiToken ? `复制配置 ${row.name} 的订阅链接` : '需先在详情页轮换生成 API Token'"
+            />
+            <QrBtn
+              :value="subUrl(row.apiToken)"
+              :label="`查看配置 ${row.name} 的订阅链接二维码`"
+              :modal-title="`配置 ${row.name} 的订阅链接`"
+            />
           </TableCell>
           <TableCell>
-            <Button
-              variant="ghost"
-              size="icon"
-              :disabled="!importUrl(row)"
-              :title="importUrl(row) ? importLinkTitle : '需先轮换生成 API Token'"
-              @click="copyValue(`import-${row.id}`, importUrl(row))"
-            >
-              <Check v-if="copiedKey === `import-${row.id}`" />
-              <Copy v-else />
-            </Button>
-            <QrBtn :value="importUrl(row)" title="导入链接二维码" />
+            <CopyBtn
+              :value="importUrl(row)"
+              :label="`复制配置 ${row.name} 的 Clash 导入链接`"
+              :title="row.apiToken ? `复制配置 ${row.name} 的 Clash 导入链接` : '需先轮换生成 API Token'"
+            />
+            <QrBtn
+              :value="importUrl(row)"
+              :label="`查看配置 ${row.name} 的 Clash 导入链接二维码`"
+              :modal-title="`配置 ${row.name} 的 Clash 导入链接`"
+            />
           </TableCell>
         </TableRow>
       </TableBody>

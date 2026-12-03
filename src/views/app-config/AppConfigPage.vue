@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { useFormModel } from "@acrux/ui/actions";
+import { PageEntry } from "@acrux/ui/page";
 import { useAppConfigStore } from "@/stores/app-configs";
 import AppConfigList from "./AppConfigList.vue";
-import AppConfigEditor from "./AppConfigEditor.vue";
-import { PageEntry, useFormModel } from "@/components/CMS";
 
 const { useAll } = useAppConfigStore();
-const { create } = useFormModel(AppConfigEditor);
+const { create } = useFormModel(() => import("./AppConfigEditor.vue"));
 
 const [items, status, refresh] = useAll();
 </script>
@@ -13,7 +13,7 @@ const [items, status, refresh] = useAll();
 <template>
   <PageEntry
     title="应用配置"
-    description="管理应用配置模板，每条配置包含名称、类型、模板和 JSON 配置。"
+    description="管理应用配置的节点筛选、YAML 模板和路由。"
     :loading="status.loading"
     :error="status.error"
     :items="items"

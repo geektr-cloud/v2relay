@@ -88,7 +88,7 @@ const router = createRouter({
       component: AppConfigPage,
     },
     {
-      path: "/app-configs/:idOrName",
+      path: "/app-configs/:id",
       name: "app-config-detail",
       component: AppConfigDetailPage,
     },

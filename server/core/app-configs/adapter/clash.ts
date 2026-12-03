@@ -9,10 +9,9 @@ import { RuleAggregator } from "./rule-aggregator";
 import type { Node } from "@server/core/nodes/schema";
 import type { Route } from "@server/core/routes/schema";
 import type { AppConfigAdapter } from "./base";
+import type { AppConfig } from "../schema";
 
-export interface ClashConfigData {
-  routes: string[];
-}
+export type ClashConfigData = AppConfig["config"];
 
 export class ClashConfigAdapter implements AppConfigAdapter {
   constructor(
