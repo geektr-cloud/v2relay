@@ -2,10 +2,10 @@
 import { computed, ref, watch } from "vue";
 import { useDragAndDrop } from "@formkit/drag-and-drop/vue";
 import { GripVertical, Plus, Trash2 } from "@lucide/vue";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@acrux/ui/ui/button";
+import { Input } from "@acrux/ui/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@acrux/ui/ui/popover";
+import { Badge } from "@acrux/ui/ui/badge";
 import { useRouteStore } from "@/stores/routes";
 
 const props = withDefaults(defineProps<{ modelValue: string[]; editable?: boolean }>(), { editable: true });
@@ -67,7 +67,7 @@ const addOne = (id: string) => {
       <div
         v-for="(id, i) in values"
         :key="id"
-        class="flex items-center gap-2 rounded border border-input bg-zinc-800/40 px-2 py-1 text-xs"
+        class="flex items-center gap-2 rounded border border-input bg-muted/40 px-2 py-1 text-xs"
       >
         <GripVertical v-if="editable" class="drag-handle size-3.5 shrink-0 text-muted-foreground cursor-grab" />
         <Badge variant="outline" class="text-xs">
@@ -82,7 +82,10 @@ const addOne = (id: string) => {
           v-if="editable"
           variant="ghost"
           size="icon"
+          type="button"
           class="h-6 w-6 shrink-0 text-destructive"
+          :aria-label="`移除路由 ${routeById.get(id)?.name || id}`"
+          :title="`移除路由 ${routeById.get(id)?.name || id}`"
           @click="removeAt(i)"
         >
           <Trash2 class="size-3.5" />
@@ -95,11 +98,12 @@ const addOne = (id: string) => {
         <Button variant="ghost" size="sm" class="h-6 self-start text-xs"> <Plus class="size-3.5" /> 添加路由 </Button>
       </PopoverTrigger>
       <PopoverContent align="start" side="bottom" class="w-80 max-h-80 flex flex-col">
-        <Input v-model="search" class="h-6 text-xs" placeholder="搜索路由..." />
+        <Input v-model="search" class="h-6 text-xs" placeholder="搜索路由..." aria-label="搜索路由" />
         <div class="overflow-y-auto flex-1 -mx-1 mt-1">
           <button
             v-for="r in filtered"
             :key="r.id"
+            type="button"
             class="flex flex-col items-start gap-0 w-full px-1 py-1 rounded hover:bg-accent text-left"
             @click="addOne(r.id)"
           >

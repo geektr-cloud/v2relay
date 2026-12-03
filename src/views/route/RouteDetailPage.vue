@@ -1,54 +1,74 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRouteParams } from "@vueuse/router";
+import { useRouter } from "vue-router";
 import { Edit } from "@lucide/vue";
+import { RemovalButton, useFormModel } from "@acrux/ui/actions";
+import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
+import { DataItem, DataView, Route } from "@acrux/ui/display";
+import { PageDetail } from "@acrux/ui/page";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { useRouteStore } from "@/stores/routes";
 import { useRulesetStore } from "@/stores/rulesets";
-import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
-import { CopyBtn, DataItem, DataView, VSeparator } from "@/components/DataView";
-import Button from "@/components/ui/button/Button.vue";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import RouteLink from "@/components/DataView/Route.vue";
 import NodeFilter from "@/views/node/NodeFilter.vue";
-import RouteEditor from "./RouteEditor.vue";
 import RoutePreviewCard from "./RoutePreviewCard.vue";
 
-const id = useRouteParams<string>("idOrName");
+const id = useRouteParams<string>("id");
+const router = useRouter();
 const { useItem, useRemoval } = useRouteStore();
-const { update } = useFormModel(RouteEditor);
+const { update } = useFormModel(() => import("./RouteEditor.vue"));
 const [item, status, reload] = useItem(id);
 const removal = useRemoval(id);
 
-const rulesetStore = useRulesetStore();
-const [rulesets] = rulesetStore.useAll();
-const rulesetById = computed(() => new Map(rulesets.value.map((r) => [r.id, r])));
+const [rulesets] = useRulesetStore().useAll();
+const rulesetById = computed(() => new Map(rulesets.value.map((ruleset) => [ruleset.id, ruleset])));
 
-const filterModel = computed({
-  get: () => item.value?.filter ?? { type: "none" as const },
-  set: () => {},
-});
+const onRemoved = () => {
+  void router.push({ name: "routes" });
+};
 </script>
 
 <template>
-  <DetailPage :loading="status.loading" :error="status.error" @retry="reload">
+  <PageDetail
+    :title="item?.name || '路由详情'"
+    :back-to="{ name: 'routes' }"
+    :loading="status.loading"
+    :error="status.error"
+    :empty="!status.loading && !item"
+    empty-title="路由不存在"
+    empty-description="该路由可能已被删除，或链接中的 ID 不正确。"
+    @retry="void reload()"
+  >
+    <template #actions>
+      <template v-if="item">
+        <IconBtn
+          :icon="Edit"
+          variant="secondary"
+          :aria-label="`编辑路由 ${item.name}`"
+          :title="`编辑路由 ${item.name}`"
+          @click="update(item.id)"
+        />
+        <RemovalButton
+          :ctx="removal"
+          :message="`确定删除路由 ${item.name}？不可恢复。`"
+          :trigger-label="`删除路由 ${item.name}`"
+          @removed="onRemoved"
+        />
+      </template>
+    </template>
+
     <template v-if="item">
       <Card>
         <CardHeader>
           <CardTitle class="text-base">基本信息</CardTitle>
-          <CardAction>
-            <Button variant="secondary" @click="update(item!.id)">
-              <Edit />
-            </Button>
-            <RemovalButton :ctx="removal" confirm="确定删除此路由？不可恢复。" />
-          </CardAction>
         </CardHeader>
         <CardContent>
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
               <VSeparator />
-              <CopyBtn :value="item.id" />
+              <CopyBtn :value="item.id" label="复制路由 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>
             <DataItem label="显示名">
@@ -60,14 +80,14 @@ const filterModel = computed({
             </DataItem>
             <DataItem label="规则集">
               <div v-if="item.rulesets.length" class="flex flex-wrap gap-1">
-                <RouteLink
-                  v-for="rid in item.rulesets"
-                  :key="rid"
-                  :to="{ name: 'ruleset-detail', params: { id: rid } }"
-                  class="no-underline"
+                <Route
+                  v-for="rulesetId in item.rulesets"
+                  :key="rulesetId"
+                  :to="{ name: 'ruleset-detail', params: { id: rulesetId } }"
+                  variant="outline"
                 >
-                  <Badge variant="outline">{{ rulesetById.get(rid)?.name ?? rid }}</Badge>
-                </RouteLink>
+                  {{ rulesetById.get(rulesetId)?.name ?? rulesetId }}
+                </Route>
               </div>
               <span v-else class="text-muted-foreground">—</span>
             </DataItem>
@@ -77,7 +97,7 @@ const filterModel = computed({
             </DataItem>
             <DataItem v-if="item.outbound === 'PROXY'" label="组特性">
               <div v-if="item.features.length" class="flex flex-wrap gap-1">
-                <Badge v-for="f in item.features" :key="f" variant="secondary">{{ f }}</Badge>
+                <Badge v-for="feature in item.features" :key="feature" variant="secondary">{{ feature }}</Badge>
               </div>
               <span v-else class="text-muted-foreground">—</span>
             </DataItem>
@@ -90,11 +110,11 @@ const filterModel = computed({
           <CardTitle class="text-base">节点筛选</CardTitle>
         </CardHeader>
         <CardContent>
-          <NodeFilter :model-value="filterModel" :editable="false" @update:model-value="() => {}" />
+          <NodeFilter :model-value="item.filter" :editable="false" />
         </CardContent>
       </Card>
 
       <RoutePreviewCard v-if="item.outbound === 'PROXY'" :id="item.id" />
     </template>
-  </DetailPage>
+  </PageDetail>
 </template>

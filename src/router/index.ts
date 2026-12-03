@@ -98,7 +98,7 @@ const router = createRouter({
       component: RoutePage,
     },
     {
-      path: "/routes/:idOrName",
+      path: "/routes/:id",
       name: "route-detail",
       component: RouteDetailPage,
     },

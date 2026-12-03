@@ -1,42 +1,42 @@
 <script setup lang="ts">
-import { useConfirmPopover } from "@/components/Actions";
-import Route from "@/components/DataView/Route.vue";
-import { useRouteStore } from "@/stores/routes";
-import RouteEditor from "./RouteEditor.vue";
-import Button from "@/components/ui/button/Button.vue";
+import { useId } from "vue";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFormModel } from "@/components/CMS";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { IconBtn } from "@acrux/ui/base";
+import { Route } from "@acrux/ui/display";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { useRouteStore } from "@/stores/routes";
 
 const { useAll, useRemoval } = useRouteStore();
 const [items] = useAll();
 
-const { update } = useFormModel(RouteEditor);
+const { update } = useFormModel(() => import("./RouteEditor.vue"));
 const removal = useConfirmPopover({
-  message: "确定删除此路由？不可恢复。",
+  message: (item) => `确定删除路由 ${item?.name ?? "该路由"}？不可恢复。`,
   useRemoval,
 });
+const tableCaptionId = `${useId()}-route-table-caption`;
 </script>
 
 <template>
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>共 {{ items.length }} 条路由</TableCaption>
+    <Table tabindex="0" role="region" :aria-labelledby="tableCaptionId">
+      <TableCaption :id="tableCaptionId">共 {{ items.length }} 条路由，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>名称</TableHead>
-          <TableHead>出站</TableHead>
-          <TableHead>规则集数</TableHead>
-          <TableHead>筛选类型</TableHead>
-          <TableHead class="w-[120px]">操作</TableHead>
+          <TableHead scope="col">名称</TableHead>
+          <TableHead scope="col">出站</TableHead>
+          <TableHead scope="col">规则集数</TableHead>
+          <TableHead scope="col">筛选类型</TableHead>
+          <TableHead scope="col" class="w-[120px]">操作</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-for="row in items" :key="row.id">
           <TableCell>
-            <Route :to="{ name: 'route-detail', params: { idOrName: row.id } }">
+            <Route :to="{ name: 'route-detail', params: { id: row.id } }">
               {{ row.name }}
             </Route>
           </TableCell>
@@ -51,22 +51,24 @@ const removal = useConfirmPopover({
             <span v-else class="text-muted-foreground">—</span>
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
-              <RouterLink :to="{ name: 'route-detail', params: { idOrName: row.id } }">
-                <File />
+            <IconBtn as-child :aria-label="`查看路由 ${row.name}`" :title="`查看路由 ${row.name}`">
+              <RouterLink :to="{ name: 'route-detail', params: { id: row.id } }">
+                <File aria-hidden="true" />
               </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            </IconBtn>
+            <IconBtn
+              :icon="SquarePen"
+              :aria-label="`编辑路由 ${row.name}`"
+              :title="`编辑路由 ${row.name}`"
+              @click="update(row.id)"
+            />
+            <IconBtn
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
-              @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+              :aria-label="`删除路由 ${row.name}`"
+              :title="`删除路由 ${row.name}`"
+              @click="(event: MouseEvent) => removal.open(event, row.id)"
+            />
           </TableCell>
         </TableRow>
       </TableBody>

@@ -1,40 +1,27 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { watch } from "vue";
 import { RefreshCw } from "@lucide/vue";
-import { client } from "@/utils/api";
 import { useAsyncState, useHonoApi } from "@acrux/core";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import Route from "@/components/DataView/Route.vue";
-
-type Match = { id: string; name: string; subscriptionId: string };
+import { IconBtn } from "@acrux/ui/base";
+import { Notice, Route } from "@acrux/ui/display";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { client } from "@/utils/api";
 
 const props = defineProps<{ id: string }>();
 
-const previewFn = useHonoApi((routeId: string) => client.api.routes[":id"].preview.$get({ param: { id: routeId } }));
+const preview = useHonoApi((routeId: string) => client.api.routes[":id"].preview.$get({ param: { id: routeId } }));
+type PreviewMatches = Awaited<ReturnType<typeof preview>>;
 
-const [matches, status, reload] = useAsyncState<Match[]>(
-  () => (props.id ? previewFn(props.id) : Promise.resolve([])),
-  [],
-  { throwError: false },
-);
+const [matches, status, reload] = useAsyncState<PreviewMatches>(() => preview(props.id), [], { throwError: false });
 
-const refreshing = ref(false);
 watch(
   () => props.id,
-  (v) => v && reload(),
+  (value) => value && void reload(),
   { immediate: true },
 );
 
-const onRefresh = async () => {
-  refreshing.value = true;
-  try {
-    await reload();
-  } finally {
-    refreshing.value = false;
-  }
-};
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "未知错误");
 </script>
 
 <template>
@@ -42,27 +29,35 @@ const onRefresh = async () => {
     <CardHeader>
       <CardTitle class="text-base">筛选结果</CardTitle>
       <CardAction>
-        <Button variant="secondary" size="icon" :disabled="status.loading" title="刷新" @click="onRefresh">
-          <RefreshCw :class="status.loading || refreshing ? 'animate-spin' : ''" />
-        </Button>
+        <IconBtn
+          variant="secondary"
+          :disabled="status.loading"
+          aria-label="刷新筛选结果"
+          title="刷新筛选结果"
+          @click="void reload()"
+        >
+          <RefreshCw aria-hidden="true" :class="status.loading ? 'animate-spin' : ''" />
+        </IconBtn>
       </CardAction>
     </CardHeader>
     <CardContent>
-      <p v-if="status.loading" class="text-sm text-zinc-400">加载中...</p>
-      <p v-else-if="status.error" class="text-destructive text-sm">{{ (status.error as Error).message }}</p>
+      <p v-if="status.loading" class="text-sm text-muted-foreground" role="status">加载中...</p>
+      <Notice v-else-if="status.error" tone="error" title="加载筛选结果失败">
+        {{ errorMessage(status.error) }}
+      </Notice>
       <template v-else>
-        <p class="text-sm text-zinc-400 mb-2">共 {{ matches.length }} 个节点匹配</p>
+        <p class="mb-2 text-sm text-muted-foreground">共 {{ matches.length }} 个节点匹配</p>
         <div v-if="matches.length" class="flex flex-wrap gap-1">
           <Route
-            v-for="n in matches"
-            :key="n.id"
-            :to="{ name: 'node-detail', params: { id: n.id } }"
+            v-for="node in matches"
+            :key="node.id"
+            :to="{ name: 'node-detail', params: { id: node.id } }"
             class="no-underline"
           >
-            <Badge variant="outline">{{ n.name || n.id }}</Badge>
+            <Badge variant="outline">{{ node.name || node.id }}</Badge>
           </Route>
         </div>
-        <p v-else class="text-zinc-500 text-sm">无匹配节点</p>
+        <p v-else class="text-sm text-muted-foreground">无匹配节点</p>
       </template>
     </CardContent>
   </Card>

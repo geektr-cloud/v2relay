@@ -35,7 +35,7 @@ export const newItem = (): Route => ({
 });
 
 export const create = {
-  body: route,
+  body: route.omit({ id: true }),
 };
 
 export const upsert = {

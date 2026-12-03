@@ -1,19 +1,11 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CopyTag } from "@/components/DataView";
+import { computed, useId } from "vue";
+import { FormShell } from "@acrux/ui/actions";
+import { CopyTag } from "@acrux/ui/display";
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
+import { Input } from "@acrux/ui/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
+import { Textarea } from "@acrux/ui/ui/textarea";
 import { useRouteStore } from "@/stores/routes";
 import { route } from "@server/core/routes";
 import NodeFilter from "@/views/node/NodeFilter.vue";
@@ -31,92 +23,185 @@ const FEATURE_OPTIONS: { value: route.Feature; label: string }[] = [
   { value: "lb", label: "负载均衡" },
 ];
 
-const toggleFeature = (v: route.Feature, on: boolean) => {
-  const set = new Set(form.features);
-  if (on) set.add(v);
-  else set.delete(v);
-  form.features = [...set];
+const toggleFeature = (value: route.Feature, checked: boolean) => {
+  const selected = new Set(form.features);
+  if (checked) selected.add(value);
+  else selected.delete(value);
+  form.features = [...selected];
 };
+
+const formId = useId();
+const nameId = `${formId}-name`;
+const nameDescriptionId = `${nameId}-description`;
+const nameErrorId = `${nameId}-error`;
+const overrideNameId = `${formId}-override-name`;
+const overrideNameDescriptionId = `${overrideNameId}-description`;
+const overrideNameErrorId = `${overrideNameId}-error`;
+const outboundId = `${formId}-outbound`;
+const outboundErrorId = `${outboundId}-error`;
+const rulesetsId = `${formId}-rulesets`;
+const rulesetsLabelId = `${rulesetsId}-label`;
+const rulesetsErrorId = `${rulesetsId}-error`;
+const rulesId = `${formId}-rules`;
+const rulesDescriptionId = `${rulesId}-description`;
+const rulesErrorId = `${rulesId}-error`;
+const filterId = `${formId}-filter`;
+const filterLabelId = `${filterId}-label`;
+const filterErrorId = `${filterId}-error`;
+const featuresId = `${formId}-features`;
+const featuresLabelId = `${featuresId}-label`;
+const featuresErrorId = `${featuresId}-error`;
+const featureId = (value: route.Feature) => `${featuresId}-${value}`;
+
+const nameErrors = computed(() => issues.errors("name"));
+const overrideNameErrors = computed(() => issues.errors("overrideName"));
+const outboundErrors = computed(() => issues.errors("outbound"));
+const rulesetErrors = computed(() => issues.errors("rulesets"));
+const rulesErrors = computed(() => issues.errors("rules"));
+const filterErrors = computed(() => issues.errors("filter"));
+const featureErrors = computed(() => issues.errors("features"));
 </script>
 
 <template>
-  <FieldSet class="w-2xl">
-    <FieldLegend>{{ id ? "编辑" : "创建" }}路由</FieldLegend>
-    <FieldDescription>
+  <FormShell
+    :title="id ? '编辑路由' : '新建路由'"
+    :status="status"
+    :validate="issues.validate"
+    :submit="submit"
+    class="max-w-2xl"
+    @close="emit('close')"
+  >
+    <FieldDescription v-if="id">
       <CopyTag :value="id" variant="raw" />
     </FieldDescription>
-    <FieldGroup>
-      <Field>
-        <FieldLabel for="name">名称</FieldLabel>
-        <Input id="name" v-model="form.name" placeholder="路由名称" @focus="issues.ingore('name')" />
-        <FieldError :errors="issues.errors('name')" />
-      </Field>
-      <Field>
-        <FieldLabel for="overrideName">显示名（可选）</FieldLabel>
-        <Input
-          id="overrideName"
-          v-model="form.overrideName"
-          placeholder="留空则用名称"
-          @focus="issues.ingore('overrideName')"
-        />
-        <FieldDescription>生成订阅时优先用此名</FieldDescription>
-        <FieldError :errors="issues.errors('overrideName')" />
-      </Field>
-      <Field>
-        <FieldLabel>出站类型</FieldLabel>
-        <Select v-model="form.outbound">
-          <SelectTrigger><SelectValue placeholder="选择出站类型" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="v in route.OUTBOUND_VALUES" :key="v" :value="v">{{ v }}</SelectItem>
-          </SelectContent>
-        </Select>
-        <FieldError :errors="issues.errors('outbound')" />
-      </Field>
-      <Field>
-        <FieldLabel>规则集</FieldLabel>
-        <RulesetMultiSelect v-model="form.rulesets" />
-        <FieldError :errors="issues.errors('rulesets')" />
-      </Field>
-      <Field>
-        <FieldLabel for="rules">附加规则</FieldLabel>
-        <Textarea
-          id="rules"
-          v-model="form.rules"
-          rows="6"
-          placeholder="DOMAIN-SUFFIX,example.com&#10;IP-CIDR,10.0.0.0/8"
-          class="font-mono text-xs"
-          @focus="issues.ingore('rules')"
-        />
-        <FieldDescription>每行一条规则，追加于规则集之后</FieldDescription>
-        <FieldError :errors="issues.errors('rules')" />
-      </Field>
-      <Field v-if="form.outbound === 'PROXY'">
-        <FieldLabel>节点筛选</FieldLabel>
-        <NodeFilter v-model="form.filter" />
-        <FieldError :errors="issues.errors('filter')" />
-      </Field>
-      <Field v-if="form.outbound === 'PROXY'">
-        <FieldLabel>组特性</FieldLabel>
-        <div class="flex flex-wrap gap-3">
-          <label
-            v-for="opt in FEATURE_OPTIONS"
-            :key="opt.value"
-            class="flex items-center gap-1.5 text-sm cursor-pointer"
-          >
-            <input
-              type="checkbox"
-              :checked="form.features.includes(opt.value)"
-              @change="toggleFeature(opt.value, ($event.target as HTMLInputElement).checked)"
-            />
-            {{ opt.label }}
-          </label>
+    <Field :data-invalid="nameErrors.length > 0">
+      <FieldLabel :for="nameId">名称 <span aria-hidden="true">*</span></FieldLabel>
+      <Input
+        :id="nameId"
+        v-model="form.name"
+        name="name"
+        required
+        minlength="1"
+        maxlength="64"
+        autocomplete="off"
+        placeholder="路由名称"
+        :aria-invalid="nameErrors.length > 0"
+        :aria-describedby="nameErrors.length > 0 ? `${nameDescriptionId} ${nameErrorId}` : nameDescriptionId"
+        @input="issues.ingore('name')"
+      />
+      <FieldDescription :id="nameDescriptionId">名称唯一，长度为 1–64 个字符。</FieldDescription>
+      <FieldError :id="nameErrorId" :errors="nameErrors" />
+    </Field>
+    <Field :data-invalid="overrideNameErrors.length > 0">
+      <FieldLabel :for="overrideNameId">显示名</FieldLabel>
+      <Input
+        :id="overrideNameId"
+        v-model="form.overrideName"
+        name="overrideName"
+        maxlength="64"
+        autocomplete="off"
+        placeholder="留空则用名称"
+        :aria-invalid="overrideNameErrors.length > 0"
+        :aria-describedby="
+          overrideNameErrors.length > 0
+            ? `${overrideNameDescriptionId} ${overrideNameErrorId}`
+            : overrideNameDescriptionId
+        "
+        @input="issues.ingore('overrideName')"
+      />
+      <FieldDescription :id="overrideNameDescriptionId">生成订阅时优先使用此名，最多 64 个字符。</FieldDescription>
+      <FieldError :id="overrideNameErrorId" :errors="overrideNameErrors" />
+    </Field>
+    <Field :data-invalid="outboundErrors.length > 0">
+      <FieldLabel :for="outboundId">出站类型 <span aria-hidden="true">*</span></FieldLabel>
+      <Select v-model="form.outbound" name="outbound" required @update:model-value="issues.ingore('outbound')">
+        <SelectTrigger
+          :id="outboundId"
+          :aria-invalid="outboundErrors.length > 0"
+          :aria-describedby="outboundErrors.length > 0 ? outboundErrorId : undefined"
+        >
+          <SelectValue placeholder="选择出站类型" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="value in route.OUTBOUND_VALUES" :key="value" :value="value">
+            {{ value }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <FieldError :id="outboundErrorId" :errors="outboundErrors" />
+    </Field>
+    <FieldSet :id="rulesetsId" name="rulesets" :data-invalid="rulesetErrors.length > 0">
+      <FieldLegend :id="rulesetsLabelId" variant="label">规则集</FieldLegend>
+      <RulesetMultiSelect
+        v-model="form.rulesets"
+        name="rulesets"
+        :aria-labelledby="rulesetsLabelId"
+        :aria-invalid="rulesetErrors.length > 0"
+        :aria-describedby="rulesetErrors.length > 0 ? rulesetsErrorId : undefined"
+        @update:model-value="issues.ingore('rulesets')"
+      />
+      <FieldError :id="rulesetsErrorId" :errors="rulesetErrors" />
+    </FieldSet>
+    <Field :data-invalid="rulesErrors.length > 0">
+      <FieldLabel :for="rulesId">附加规则</FieldLabel>
+      <Textarea
+        :id="rulesId"
+        v-model="form.rules"
+        name="rules"
+        rows="6"
+        placeholder="DOMAIN-SUFFIX,example.com&#10;IP-CIDR,10.0.0.0/8"
+        class="font-mono text-xs"
+        autocapitalize="none"
+        spellcheck="false"
+        :aria-invalid="rulesErrors.length > 0"
+        :aria-describedby="rulesErrors.length > 0 ? `${rulesDescriptionId} ${rulesErrorId}` : rulesDescriptionId"
+        @input="issues.ingore('rules')"
+      />
+      <FieldDescription :id="rulesDescriptionId">每行一条规则，追加于规则集之后。</FieldDescription>
+      <FieldError :id="rulesErrorId" :errors="rulesErrors" />
+    </Field>
+    <FieldSet v-if="form.outbound === 'PROXY'" :id="filterId" name="filter" :data-invalid="filterErrors.length > 0">
+      <FieldLegend :id="filterLabelId" variant="label">节点筛选</FieldLegend>
+      <NodeFilter
+        v-model="form.filter"
+        :aria-invalid="filterErrors.length > 0"
+        :aria-describedby="filterErrors.length > 0 ? filterErrorId : undefined"
+        :tabindex="filterErrors.length > 0 ? -1 : undefined"
+        @update:model-value="issues.ingore('filter')"
+      />
+      <FieldError :id="filterErrorId" :errors="filterErrors" />
+    </FieldSet>
+    <FieldSet
+      v-if="form.outbound === 'PROXY'"
+      :id="featuresId"
+      name="features"
+      :data-invalid="featureErrors.length > 0"
+      :aria-labelledby="featuresLabelId"
+      :aria-describedby="featureErrors.length > 0 ? featuresErrorId : undefined"
+    >
+      <FieldLegend :id="featuresLabelId" variant="label">组特性</FieldLegend>
+      <div class="flex flex-wrap gap-3">
+        <div v-for="option in FEATURE_OPTIONS" :key="option.value" class="flex items-center gap-1.5 text-sm">
+          <input
+            :id="featureId(option.value)"
+            type="checkbox"
+            name="features"
+            :value="option.value"
+            :checked="form.features.includes(option.value)"
+            class="size-4 accent-primary"
+            :aria-invalid="featureErrors.length > 0"
+            :aria-describedby="featureErrors.length > 0 ? featuresErrorId : undefined"
+            @change="
+              toggleFeature(option.value, ($event.target as HTMLInputElement).checked);
+              issues.ingore('features');
+            "
+          />
+          <label :for="featureId(option.value)" class="flex min-h-11 cursor-pointer items-center">{{
+            option.label
+          }}</label>
         </div>
-        <FieldError :errors="issues.errors('features')" />
-      </Field>
-    </FieldGroup>
-  </FieldSet>
-  <div class="mt-4 flex justify-end gap-2">
-    <Button :disabled="status.loading" @click="submit().then(() => emit('close'))">保存</Button>
-    <Button variant="secondary" :disabled="status.loading" @click="emit('close')">取消</Button>
-  </div>
+      </div>
+      <FieldError :id="featuresErrorId" :errors="featureErrors" />
+    </FieldSet>
+  </FormShell>
 </template>

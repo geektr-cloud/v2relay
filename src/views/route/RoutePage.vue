@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { useFormModel } from "@acrux/ui/actions";
+import { PageEntry } from "@acrux/ui/page";
 import { useRouteStore } from "@/stores/routes";
 import RouteList from "./RouteList.vue";
-import RouteEditor from "./RouteEditor.vue";
-import { PageEntry, useFormModel } from "@/components/CMS";
 
 const { useAll } = useRouteStore();
-const { create } = useFormModel(RouteEditor);
+const { create } = useFormModel(() => import("./RouteEditor.vue"));
 
 const [items, status, refresh] = useAll();
 </script>

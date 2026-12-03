@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import { Plus, Trash2 } from "@lucide/vue";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
+import { Input } from "@acrux/ui/ui/input";
+import { Button } from "@acrux/ui/ui/button";
+import { Field, FieldLabel } from "@acrux/ui/ui/field";
 import {
   Combobox,
   ComboboxAnchor,
@@ -13,7 +13,7 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxViewport,
-} from "@/components/ui/combobox";
+} from "@acrux/ui/ui/combobox";
 import { useAllTagsStore } from "@/stores/tags";
 import { useNodeStore } from "@/stores/nodes";
 import SubscriptionSelect from "@/views/subscription/SubscriptionSelect.vue";
@@ -28,6 +28,18 @@ const model = defineModel<Filter>({ required: true });
 
 const depth = computed(() => props.depth);
 const editable = computed(() => props.editable);
+
+const filterId = useId();
+const typeId = `${filterId}-type`;
+const subscriptionId = `${filterId}-subscription`;
+const tagId = `${filterId}-tag`;
+const protocolId = `${filterId}-protocol`;
+const exactId = `${filterId}-name-exact`;
+const includeId = `${filterId}-name-include`;
+const excludeId = `${filterId}-name-exclude`;
+const priceId = `${filterId}-price`;
+const nodesId = `${filterId}-nodes`;
+const nodesLabelId = `${nodesId}-label`;
 
 const TYPE_LABELS: Record<FilterType, string> = {
   none: "空 (匹配无)",
@@ -174,8 +186,14 @@ const indentClass = computed(() => (depth.value > 0 ? "border-l-2 pl-3" : ""));
 <template>
   <div class="flex flex-col gap-2" :class="indentClass">
     <div class="flex items-center gap-2">
-      <Select :model-value="model.type" :disabled="!editable" @update:model-value="(v) => changeType(v as FilterType)">
-        <SelectTrigger class="w-44" size="sm">
+      <FieldLabel :for="typeId" class="sr-only">筛选类型</FieldLabel>
+      <Select
+        :model-value="model.type"
+        name="filterType"
+        :disabled="!editable"
+        @update:model-value="(value) => changeType(value as FilterType)"
+      >
+        <SelectTrigger :id="typeId" class="w-44" size="sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent :use-portal="false">
@@ -186,25 +204,45 @@ const indentClass = computed(() => (depth.value > 0 ? "border-l-2 pl-3" : ""));
       </Select>
 
       <!-- subscription -->
-      <SubscriptionSelect v-if="model.type === 'subscription'" size="sm" v-model="leafString" :disabled="!editable" />
+      <template v-if="model.type === 'subscription'">
+        <FieldLabel :for="subscriptionId" class="sr-only">订阅</FieldLabel>
+        <SubscriptionSelect
+          :id="subscriptionId"
+          v-model="leafString"
+          name="subscription"
+          size="sm"
+          :disabled="!editable"
+        />
+      </template>
 
       <!-- tag -->
       <template v-else-if="model.type === 'tag'">
+        <FieldLabel :for="tagId" class="sr-only">标签名</FieldLabel>
         <Combobox
           :model-value="leafString"
           :search-term="leafString"
+          :disabled="!editable"
           class="flex-1"
-          @update:model-value="(v: unknown) => (leafString = Array.isArray(v) ? String(v[0] ?? '') : String(v ?? ''))"
-          @update:search-term="(v: string) => (leafString = v)"
+          @update:model-value="
+            (value: unknown) => (leafString = Array.isArray(value) ? String(value[0] ?? '') : String(value ?? ''))
+          "
+          @update:search-term="(value: string) => (leafString = value)"
         >
-          <ComboboxAnchor class="w-full h-7">
-            <ComboboxInput input-group-class="h-7" :disabled="!editable" placeholder="标签名" />
+          <ComboboxAnchor class="h-7 w-full">
+            <ComboboxInput
+              :id="tagId"
+              name="tag"
+              input-group-class="h-7"
+              :disabled="!editable"
+              placeholder="标签名"
+              autocomplete="off"
+            />
           </ComboboxAnchor>
           <ComboboxList>
             <ComboboxEmpty>无匹配标签</ComboboxEmpty>
             <ComboboxViewport>
-              <ComboboxItem v-for="t in tagOptions" :key="t" :value="t">
-                {{ t }}
+              <ComboboxItem v-for="tag in tagOptions" :key="tag" :value="tag">
+                {{ tag }}
               </ComboboxItem>
             </ComboboxViewport>
           </ComboboxList>
@@ -213,47 +251,65 @@ const indentClass = computed(() => (depth.value > 0 ? "border-l-2 pl-3" : ""));
 
       <!-- protocol -->
       <template v-else-if="model.type === 'protocol'">
-        <Select v-if="protocols.length" v-model="leafString" :disabled="!editable">
-          <SelectTrigger class="flex-1" size="sm">
+        <FieldLabel :for="protocolId" class="sr-only">协议</FieldLabel>
+        <Select v-if="protocols.length" v-model="leafString" name="protocol" :disabled="!editable">
+          <SelectTrigger :id="protocolId" class="flex-1" size="sm">
             <SelectValue placeholder="选择协议" />
           </SelectTrigger>
           <SelectContent :use-portal="false">
-            <SelectItem v-for="p in protocols" :key="p" :value="p">
-              {{ p }}
+            <SelectItem v-for="protocol in protocols" :key="protocol" :value="protocol">
+              {{ protocol }}
             </SelectItem>
           </SelectContent>
         </Select>
-        <Input v-else v-model="leafString" :disabled="!editable" placeholder="协议名" />
+        <Input
+          v-else
+          :id="protocolId"
+          v-model="leafString"
+          name="protocol"
+          :disabled="!editable"
+          placeholder="协议名"
+          autocomplete="off"
+        />
       </template>
     </div>
 
     <!-- name -->
     <div v-if="model.type === 'name'" class="grid grid-cols-3 gap-2">
       <Field>
-        <FieldLabel>精确匹配</FieldLabel>
+        <FieldLabel :for="exactId">精确匹配</FieldLabel>
         <Input
+          :id="exactId"
           :model-value="nameValue.exact ?? ''"
+          name="nameExact"
           :disabled="!editable"
           placeholder="exact"
-          @update:model-value="(v) => setNameField('exact', String(v ?? ''))"
+          autocomplete="off"
+          @update:model-value="(value) => setNameField('exact', String(value ?? ''))"
         />
       </Field>
       <Field>
-        <FieldLabel>包含</FieldLabel>
+        <FieldLabel :for="includeId">包含</FieldLabel>
         <Input
+          :id="includeId"
           :model-value="nameValue.include ?? ''"
+          name="nameInclude"
           :disabled="!editable"
           placeholder="include"
-          @update:model-value="(v) => setNameField('include', String(v ?? ''))"
+          autocomplete="off"
+          @update:model-value="(value) => setNameField('include', String(value ?? ''))"
         />
       </Field>
       <Field>
-        <FieldLabel>排除</FieldLabel>
+        <FieldLabel :for="excludeId">排除</FieldLabel>
         <Input
+          :id="excludeId"
           :model-value="nameValue.exclude ?? ''"
+          name="nameExclude"
           :disabled="!editable"
           placeholder="exclude"
-          @update:model-value="(v) => setNameField('exclude', String(v ?? ''))"
+          autocomplete="off"
+          @update:model-value="(value) => setNameField('exclude', String(value ?? ''))"
         />
       </Field>
     </div>
@@ -261,23 +317,32 @@ const indentClass = computed(() => (depth.value > 0 ? "border-l-2 pl-3" : ""));
     <!-- price -->
     <div v-if="model.type === 'price'" class="grid grid-cols-1 gap-2">
       <Field>
-        <FieldLabel>最大价格 (¥/GiB)</FieldLabel>
+        <FieldLabel :for="priceId">最大价格 (¥/GiB)</FieldLabel>
         <Input
+          :id="priceId"
           type="number"
+          name="price"
           min="0"
           step="0.01"
           :model-value="priceValue"
           :disabled="!editable"
           placeholder="0"
-          @change="(e: Event) => setPrice((e.target as HTMLInputElement).value)"
+          @change="(event: Event) => setPrice((event.target as HTMLInputElement).value)"
         />
       </Field>
     </div>
 
     <!-- nodes -->
-    <div v-if="model.type === 'nodes'" class="mt-1">
-      <NodeMultiSelect v-model="nodesValue" :editable="editable" />
-    </div>
+    <Field v-if="model.type === 'nodes'" class="mt-1">
+      <FieldLabel :id="nodesLabelId">指定节点</FieldLabel>
+      <NodeMultiSelect
+        :id="nodesId"
+        v-model="nodesValue"
+        name="nodes"
+        :editable="editable"
+        :aria-labelledby="nodesLabelId"
+      />
+    </Field>
 
     <!-- not -->
     <div v-if="model.type === 'not'" class="mt-1">
@@ -301,13 +366,21 @@ const indentClass = computed(() => (depth.value > 0 ? "border-l-2 pl-3" : ""));
             @update:model-value="(v: Filter) => updateGroupItem(i, v)"
           />
         </div>
-        <Button v-if="editable" variant="ghost" size="icon" type="button" @click="removeGroupItem(i)">
-          <Trash2 class="h-4 w-4" />
+        <Button
+          v-if="editable"
+          variant="ghost"
+          size="icon"
+          type="button"
+          :aria-label="`删除第 ${i + 1} 个子规则`"
+          :title="`删除第 ${i + 1} 个子规则`"
+          @click="removeGroupItem(i)"
+        >
+          <Trash2 class="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
       <div v-if="editable">
         <Button variant="outline" size="sm" type="button" @click="addGroupItem">
-          <Plus class="h-4 w-4" /> 添加子规则
+          <Plus class="h-4 w-4" aria-hidden="true" /> 添加子规则
         </Button>
       </div>
     </div>

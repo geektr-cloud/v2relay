@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRulesetStore } from "@/stores/rulesets";
-import { EntitySelect } from "@/components/DataView";
+import { EntitySelect } from "@acrux/ui/fields";
 import { ruleset } from "@server/core/rulesets";
 
 const modelValue = defineModel<string[]>({ default: () => [] });
