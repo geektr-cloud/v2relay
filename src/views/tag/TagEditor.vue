@@ -11,7 +11,7 @@ import {
   TagsInputItem,
   TagsInputItemDelete,
   TagsInputItemText,
-} from "@/components/ui/tags-input";
+} from "@acrux/ui/ui/tags-input";
 
 const props = defineProps<{ id: string | undefined }>();
 const emit = defineEmits<{ (e: "close"): void }>();

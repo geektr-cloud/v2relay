@@ -34,10 +34,14 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 
 - Node.js `>=26`
 - pnpm
-- sibling checkout：`../arcux`，基线 `6e7a2f9`
+- sibling checkout：`../arcux`，当前验证基线 `475c912`
 - Cloudflare 账号及 Wrangler 登录状态（远程部署时需要）
 
 `@acrux/core`、`@acrux/server`、`@acrux/ui` 通过相对 `link:` 使用 sibling 源码，不构建 `dist`。因此 v2relay 目前不能脱离该目录布局独立安装和构建；变更依赖前阅读 [ADR-0014](./docs/adr/0014-local-acrux-source-links.md)。
+
+SPA 从 `@acrux/core` 获取集合、校验与 Hono RPC 能力，从 `@acrux/ui/base`、`display`、`fields`、`page`、`actions` 获取应用组件，从 `@acrux/ui/ui/<primitive>` 获取基础原语。Worker 使用 `@acrux/server`；SPA 不得值导入它或 Worker routes。领域页面与组件保留在 `src/views/`，不维护 Acrux 通用副本或 re-export shim。管理 CRUD 约定与例外见 [ADR-0015](./docs/adr/0015-acrux-management-crud.md)。
+
+需要修改共享实现时，在 `../arcux` 内修改并独立提交，按该仓库规范运行受影响包的 lint、type-check 和现有测试；v2relay 只通过本地源码链接消费。`vite.config.ts` 允许并监听 sibling 源码且去重 Hono 等共享运行时，`src/assets/main.css` 通过 `@source` 扫描 Acrux UI。
 
 ### 配置
 

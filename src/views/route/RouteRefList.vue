@@ -67,7 +67,7 @@ const addOne = (id: string) => {
       <div
         v-for="(id, i) in values"
         :key="id"
-        class="flex items-center gap-2 rounded border border-input bg-muted/40 px-2 py-1 text-xs"
+        class="flex items-center gap-2 rounded-none border border-input bg-muted/40 px-2 py-1 text-xs"
       >
         <GripVertical v-if="editable" class="drag-handle size-3.5 shrink-0 text-muted-foreground cursor-grab" />
         <Badge variant="outline" class="text-xs">
@@ -104,7 +104,7 @@ const addOne = (id: string) => {
             v-for="r in filtered"
             :key="r.id"
             type="button"
-            class="flex flex-col items-start gap-0 w-full px-1 py-1 rounded hover:bg-accent text-left"
+            class="flex flex-col items-start gap-0 w-full px-1 py-1 rounded-none hover:bg-accent text-left"
             @click="addOne(r.id)"
           >
             <span class="text-xs truncate">{{ r.name }}</span>

@@ -12,7 +12,7 @@ import {
   TagsInputItem,
   TagsInputItemDelete,
   TagsInputItemText,
-} from "@/components/ui/tags-input";
+} from "@acrux/ui/ui/tags-input";
 import { useNodeStore } from "@/stores/nodes";
 import SubscriptionSelect from "@/views/subscription/SubscriptionSelect.vue";
 

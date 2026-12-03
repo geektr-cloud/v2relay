@@ -1,25 +1,30 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { ModalsContainer } from "vue-final-modal";
 import { LogOut } from "@lucide/vue";
-import { Button } from "@/components/ui/button";
+import { IconBtn } from "@acrux/ui/base";
 import { useAuthStore } from "@/stores/auth";
 
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const navItems = [
+  { to: "/", label: "提供商", routes: ["home", "provider-detail"] },
+  { to: "/subscriptions", label: "订阅", routes: ["subscriptions", "subscription-detail"] },
+  { to: "/nodes", label: "节点", routes: ["nodes", "node-detail"] },
+  { to: "/rulesets", label: "规则集", routes: ["rulesets", "ruleset-detail"] },
+  { to: "/routes", label: "路由", routes: ["routes", "route-detail"] },
+  { to: "/app-configs", label: "配置", routes: ["app-configs", "app-config-detail"] },
+  { to: "/static-files", label: "文件", routes: ["static-files", "static-file-detail"] },
+  { to: "/tags", label: "标签", routes: ["tags", "tag-detail"] },
+  { to: "/system-notices", label: "通知", routes: ["system-notices"] },
+] as const;
+const isActive = (names: readonly string[]) => typeof route.name === "string" && names.includes(route.name);
 const navLinkClass = (active: boolean) =>
-  ["no-underline transition-colors", active ? "text-cyan-400" : "text-zinc-400 hover:text-cyan-400"].join(" ");
-const providersActive = computed(() => route.name === "home" || route.name === "provider-detail");
-const subscriptionsActive = computed(() => route.name === "subscriptions" || route.name === "subscription-detail");
-const tagsActive = computed(() => route.name === "tags" || route.name === "tag-detail");
-const nodesActive = computed(() => route.name === "nodes" || route.name === "node-detail");
-const systemNoticesActive = computed(() => route.name === "system-notices");
-const rulesetsActive = computed(() => route.name === "rulesets" || route.name === "ruleset-detail");
-const routesActive = computed(() => route.name === "routes" || route.name === "route-detail");
-const appConfigsActive = computed(() => route.name === "app-configs" || route.name === "app-config-detail");
-const staticFilesActive = computed(() => route.name === "static-files" || route.name === "static-file-detail");
+  [
+    "no-underline transition-colors",
+    active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+  ].join(" ");
 
 const onLogout = async () => {
   await auth.logout();
@@ -28,42 +33,34 @@ const onLogout = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-zinc-950 text-zinc-100">
+  <div class="min-h-screen bg-background text-foreground">
     <ModalsContainer />
     <header
       v-if="auth.authenticated"
-      class="sticky top-0 z-10 flex h-14 items-center gap-6 border-b border-zinc-800/80 bg-zinc-950/95 px-4 backdrop-blur supports-backdrop-filter:bg-zinc-950/80"
+      class="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 sm:gap-6"
     >
       <RouterLink
         to="/"
-        class="text-lg font-semibold tracking-tight text-zinc-100 no-underline transition-colors hover:text-cyan-400"
+        class="shrink-0 text-lg font-semibold tracking-tight text-foreground no-underline transition-colors hover:text-primary"
       >
         V2Relay
       </RouterLink>
-      <nav class="flex items-center gap-4 text-sm">
-        <RouterLink to="/" :class="navLinkClass(providersActive)"> 提供商 </RouterLink>
-        <RouterLink to="/subscriptions" :class="navLinkClass(subscriptionsActive)"> 订阅 </RouterLink>
-        <RouterLink to="/nodes" :class="navLinkClass(nodesActive)"> 节点 </RouterLink>
-        <RouterLink to="/rulesets" :class="navLinkClass(rulesetsActive)"> 规则集 </RouterLink>
-        <RouterLink to="/routes" :class="navLinkClass(routesActive)"> 路由 </RouterLink>
-        <RouterLink to="/app-configs" :class="navLinkClass(appConfigsActive)"> 配置 </RouterLink>
-        <RouterLink to="/static-files" :class="navLinkClass(staticFilesActive)"> 文件 </RouterLink>
-        <RouterLink to="/tags" :class="navLinkClass(tagsActive)"> 标签 </RouterLink>
-        <RouterLink to="/system-notices" :class="navLinkClass(systemNoticesActive)"> 通知 </RouterLink>
-      </nav>
-      <div class="ml-auto">
-        <Button
-          v-if="auth.authenticated && route.name !== 'login'"
-          variant="ghost"
-          size="icon"
-          title="登出"
-          @click="onLogout"
+      <nav aria-label="主导航" class="flex min-w-0 items-center gap-3 overflow-x-auto text-sm sm:gap-4">
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          :class="navLinkClass(isActive(item.routes))"
+          :aria-current="isActive(item.routes) ? 'page' : undefined"
         >
-          <LogOut />
-        </Button>
+          {{ item.label }}
+        </RouterLink>
+      </nav>
+      <div class="ml-auto shrink-0">
+        <IconBtn v-if="route.name !== 'login'" :icon="LogOut" aria-label="登出" title="登出" @click="onLogout" />
       </div>
     </header>
-    <main class="bg-zinc-950">
+    <main class="bg-background">
       <RouterView v-if="auth.authenticated || route.name === 'login'" />
     </main>
   </div>
