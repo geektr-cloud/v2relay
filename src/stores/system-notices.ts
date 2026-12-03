@@ -17,15 +17,13 @@ export const useSystemNoticeStore = defineStore("system-notices", () => {
 
   const [items, status, reload] = useAsyncState<systemNotice.SystemNotice[]>(fetchAll, [], { immediate: true });
 
-  const sorted = computed(() => [...items.value].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
-
   const _remove = (id: BaseId) => {
     const idx = items.value.findIndex((n) => n.id === id);
     if (idx !== -1) items.value.splice(idx, 1);
     items.value = items.value.slice();
   };
 
-  const useAll = (): AsyncState<systemNotice.SystemNotice[]> => [sorted, status, reload];
+  const useAll = (): AsyncState<systemNotice.SystemNotice[]> => [items, status, reload];
 
   const useItem = (id: Ref<BaseId | undefined>): AsyncState<systemNotice.SystemNotice | undefined> => [
     computed(() => (id.value ? items.value.find((n) => n.id === id.value) : undefined)),

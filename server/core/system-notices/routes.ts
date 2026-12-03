@@ -19,11 +19,7 @@ export const systemNoticeRoutes = new Hono()
   })
   .delete("/:id", mid.paramId, async (c) => {
     const { id } = c.req.valid("param");
-    try {
-      const item = await db.delete(systemNotice).where(eq(systemNotice.id, id)).returning().get();
-      if (!item) throw HttpErr(404, "SystemNotice not found");
-      return c.json(item);
-    } catch {
-      throw HttpErr(404, "SystemNotice not found");
-    }
+    const item = await db.delete(systemNotice).where(eq(systemNotice.id, id)).returning().get();
+    if (!item) throw HttpErr(404, "SystemNotice not found");
+    return c.json(item);
   });
