@@ -8,7 +8,7 @@ const name = z.string().trim().min(1).max(64);
 const overrideName = z.string().trim().max(64);
 const apiToken = z.string();
 const template = z.string();
-const config = z.object({ routes: z.array(z.uuid()) });
+const config = z.object({ routes: z.array(z.uuid()).default([]) });
 const nodeFilter = filterSchema;
 // 生成订阅时是否保留 no-resolve；false/空 → 删除所有 no-resolve。
 const keepNoResolve = z.boolean();

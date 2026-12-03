@@ -11,6 +11,7 @@
     "type-check": "vue-tsc --build",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:worker": "node scripts/worker-smoke.mjs",
     "lint": "eslint --fix ./src ./server && prettier --write ./src ./server",
     "deploy": "pnpm run build && wrangler deploy",
     "cf-typegen": "wrangler types"

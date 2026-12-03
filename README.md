@@ -104,7 +104,10 @@ pnpm dev
 pnpm test:run
 pnpm type-check
 pnpm build
+pnpm test:worker
 ```
+
+`pnpm test:worker` 默认先构建，再启动真实 Worker 做本地 HTTP smoke。已有新构建时可用 `SKIP_BUILD=1 pnpm test:worker` 跳过重复构建。脚本使用独立临时 D1/KV 状态和只监听 `127.0.0.1` 的本地文件 fixture，不依赖现有本地数据库，也不访问远程 Cloudflare 资源。脚本自身不读取或打印 `.env` / `.dev.vars`，固定测试密码仅通过 Wrangler `--var` 注入；结束时清理进程和临时状态，失败时仅保留脱敏日志。
 
 `pnpm lint` 会执行 ESLint `--fix` 和 Prettier 写入，不是只读检查。
 
