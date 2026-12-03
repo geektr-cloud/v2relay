@@ -1,0 +1,65 @@
+# v2relay 领域术语
+
+v2relay 将上游代理订阅整理为可筛选的节点，再把节点与规则编译为可分发的客户端配置。本术语表统一这些概念在产品、代码和文档中的含义。
+
+## 订阅与节点
+
+**Provider**:
+一组 **Subscription** 的来源或运营方，同时承载该来源的同步行为。
+_Avoid_: 订阅、节点提供商
+
+**Subscription**:
+属于一个 **Provider** 的可同步或手工维护的订阅来源，可物化为多个 **Node**。
+_Avoid_: Provider、配置档案
+
+**Node**:
+一个可独立筛选和输出的代理端点，通常由 **Subscription** 同步产生。
+_Avoid_: 订阅、代理组
+
+**Tag**:
+通过名称和关键词匹配 **Node** 的用户定义标签。
+_Avoid_: 分组、地区
+
+**Region Tag**:
+由内置地区数据匹配产生的地理 **Tag**，可以没有对应的用户定义标签记录。
+_Avoid_: 地区分组、注册标签
+
+## 规则与配置
+
+**Ruleset**:
+可复用的远程或内联规则集合，供 **Route** 引用。
+_Avoid_: Route、规则提供器
+
+**Route**:
+**AppConfig** 中把节点筛选、**Ruleset** 和目标 **Policy** 组合起来的一条路由决策。
+_Avoid_: 前端路由、路由表、规则集
+
+**Policy**:
+**Route** 和规则的出站目标，例如代理、直连或拒绝。
+_Avoid_: 节点、代理组
+
+**AppConfig**:
+可发布的客户端配置档案，组合基础模板、**Route**、节点筛选和 **Subscription Token**。
+_Avoid_: 应用设置、Subscription
+
+**Parsed Copy**:
+**Ruleset** 经解析和归一化后形成的规则快照，供生成 **AppConfig** 时复用。
+_Avoid_: 原始规则、最终配置
+
+## 分发与运维
+
+**StaticFile**:
+通过公开文件端点分发的缓存文件，不是管理界面的前端静态资源。
+_Avoid_: ASSETS、私密文件
+
+**Subscription Token**:
+属于 **AppConfig** 的可轮换公开访问凭据，与管理员凭据相互独立。
+_Avoid_: API_TOKEN、管理员 Token
+
+**Admin Credential**:
+后台单管理员登录和签名会话使用的共享密钥。
+_Avoid_: Subscription Token、公开 Token
+
+**SystemNotice**:
+系统为同步、解析或其他需要管理员关注的问题产生的记录。
+_Avoid_: 用户通知、普通日志
