@@ -4,7 +4,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner";
 import { PopoverPortal, type ReferenceElement } from "reka-ui";
 import { Check, X } from "@lucide/vue";
-import type { Removal } from "@/lib/acrux";
+import type { Removal } from "@acrux/core";
 
 const open = defineModel<boolean>("open", { required: true });
 

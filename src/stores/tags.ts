@@ -1,11 +1,12 @@
 import { ref } from "vue";
 import { defineStore } from "pinia";
 import { tag } from "@server/core/tags";
-import { useHonoApi, useSortedCollection } from "@/lib/acrux";
+import { useHonoApi, useCachedCollection } from "@acrux/core";
 import { client, rpc } from "@/utils/api";
 
 export const useTagStore = defineStore("tags", () =>
-  useSortedCollection({
+  useCachedCollection({
+    maxAge: Infinity,
     newItem: tag.newItem,
     fetchFn: useHonoApi(() => client.api.tags.$get()),
     removeFn: useHonoApi((id: string) => client.api.tags[":id"].$delete({ param: { id } })),

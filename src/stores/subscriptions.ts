@@ -1,10 +1,11 @@
 import { subscription } from "@server/core/subscriptions";
-import { useHonoApi, useSortedCollection } from "@/lib/acrux";
+import { useHonoApi, useCachedCollection } from "@acrux/core";
 import { client } from "@/utils/api";
 import { defineStore } from "pinia";
 
 export const useSubscriptionStore = defineStore("subscriptions", () =>
-  useSortedCollection({
+  useCachedCollection({
+    maxAge: Infinity,
     newItem: subscription.newItem,
     fetchFn: useHonoApi(() => client.api.subscriptions.$get()),
     removeFn: useHonoApi((id: string) => client.api.subscriptions[":id"].$delete({ param: { id } })),

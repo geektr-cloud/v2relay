@@ -9,7 +9,8 @@
     // Path mapping for cleaner imports.
     "paths": {
       "@/*": ["./src/*"],
-      "@server/*": ["./server/*"]
+      "@server/*": ["./server/*"],
+      "vue": ["./node_modules/vue"]
     },
 
     // `vue-tsc --build` produces a .tsbuildinfo file for incremental type-checking.

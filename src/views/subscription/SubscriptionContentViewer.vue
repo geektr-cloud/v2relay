@@ -2,8 +2,8 @@
 import { computed, ref, watch } from "vue";
 import { useClipboard, useFileDialog } from "@vueuse/core";
 import { Check, Copy, Download, Eye, EyeOff, RefreshCw, Upload } from "@lucide/vue";
-import { client } from "@/utils/api";
-import { useAsyncState, useHonoApi } from "@/lib/acrux";
+import { client, throwIfUnauthorized } from "@/utils/api";
+import { useAsyncState, useHonoApi } from "@acrux/core";
 import { DateFormatter as DateView, VSeparator } from "@/components/DataView";
 import CopyTag from "@/components/DataView/CopyTag.vue";
 import type { SubscriptionCacheStatus } from "@server/core/subscriptions/subscription-manager";
@@ -44,6 +44,7 @@ const fetchContent = async () => {
   const res = await fetch(
     `/api/subscriptions/${encodeURIComponent(props.id)}/content?force_reload=${forceReload.value}`,
   );
+  await throwIfUnauthorized(res);
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
     try {
@@ -112,6 +113,7 @@ onFilesChange(async (files) => {
       headers: { "content-type": type },
       body: content,
     });
+    await throwIfUnauthorized(res);
     if (!res.ok) {
       let msg = `HTTP ${res.status}`;
       try {

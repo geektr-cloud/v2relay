@@ -1,14 +1,14 @@
 import { computed, type Ref } from "vue";
 import { defineStore } from "pinia";
 import { systemNotice } from "@server/core/system-notices";
-import { useAsyncState, useHonoApi, type AsyncState, type BaseId, type Removal } from "@/lib/acrux";
+import { useAsyncState, useHonoApi, type AsyncState, type BaseId, type Removal } from "@acrux/core";
 import { client } from "@/utils/api";
 
 /**
  * 系统通知 store —— 只读列表 + 删除。
  *
  * 服务端通过 `createNotices` 写入；前端不暴露 upsert，因此故意不复用
- * `useSortedCollection`（它强制要求 upsertFn / upsertSchema）。
+ * `useCachedCollection`（它强制要求 upsertFn / upsertSchema）。
  */
 export const useSystemNoticeStore = defineStore("system-notices", () => {
   const fetchAll = useHonoApi(() => client.api["system-notices"].$get());

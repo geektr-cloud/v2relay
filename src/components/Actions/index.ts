@@ -1,7 +1,7 @@
 import type { ReferenceElement } from "reka-ui";
 import { computed, defineComponent, h, onMounted, onUnmounted, ref } from "vue";
 import _ConfirmPopover from "./ConfirmPopover.vue";
-import type { BaseData, BaseId, UseRemoval } from "@/lib/acrux";
+import type { BaseData, BaseId, UseRemoval } from "@acrux/core";
 
 export interface ConfirmPopoverOptions<T extends BaseData> {
   message: string | ((src: T | undefined) => string);

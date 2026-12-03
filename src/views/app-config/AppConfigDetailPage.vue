@@ -9,7 +9,7 @@ import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
 import { CopyBtn, CopyTag, DataItem, DataView, QrBtn, VSeparator } from "@/components/DataView";
 import Button from "@/components/ui/button/Button.vue";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { client, rpc } from "@/utils/api";
+import { client, rpc, throwIfUnauthorized } from "@/utils/api";
 import AppConfigEditor from "./AppConfigEditor.vue";
 import NodeFilter from "@/views/node/NodeFilter.vue";
 import RoutesConfig from "./RoutesConfig.vue";
@@ -85,6 +85,7 @@ const fetchRendered = async () => {
   renderedError.value = "";
   try {
     const res = await fetch(`/api/app-configs/${item.value.id}/sub`);
+    await throwIfUnauthorized(res);
     if (!res.ok) {
       const text = await res.text();
       renderedError.value = `HTTP ${res.status}: ${text}`;

@@ -2,7 +2,7 @@
 import { ref, watch } from "vue";
 import { RefreshCw } from "@lucide/vue";
 import { client } from "@/utils/api";
-import { useAsyncState, useHonoApi } from "@/lib/acrux";
+import { useAsyncState, useHonoApi } from "@acrux/core";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

@@ -1,10 +1,11 @@
 import { route } from "@server/core/routes";
-import { useHonoApi, useSortedCollection } from "@/lib/acrux";
+import { useHonoApi, useCachedCollection } from "@acrux/core";
 import { client } from "@/utils/api";
 import { defineStore } from "pinia";
 
 export const useRouteStore = defineStore("routes", () =>
-  useSortedCollection({
+  useCachedCollection({
+    maxAge: Infinity,
     newItem: route.newItem,
     sortFn: (a, b) => a.name.localeCompare(b.name),
     fetchFn: useHonoApi(() => client.api.routes.$get()),

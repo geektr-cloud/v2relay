@@ -7,6 +7,15 @@ import { createVfm } from "vue-final-modal";
 import { install as VueMonacoEditorPlugin } from "@guolao/vue-monaco-editor";
 import App from "./App.vue";
 import router from "./router";
+import { setResponseInterceptor } from "@acrux/core";
+import { handleUnauthorized } from "./utils/api";
+
+setResponseInterceptor(({ status }) => {
+  if (status === 401) {
+    void handleUnauthorized();
+    return true;
+  }
+});
 
 const app = createApp(App);
 const vfm = createVfm();

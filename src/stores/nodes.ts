@@ -1,5 +1,5 @@
 import { node } from "@server/core/nodes";
-import { useHonoApi, useSortedCollection } from "@/lib/acrux";
+import { useHonoApi, useCachedCollection } from "@acrux/core";
 import { client } from "@/utils/api";
 import { defineStore } from "pinia";
 
@@ -12,12 +12,13 @@ const resolveFn = async (item: node.Node): Promise<node.AggregatedNode> => {
 };
 
 export const useNodeStore = defineStore("nodes", () =>
-  useSortedCollection({
+  useCachedCollection<node.Node, node.AggregatedNode>({
+    maxAge: Infinity,
     newItem: node.newItem,
     fetchFn: useHonoApi(() => client.api.nodes.$get({ query: { aggregate: "true" } })),
     resolveFn,
     removeFn: useHonoApi((id: string) => client.api.nodes[":id"].$delete({ param: { id } })),
-    upsertFn: useHonoApi(({ subscription, ...json }) => client.api.nodes.$put({ json })),
+    upsertFn: useHonoApi(({ subscription, ...json }: node.AggregatedNode) => client.api.nodes.$put({ json })),
     upsertSchema: node.upsert.body,
   }),
 );

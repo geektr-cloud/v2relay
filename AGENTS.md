@@ -7,8 +7,9 @@ v2relay 是单个 Cloudflare Worker 中的 Vue 3 SPA、Hono API 与公开分发�
 ## 验证
 
 - 包管理器使用 pnpm；实际脚本和运行时版本以 `package.json` 为准。
+- `@acrux/*` 是 `../arcux` 的 source-only 相对 link，基线与安装步骤见 README 和 ADR-0014。依赖变更使用 `pnpm install --strict-peer-dependencies` 和 `pnpm peers check` 验证。
 - 修改代码后运行 `pnpm test:run` 和 `pnpm type-check`；交付构建前运行 `pnpm build`。
-- `pnpm lint` 会写入 ESLint 修复和 Prettier 格式化结果，运行后检查完整 diff。
+- `pnpm lint` 会写入 ESLint 修复和 Prettier 格式化结果，运行后检查完整 diff；只读检查使用 `pnpm exec eslint ./src ./server` 和 `pnpm exec prettier --check ./src ./server`。
 - 测试位于现有 `*.test.ts` 文件及 `vitest.config.ts` 声明的范围；协议、规则和数据库行为变更应补充相邻测试或本地 D1 验证。
 
 ## Drizzle 与实体 Schema
@@ -43,10 +44,11 @@ SPA 可以从 client-safe barrel 值导入 Schema；不得把 `@server/db`、`@s
 
 ## 前端
 
-- 集合和表单逻辑复用 `src/lib/acrux/`，store 模式参考 `src/stores/nodes.ts`，不要绕过共享校验和 Hono RPC 封装另建平行的数据层。
+- 集合和表单逻辑复用 `@acrux/core`，store 模式参考 `src/stores/nodes.ts`，不要恢复 `src/lib/acrux` 副本或 shim，也不要绕过共享校验和 Hono RPC 封装另建平行的数据层。cached 集合必须显式设置 `maxAge`。
+- SPA 只值导入 client-safe 的 `@acrux/core`；`@acrux/server` 仅供 Worker，`@acrux/ui` 的源码由宿主 Tailwind `@source` 扫描。当前不引入 `@acrux/auth`。
 - 标签选择使用 `useAllTagsStore`，同时覆盖注册 Tag 与 Node 上的隐式标签。
 - UI 复用 `src/components/ui/` 和 Field 组件族；路由与实际参数以 `src/router/index.ts` 为准。
-- 401 处理并非所有请求路径的全局保证：使用 `rpc()` 或直接 `useHonoApi` 前，先核对调用链。
+- 401 统一复用 `src/utils/api.ts` 的共享 handler：`useHonoApi` 由启动时的 interceptor 接入，`rpc()` 和 raw fetch 分别使用共享封装；非 JSON 或文本响应不要交给 JSON helper。
 
 ## 关键不变量
 

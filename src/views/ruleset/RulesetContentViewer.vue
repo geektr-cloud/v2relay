@@ -2,8 +2,8 @@
 import { computed, ref, watch } from "vue";
 import { useClipboard } from "@vueuse/core";
 import { Check, Copy, Download, Eye, EyeOff, RefreshCw } from "@lucide/vue";
-import { client } from "@/utils/api";
-import { useAsyncState, useHonoApi } from "@/lib/acrux";
+import { client, throwIfUnauthorized } from "@/utils/api";
+import { useAsyncState, useHonoApi } from "@acrux/core";
 import { DateFormatter as DateView, VSeparator } from "@/components/DataView";
 import type { RulesetCacheStatus } from "@server/core/rulesets/ruleset-manager";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ const fetchContent = async () => {
   // 强制刷新用 max_age=0（永远重新拉取）；普通查看不带参数（复用缓存）。
   const qs = forceReload.value ? "?max_age=0" : "";
   const res = await fetch(`/api/rulesets/${encodeURIComponent(props.id)}/content${qs}`);
+  await throwIfUnauthorized(res);
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
     try {

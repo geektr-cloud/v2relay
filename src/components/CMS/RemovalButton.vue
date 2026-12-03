@@ -5,7 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { PopoverClose } from "reka-ui";
 import { Check, Trash, X } from "@lucide/vue";
 import { useRouter } from "vue-router";
-import type { Removal } from "@/lib/acrux";
+import type { Removal } from "@acrux/core";
 
 const props = defineProps<{
   label?: string;

@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T">
 import { computed, ref } from "vue";
 import { Check, Pencil, SquareCheck, Trash2 } from "@lucide/vue";
-import type { AsyncStatus } from "@/lib/acrux";
+import type { AsyncStatus } from "@acrux/core";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

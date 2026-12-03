@@ -6,6 +6,9 @@
 
 @import "shadcn-vue/tailwind.css";
 
+/* sibling source 包中的组件类需要显式纳入扫描。 */
+@source "../../../arcux/packages/acrux-ui/src";
+
 @layer base {
   input[type="number"]::-webkit-outer-spin-button,
   input[type="number"]::-webkit-inner-spin-button {
