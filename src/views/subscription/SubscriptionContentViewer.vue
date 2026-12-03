@@ -1,32 +1,34 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { useClipboard, useFileDialog } from "@vueuse/core";
-import { Check, Copy, Download, Eye, EyeOff, RefreshCw, Upload } from "@lucide/vue";
-import { client, throwIfUnauthorized } from "@/utils/api";
+import { computed, ref, useId, watch } from "vue";
+import { useFileDialog } from "@vueuse/core";
+import { Download, Eye, EyeOff, RefreshCw, Upload } from "@lucide/vue";
 import { useAsyncState, useHonoApi } from "@acrux/core";
-import { DateFormatter as DateView, VSeparator } from "@/components/DataView";
-import CopyTag from "@/components/DataView/CopyTag.vue";
-import type { SubscriptionCacheStatus } from "@server/core/subscriptions/subscription-manager";
+import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
+import { CodeBlock, CopyTag, DateFormatter as DateView, Notice } from "@acrux/ui/display";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { subscription } from "@server/core/subscriptions";
 import { sniffContentType } from "@server/utils/sniff-content-type";
-import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { client, throwIfUnauthorized } from "@/utils/api";
 
 const props = withDefaults(defineProps<{ id: string; hasUrls?: boolean }>(), { hasUrls: true });
 const showContent = ref(false);
+const contentId = `${useId()}-content`;
 
 // ── cache status ──────────────────────────────────────────────────────────────
 
 const getCacheStatus = useHonoApi((subId: string) =>
   client.api.subscriptions[":id"].status.$get({ param: { id: subId } }),
 );
-const [cacheStatus, cacheStatusStatus, reloadCacheStatus] = useAsyncState<SubscriptionCacheStatus | null>(
+const [cacheStatus, cacheStatusStatus, reloadCacheStatus] = useAsyncState<subscription.SubscriptionCacheStatus | null>(
   () => (props.id ? getCacheStatus(props.id) : Promise.resolve(null)),
   null,
   { throwError: false },
 );
 watch(
   () => props.id,
-  (v) => v && reloadCacheStatus(),
+  (value) => {
+    if (value) void reloadCacheStatus();
+  },
   { immediate: true },
 );
 
@@ -46,14 +48,14 @@ const fetchContent = async () => {
   );
   await throwIfUnauthorized(res);
   if (!res.ok) {
-    let msg = `HTTP ${res.status}`;
+    let message = `HTTP ${res.status}`;
     try {
       const body = (await res.json()) as { error?: string };
-      if (body?.error) msg = body.error;
+      if (body.error) message = body.error;
     } catch {
-      //
+      // Error responses are not guaranteed to be JSON.
     }
-    throw new Error(msg);
+    throw new Error(message);
   }
   const contentType = res.headers.get("content-type") ?? "";
   const text = await res.text();
@@ -62,7 +64,9 @@ const fetchContent = async () => {
 
 const [state, status, reload] = useAsyncState(fetchContent, null, { throwError: false });
 
-watch(showContent, (v) => v && reload());
+watch(showContent, (value) => {
+  if (value) void reload();
+});
 
 const doForceReload = async () => {
   forceReload.value = true;
@@ -78,8 +82,8 @@ const doForceReload = async () => {
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-const extFromContentType = (ct: string): string => {
-  const lower = ct.toLowerCase();
+const extFromContentType = (contentType: string): string => {
+  const lower = contentType.toLowerCase();
   if (lower.includes("json")) return "json";
   if (lower.includes("yaml") || lower.includes("yml")) return "yaml";
   return "txt";
@@ -115,19 +119,19 @@ onFilesChange(async (files) => {
     });
     await throwIfUnauthorized(res);
     if (!res.ok) {
-      let msg = `HTTP ${res.status}`;
+      let message = `HTTP ${res.status}`;
       try {
         const body = (await res.json()) as { error?: string };
-        if (body?.error) msg = body.error;
+        if (body.error) message = body.error;
       } catch {
-        //
+        // Error responses are not guaranteed to be JSON.
       }
-      throw new Error(msg);
+      throw new Error(message);
     }
-    cacheStatus.value = (await res.json()) as SubscriptionCacheStatus;
+    cacheStatus.value = subscription.cacheStatus.parse(await res.json());
     if (showContent.value) await reload();
-  } catch (e) {
-    uploadStatus.value = { loading: false, error: e };
+  } catch (error) {
+    uploadStatus.value = { loading: false, error };
     return;
   }
   uploadStatus.value = { loading: false, error: null };
@@ -152,29 +156,28 @@ const nodelistLines = computed(() =>
   isNodelist.value && state.value
     ? state.value.text
         .split("\n")
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
     : [],
 );
 
 // ── copy / download (only meaningful once content is loaded) ──────────────────
 
 const hasContent = computed(() => showContent.value && !!state.value);
-
-const { copy, copied } = useClipboard({ source: display });
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "未知错误");
 
 const doDownload = async () => {
   if (!state.value) return;
   const { type } = await sniffContentType(display.value);
-  const ext = extFromContentType(type);
+  const extension = extFromContentType(type);
   const blob = new Blob([display.value], { type });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `subscription-${props.id}.${ext}`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `subscription-${props.id}.${extension}`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
   URL.revokeObjectURL(url);
 };
 </script>
@@ -185,74 +188,77 @@ const doDownload = async () => {
       <CardTitle class="text-base">订阅内容</CardTitle>
       <CardAction class="flex items-center gap-2">
         <template v-if="hasContent">
-          <Button variant="secondary" size="icon" title="复制" @click="copy(display)">
-            <Check v-if="copied" />
-            <Copy v-else />
-          </Button>
-          <Button variant="secondary" size="icon" title="下载" @click="doDownload">
-            <Download />
-          </Button>
+          <CopyBtn :value="display" label="复制订阅内容" variant="secondary" />
+          <IconBtn
+            :icon="Download"
+            variant="secondary"
+            aria-label="下载订阅内容"
+            title="下载订阅内容"
+            @click="void doDownload()"
+          />
           <VSeparator class="h-5" />
         </template>
-        <Button
+        <IconBtn
           variant="secondary"
-          size="icon"
           :disabled="status.loading || !hasUrls"
+          :aria-label="hasUrls ? '强制刷新订阅内容' : '订阅无 URL，同步已关闭'"
           :title="hasUrls ? '强制刷新' : '订阅无 URL，同步已关闭'"
-          @click="doForceReload"
+          @click="void doForceReload()"
         >
-          <RefreshCw :class="status.loading ? 'animate-spin' : ''" />
-        </Button>
-        <Button
+          <RefreshCw aria-hidden="true" :class="status.loading ? 'animate-spin' : ''" />
+        </IconBtn>
+        <IconBtn
+          :icon="Upload"
           variant="secondary"
-          size="icon"
           :disabled="uploadStatus.loading"
-          title="上传订阅"
+          aria-label="上传订阅内容"
+          title="上传订阅内容"
           @click="openFileDialog()"
-        >
-          <Upload />
-        </Button>
-        <Button
+        />
+        <IconBtn
+          :icon="showContent ? EyeOff : Eye"
           variant="secondary"
-          size="icon"
+          :aria-label="showContent ? '收起订阅内容' : '查看订阅内容'"
           :title="showContent ? '收起内容' : '查看内容'"
+          :aria-expanded="showContent"
+          :aria-controls="contentId"
           @click="showContent = !showContent"
-        >
-          <component :is="showContent ? EyeOff : Eye" />
-        </Button>
+        />
       </CardAction>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
-      <p v-if="cacheStatusStatus.loading" class="text-sm text-zinc-400">加载缓存信息...</p>
-      <p v-else-if="cacheStatusStatus.error" class="text-destructive text-sm">
-        {{ (cacheStatusStatus.error as Error).message }}
-      </p>
-      <div v-else-if="cacheStatus" class="text-sm text-zinc-300 flex items-center gap-2 flex-wrap">
-        <span class="text-zinc-400">来源</span>
-        <span class="truncate max-w-[24rem]">{{ cacheStatus.sourceUrl }}</span>
+      <p v-if="cacheStatusStatus.loading" class="text-sm text-muted-foreground">加载缓存信息...</p>
+      <Notice v-else-if="cacheStatusStatus.error" tone="error" title="加载缓存信息失败">
+        {{ errorMessage(cacheStatusStatus.error) }}
+      </Notice>
+      <div v-else-if="cacheStatus" class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <span>来源</span>
+        <span class="max-w-[24rem] truncate">{{ cacheStatus.sourceUrl }}</span>
         <VSeparator />
-        <span class="text-zinc-400">大小</span>
+        <span>大小</span>
         <span>{{ formatSize(cacheStatus.size) }}</span>
         <VSeparator />
-        <span class="text-zinc-400">缓存于</span>
+        <span>类型</span>
+        <span class="max-w-[24rem] truncate">{{ cacheStatus.contentType }}</span>
+        <VSeparator />
+        <span>缓存于</span>
         <DateView :value="cacheStatus.cachedAt" format="distance" />
       </div>
 
-      <p v-if="uploadStatus.error" class="text-destructive text-sm">
-        上传失败：{{ (uploadStatus.error as Error).message }}
-      </p>
+      <Notice v-if="uploadStatus.error" tone="error" title="上传订阅内容失败">
+        {{ errorMessage(uploadStatus.error) }}
+      </Notice>
 
-      <template v-if="showContent">
-        <p v-if="status.loading" class="text-sm text-zinc-400">加载中...</p>
-        <p v-else-if="status.error" class="text-destructive text-sm">{{ (status.error as Error).message }}</p>
-        <div v-else-if="isNodelist" class="flex flex-col gap-2 max-h-[60vh] overflow-auto">
-          <CopyTag v-for="(line, i) in nodelistLines" :key="i" :value="line" />
+      <div v-if="showContent" :id="contentId">
+        <p v-if="status.loading" class="text-sm text-muted-foreground">加载中...</p>
+        <Notice v-else-if="status.error" tone="error" title="加载订阅内容失败">
+          {{ errorMessage(status.error) }}
+        </Notice>
+        <div v-else-if="isNodelist" class="flex max-h-[60vh] flex-col gap-2 overflow-auto">
+          <CopyTag v-for="(line, index) in nodelistLines" :key="index" :value="line" />
         </div>
-        <pre
-          v-else
-          class="bg-zinc-900 rounded p-3 overflow-auto max-h-[60vh] text-xs leading-relaxed"
-        ><code class="font-mono whitespace-pre">{{ display }}</code></pre>
-      </template>
+        <CodeBlock v-else :value="display" :copy="false" :wrap="false" max-height="60vh" />
+      </div>
     </CardContent>
   </Card>
 </template>

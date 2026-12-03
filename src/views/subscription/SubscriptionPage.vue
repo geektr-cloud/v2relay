@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { useFormModel } from "@acrux/ui/actions";
+import { PageEntry } from "@acrux/ui/page";
 import { useSubscriptionStore } from "@/stores/subscriptions";
 import SubscriptionList from "./SubscriptionList.vue";
-import SubscriptionEditor from "./SubscriptionEditor.vue";
-import { PageEntry, useFormModel } from "@/components/CMS";
 
 const { useAll } = useSubscriptionStore();
-const { create } = useFormModel(SubscriptionEditor);
+const { create } = useFormModel(() => import("./SubscriptionEditor.vue"));
 
 const [items, status, refresh] = useAll();
 </script>

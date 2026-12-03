@@ -1,9 +1,28 @@
 <script setup lang="ts">
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
+import { Skeleton } from "@acrux/ui/ui/skeleton";
 import { useProviderStore } from "@/stores/providers";
 
-defineProps<{ disabled?: boolean }>();
+defineOptions({ inheritAttrs: false });
+
+withDefaults(
+  defineProps<{
+    disabled?: boolean;
+    id?: string;
+    name?: string;
+    required?: boolean;
+    ariaInvalid?: boolean | "true" | "false";
+    ariaDescribedby?: string;
+  }>(),
+  {
+    disabled: false,
+    id: undefined,
+    name: undefined,
+    required: false,
+    ariaInvalid: false,
+    ariaDescribedby: undefined,
+  },
+);
 const modelValue = defineModel<string | undefined>();
 
 const { useAll } = useProviderStore();
@@ -11,10 +30,16 @@ const [items, status] = useAll();
 </script>
 
 <template>
-  <Skeleton v-if="status.loading" class="w-25 h-8 p-2" />
-  <Select v-else v-model="modelValue" :disabled="disabled">
-    <SelectTrigger>
-      <SelectValue placeholder="选择提供商" />
+  <Select v-model="modelValue" :disabled="disabled || status.loading" :name="name" :required="required">
+    <SelectTrigger
+      :id="id"
+      class="w-full"
+      :aria-invalid="ariaInvalid"
+      :aria-describedby="ariaDescribedby"
+      v-bind="$attrs"
+    >
+      <Skeleton v-if="status.loading" class="h-4 w-4/5" />
+      <SelectValue v-else placeholder="选择提供商" />
     </SelectTrigger>
     <SelectContent>
       <SelectItem v-for="item in items" :key="item.id" :value="item.id">

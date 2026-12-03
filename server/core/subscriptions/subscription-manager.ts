@@ -8,7 +8,7 @@ import type { Node } from "@server/core/nodes/schema";
 import { dnsResolve } from "@server/utils/dns-resolve";
 import { createNotice, createNotices } from "../system-notices/create-notices";
 import { tagMatcher } from "../tags/tag-matcher";
-import type { AggregatedSubscription } from "./schema";
+import type { AggregatedSubscription, SubscriptionCacheStatus } from "./schema";
 import { getProviderHooks } from "./provider-hooks";
 
 /** uuid v5 namespace for deterministic node ids (derived once from NIL UUID) */
@@ -33,13 +33,6 @@ const IGNORED_IPS = new Set([
   "119.29.29.29",
   "180.76.76.76",
 ]);
-
-export type SubscriptionCacheStatus = {
-  sourceUrl: string;
-  size: number;
-  cachedAt: string;
-  contentType: string;
-};
 
 const kvKey = (id: string): string => `subscription:${id}`;
 

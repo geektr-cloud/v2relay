@@ -1,50 +1,47 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useConfirmPopover } from "@/components/Actions";
-import CopyTag from "@/components/DataView/CopyTag.vue";
-import Route from "@/components/DataView/Route.vue";
-import { useSubscriptionStore } from "@/stores/subscriptions";
-import { useProviderStore } from "@/stores/providers";
-import SubscriptionEditor from "./SubscriptionEditor.vue";
-import Badge from "@/components/ui/badge/Badge.vue";
-import { DateFormatter as Date, MultiLine } from "@/components/DataView";
-import Button from "@/components/ui/button/Button.vue";
+import { computed, useId } from "vue";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFormModel } from "@/components/CMS";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { IconBtn } from "@acrux/ui/base";
+import { DateFormatter as Date, Link, MultiLine, Route } from "@acrux/ui/display";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { useProviderStore } from "@/stores/providers";
+import { useSubscriptionStore } from "@/stores/subscriptions";
 import type { subscription } from "@server/core/subscriptions";
 
-const props = defineProps<{ filter?: (s: subscription.Subscription) => boolean }>();
+const props = defineProps<{ filter?: (item: subscription.Subscription) => boolean }>();
 
 const { useAll, useRemoval } = useSubscriptionStore();
 const [items] = useAll();
 const filtered = computed(() => (props.filter ? items.value.filter(props.filter) : items.value));
 
 const [providers] = useProviderStore().useAll();
-const providerById = computed(() => new Map(providers.value.map((p) => [p.id, p])));
+const providerById = computed(() => new Map(providers.value.map((provider) => [provider.id, provider])));
 
-const { update } = useFormModel(SubscriptionEditor);
+const { update } = useFormModel(() => import("./SubscriptionEditor.vue"));
 const removal = useConfirmPopover({
-  message: "确定删除此订阅？不可恢复。",
+  message: (item) => `确定删除订阅 ${item?.name || item?.id || "该订阅"}？不可恢复。`,
   useRemoval,
 });
+const tableCaptionId = `${useId()}-subscription-table-caption`;
 </script>
 
 <template>
   <div v-if="filtered.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>共 {{ filtered.length }} 个订阅条目</TableCaption>
+    <Table tabindex="0" role="region" :aria-labelledby="tableCaptionId">
+      <TableCaption :id="tableCaptionId">共 {{ filtered.length }} 个订阅条目，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>名称</TableHead>
-          <TableHead>备注</TableHead>
-          <TableHead>提供商</TableHead>
-          <TableHead>订阅链接</TableHead>
-          <TableHead>价格</TableHead>
-          <TableHead>状态</TableHead>
-          <TableHead>更新于</TableHead>
-          <TableHead class="w-[120px]">操作</TableHead>
+          <TableHead scope="col">名称</TableHead>
+          <TableHead scope="col">备注</TableHead>
+          <TableHead scope="col">提供商</TableHead>
+          <TableHead scope="col">订阅链接</TableHead>
+          <TableHead scope="col">价格</TableHead>
+          <TableHead scope="col">状态</TableHead>
+          <TableHead scope="col">更新于</TableHead>
+          <TableHead scope="col" class="w-[120px]">操作</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -64,12 +61,18 @@ const removal = useConfirmPopover({
           </TableCell>
           <TableCell>
             <div class="flex max-w-[40ch] flex-col gap-1">
-              <CopyTag v-for="(url, i) in row.urls" :key="i" :value="url" />
+              <Link
+                v-for="(url, index) in row.urls"
+                :key="`${row.id}-${index}`"
+                :href="url"
+                :copy-label="`复制订阅 ${row.name || row.id} 的链接 ${index + 1}`"
+              />
+              <span v-if="row.urls.length === 0" class="text-muted-foreground">—</span>
             </div>
           </TableCell>
           <TableCell>
             <span class="tabular-nums">{{ row.price.toFixed(2) }}</span>
-            <span class="text-muted-foreground ml-0.5 text-xs">¥/GiB</span>
+            <span class="ml-0.5 text-xs text-muted-foreground">¥/GiB</span>
           </TableCell>
           <TableCell>
             <Badge :variant="row.enabled ? 'secondary' : 'destructive'">
@@ -80,22 +83,24 @@ const removal = useConfirmPopover({
             <Date :value="row.updatedAt" />
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
+            <IconBtn as-child :aria-label="`查看订阅 ${row.name || row.id}`" :title="`查看订阅 ${row.name || row.id}`">
               <RouterLink :to="{ name: 'subscription-detail', params: { id: row.id } }">
-                <File />
+                <File aria-hidden="true" />
               </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            </IconBtn>
+            <IconBtn
+              :icon="SquarePen"
+              :aria-label="`编辑订阅 ${row.name || row.id}`"
+              :title="`编辑订阅 ${row.name || row.id}`"
+              @click="update(row.id)"
+            />
+            <IconBtn
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
-              @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+              :aria-label="`删除订阅 ${row.name || row.id}`"
+              :title="`删除订阅 ${row.name || row.id}`"
+              @click="(event: MouseEvent) => removal.open(event, row.id)"
+            />
           </TableCell>
         </TableRow>
       </TableBody>

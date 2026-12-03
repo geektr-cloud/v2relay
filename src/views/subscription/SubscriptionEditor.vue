@@ -1,21 +1,14 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { CopyTag, MultiLineInput } from "@/components/DataView";
+import { computed, useId } from "vue";
+import { FormShell } from "@acrux/ui/actions";
+import { CopyTag } from "@acrux/ui/display";
+import { MultiLineInput } from "@acrux/ui/fields";
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
+import { Input } from "@acrux/ui/ui/input";
+import { Switch } from "@acrux/ui/ui/switch";
+import { Textarea } from "@acrux/ui/ui/textarea";
 import { useSubscriptionStore } from "@/stores/subscriptions";
 import ProviderSelect from "@/views/provider/ProviderSelect.vue";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 
 const props = defineProps<{ id: string | undefined }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -25,63 +18,138 @@ const { useUpsert } = useSubscriptionStore();
 const [form, issues, status, submit] = useUpsert(id);
 // vue-tsc 3.3.14 mishandles "//" in static component props.
 const subscriptionUrlPlaceholder = "https://example.com/sub";
+
+const formId = useId();
+const providerId = `${formId}-provider`;
+const providerErrorId = `${providerId}-error`;
+const nameId = `${formId}-name`;
+const nameErrorId = `${nameId}-error`;
+const remarkId = `${formId}-remark`;
+const remarkErrorId = `${remarkId}-error`;
+const urlsId = `${formId}-urls`;
+const urlsLabelId = `${urlsId}-label`;
+const urlsDescriptionId = `${urlsId}-description`;
+const urlsErrorId = `${urlsId}-error`;
+const priceId = `${formId}-price`;
+const priceDescriptionId = `${priceId}-description`;
+const priceErrorId = `${priceId}-error`;
+const enabledId = `${formId}-enabled`;
+const enabledErrorId = `${enabledId}-error`;
+const providerErrors = computed(() => issues.errors("providerId"));
+const nameErrors = computed(() => issues.errors("name"));
+const remarkErrors = computed(() => issues.errors("remark"));
+const urlErrors = computed(() => issues.errors("urls"));
+const priceErrors = computed(() => issues.errors("price"));
+const enabledErrors = computed(() => issues.errors("enabled"));
 </script>
 
 <template>
-  <FieldSet class="w-xl">
-    <FieldLegend>{{ id ? "编辑" : "创建" }}订阅条目</FieldLegend>
-    <FieldDescription>
+  <FormShell
+    :title="id ? '编辑订阅条目' : '新建订阅条目'"
+    :status="status"
+    :validate="issues.validate"
+    :submit="submit"
+    class="max-w-xl"
+    @close="emit('close')"
+  >
+    <FieldDescription v-if="id">
       <CopyTag :value="id" variant="raw" />
     </FieldDescription>
-    <FieldGroup>
-      <Field>
-        <FieldLabel>提供商</FieldLabel>
-        <ProviderSelect v-model="form.providerId" :disabled="status.loading" @focus="issues.ingore('providerId')" />
-        <FieldError :errors="issues.errors('providerId')" />
-      </Field>
-      <Field>
-        <FieldLabel for="name">名称</FieldLabel>
-        <Input id="name" v-model="form.name" placeholder="可选，便于识别" @focus="issues.ingore('name')" />
-        <FieldError :errors="issues.errors('name')" />
-      </Field>
-      <Field>
-        <FieldLabel for="remark">备注</FieldLabel>
-        <Textarea id="remark" v-model="form.remark" placeholder="可选，用于描述订阅" @focus="issues.ingore('remark')" />
-        <FieldError :errors="issues.errors('remark')" />
-      </Field>
-      <Field>
-        <FieldLabel>订阅链接</FieldLabel>
-        <MultiLineInput
-          v-model="form.urls"
-          :placeholder="subscriptionUrlPlaceholder"
-          add-text="添加链接"
-          :disabled="status.loading"
-          @focusin="issues.ingore('urls')"
-        />
-        <FieldError :errors="issues.errors('urls')" />
-      </Field>
-      <Field>
-        <FieldLabel for="price">价格 (¥/GiB)</FieldLabel>
-        <Input
-          id="price"
-          type="number"
-          min="0"
-          step="0.01"
-          :model-value="form.price"
-          @change="(e: Event) => (form.price = parseFloat((e.target as HTMLInputElement).value) || 0)"
-          @focus="issues.ingore('price')"
-        />
-        <FieldDescription>订阅单价，格式 N.NN ¥/GiB</FieldDescription>
-        <FieldError :errors="issues.errors('price')" />
-      </Field>
-      <Field orientation="horizontal" class="border px-3 py-5">
-        <FieldLabel>启用</FieldLabel>
-        <Switch v-model="form.enabled" />
-      </Field>
-    </FieldGroup>
-  </FieldSet>
-  <div class="mt-4 flex justify-end gap-2">
-    <Button :disabled="status.loading" @click="submit().then(() => emit('close'))">保存</Button>
-    <Button variant="secondary" :disabled="status.loading" @click="emit('close')">取消</Button>
-  </div>
+    <Field :data-invalid="providerErrors.length > 0">
+      <FieldLabel :for="providerId">提供商 <span aria-hidden="true">*</span></FieldLabel>
+      <ProviderSelect
+        :id="providerId"
+        v-model="form.providerId"
+        name="providerId"
+        required
+        :disabled="status.loading"
+        :aria-invalid="providerErrors.length > 0"
+        :aria-describedby="providerErrors.length > 0 ? providerErrorId : undefined"
+        @update:model-value="issues.ingore('providerId')"
+      />
+      <FieldError :id="providerErrorId" :errors="providerErrors" />
+    </Field>
+    <Field :data-invalid="nameErrors.length > 0">
+      <FieldLabel :for="nameId">名称</FieldLabel>
+      <Input
+        :id="nameId"
+        v-model="form.name"
+        name="name"
+        maxlength="64"
+        autocomplete="off"
+        placeholder="可选，便于识别"
+        :disabled="status.loading"
+        :aria-invalid="nameErrors.length > 0"
+        :aria-describedby="nameErrors.length > 0 ? nameErrorId : undefined"
+        @input="issues.ingore('name')"
+      />
+      <FieldError :id="nameErrorId" :errors="nameErrors" />
+    </Field>
+    <Field :data-invalid="remarkErrors.length > 0">
+      <FieldLabel :for="remarkId">备注</FieldLabel>
+      <Textarea
+        :id="remarkId"
+        v-model="form.remark"
+        name="remark"
+        maxlength="512"
+        rows="3"
+        placeholder="可选，用于描述订阅"
+        :disabled="status.loading"
+        :aria-invalid="remarkErrors.length > 0"
+        :aria-describedby="remarkErrors.length > 0 ? remarkErrorId : undefined"
+        @input="issues.ingore('remark')"
+      />
+      <FieldError :id="remarkErrorId" :errors="remarkErrors" />
+    </Field>
+    <FieldSet :id="urlsId" name="urls" :data-invalid="urlErrors.length > 0">
+      <FieldLegend :id="urlsLabelId" variant="label">订阅链接</FieldLegend>
+      <FieldDescription :id="urlsDescriptionId">可留空；每行填写一个完整 URL，按顺序尝试同步。</FieldDescription>
+      <MultiLineInput
+        v-model="form.urls"
+        role="group"
+        :aria-labelledby="urlsLabelId"
+        :aria-invalid="urlErrors.length > 0"
+        :aria-describedby="urlErrors.length > 0 ? `${urlsDescriptionId} ${urlsErrorId}` : urlsDescriptionId"
+        :tabindex="urlErrors.length > 0 ? -1 : undefined"
+        :placeholder="subscriptionUrlPlaceholder"
+        add-text="添加链接"
+        :disabled="status.loading"
+        @update:model-value="issues.ingore('urls')"
+        @focusin="issues.ingore('urls')"
+      />
+      <FieldError :id="urlsErrorId" :errors="urlErrors" />
+    </FieldSet>
+    <Field :data-invalid="priceErrors.length > 0">
+      <FieldLabel :for="priceId">价格 (¥/GiB) <span aria-hidden="true">*</span></FieldLabel>
+      <Input
+        :id="priceId"
+        v-model.number="form.price"
+        name="price"
+        type="number"
+        required
+        min="0"
+        step="0.01"
+        autocomplete="off"
+        :disabled="status.loading"
+        :aria-invalid="priceErrors.length > 0"
+        :aria-describedby="priceErrors.length > 0 ? `${priceDescriptionId} ${priceErrorId}` : priceDescriptionId"
+        @input="issues.ingore('price')"
+      />
+      <FieldDescription :id="priceDescriptionId">订阅单价，必须是不小于 0 的数字，可按 0.01 递增。</FieldDescription>
+      <FieldError :id="priceErrorId" :errors="priceErrors" />
+    </Field>
+    <Field orientation="horizontal" class="flex items-center justify-between" :data-invalid="enabledErrors.length > 0">
+      <FieldLabel :for="enabledId">启用</FieldLabel>
+      <Switch
+        :id="enabledId"
+        v-model="form.enabled"
+        name="enabled"
+        :disabled="status.loading"
+        :aria-invalid="enabledErrors.length > 0"
+        :aria-describedby="enabledErrors.length > 0 ? enabledErrorId : undefined"
+        @update:model-value="issues.ingore('enabled')"
+      />
+      <FieldError :id="enabledErrorId" :errors="enabledErrors" />
+    </Field>
+  </FormShell>
 </template>

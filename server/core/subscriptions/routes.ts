@@ -1,15 +1,14 @@
 import { Hono } from "hono";
 import { desc, eq, sql } from "drizzle-orm";
+import { createCrudRoutes, HttpErr } from "@acrux/server";
 import { db } from "@server/db";
-import { provider, subscription } from "@server/schema";
+import { node, provider, subscription } from "@server/schema";
 import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
-import { type SubscriptionCacheStatus, SubscriptionManager } from "./subscription-manager";
-import { HttpErr } from "@acrux/server";
-import type { AggregatedSubscription } from "./schema";
+import { SubscriptionManager } from "./subscription-manager";
 
-async function findAggregated(id: string): Promise<AggregatedSubscription | undefined> {
+async function findAggregated(id: string): Promise<schema.AggregatedSubscription | undefined> {
   const row = await db
     .select({ subscription, provider })
     .from(subscription)
@@ -19,10 +18,34 @@ async function findAggregated(id: string): Promise<AggregatedSubscription | unde
   return row ? { ...row.subscription, provider: row.provider } : undefined;
 }
 
+async function assertProviderExists(providerId: string): Promise<void> {
+  const parent = await db.select({ id: provider.id }).from(provider).where(eq(provider.id, providerId)).get();
+  if (!parent) throw HttpErr(400, "Provider not found");
+}
+
+const subscriptionCrudRoutes = createCrudRoutes({
+  db,
+  table: subscription,
+  create: schema.create.body,
+  upsert: schema.upsert.body,
+  notFound: "Subscription not found",
+  orderBy: (table) => desc(sql`julianday(${table.updatedAt})`),
+  beforeCreate: async (data) => {
+    await assertProviderExists(data.providerId);
+  },
+  beforeUpdate: async (_id, data) => {
+    if (data.providerId !== undefined) await assertProviderExists(data.providerId);
+  },
+  beforeDelete: async (id) => {
+    const child = await db.select({ id: node.id }).from(node).where(eq(node.subscriptionId, id)).get();
+    if (child) throw HttpErr(400, "Subscription has associated nodes");
+  },
+});
+
 async function loadSubscriptionContent(
   id: string,
   options: { forceReload?: boolean } = {},
-): Promise<{ response: Response; cacheStatus: SubscriptionCacheStatus }> {
+): Promise<{ response: Response; cacheStatus: schema.SubscriptionCacheStatus }> {
   const sub = await findAggregated(id);
   if (!sub) throw HttpErr(404, "Subscription not found");
   if (!sub.enabled) throw HttpErr(403, "Subscription disabled");
@@ -32,90 +55,10 @@ async function loadSubscriptionContent(
 }
 
 export const subscriptionRoutes = new Hono()
-  .get("/", zValidator("query", schema.fetchAll.query), async (c) => {
-    const { providerId, aggregate } = c.req.valid("query");
-    const where = providerId ? eq(subscription.providerId, providerId) : undefined;
-
-    if (aggregate) {
-      const rows = await db
-        .select({ subscription, provider })
-        .from(subscription)
-        .innerJoin(provider, eq(subscription.providerId, provider.id))
-        .where(where)
-        .orderBy(desc(sql`julianday(${subscription.updatedAt})`));
-      return c.json(rows.map((row) => ({ ...row.subscription, provider: row.provider })));
-    }
-
-    const list = await db
-      .select()
-      .from(subscription)
-      .where(where)
-      .orderBy(desc(sql`julianday(${subscription.updatedAt})`));
-    return c.json(list);
-  })
-  .get("/:id", mid.paramId, zValidator("query", schema.fetch.query), async (c) => {
-    const { id } = c.req.valid("param");
-    const { aggregate } = c.req.valid("query");
-    if (aggregate) {
-      const sub = await findAggregated(id);
-      if (!sub) throw HttpErr(404, "Subscription not found");
-      return c.json(sub);
-    }
-
-    const sub = await db.select().from(subscription).where(eq(subscription.id, id)).get();
-    if (!sub) throw HttpErr(404, "Subscription not found");
-    return c.json(sub);
-  })
-  .put("/", zValidator("json", schema.upsert.body), async (c) => {
-    const { id, ...data } = c.req.valid("json");
-    const parent = await db.select().from(provider).where(eq(provider.id, data.providerId)).get();
-    if (!parent) throw HttpErr(400, "Provider not found");
-    if (id) {
-      const existing = await db.select().from(subscription).where(eq(subscription.id, id)).get();
-      if (!existing) throw HttpErr(404, "Subscription not found");
-      const item = await db.update(subscription).set(data).where(eq(subscription.id, id)).returning().get();
-      if (!item) throw HttpErr(404, "Subscription not found");
-      return c.json(item);
-    }
-    const item = await db.insert(subscription).values(data).returning().get();
-    if (!item) throw HttpErr(500, "Subscription creation failed");
-    return c.json(item, 201);
-  })
-  .post("/", zValidator("json", schema.create.body), async (c) => {
-    const data = c.req.valid("json");
-    const parent = await db.select().from(provider).where(eq(provider.id, data.providerId)).get();
-    if (!parent) throw HttpErr(400, "Provider not found");
-    const item = await db.insert(subscription).values(data).returning().get();
-    if (!item) throw HttpErr(500, "Subscription creation failed");
-    return c.json(item, 201);
-  })
-  .put("/:id", mid.paramId, zValidator("json", schema.create.body), async (c) => {
-    const { id } = c.req.valid("param");
-    const existing = await db.select().from(subscription).where(eq(subscription.id, id)).get();
-    if (!existing) throw HttpErr(404, "Subscription not found");
-
-    const data = c.req.valid("json");
-    const parent = await db.select().from(provider).where(eq(provider.id, data.providerId)).get();
-    if (!parent) throw HttpErr(400, "Provider not found");
-
-    const item = await db.update(subscription).set(data).where(eq(subscription.id, id)).returning().get();
-    if (!item) throw HttpErr(404, "Subscription not found");
-    return c.json(item);
-  })
-  .delete("/:id", mid.paramId, async (c) => {
-    const { id } = c.req.valid("param");
-    try {
-      const item = await db.delete(subscription).where(eq(subscription.id, id)).returning().get();
-      if (!item) throw HttpErr(404, "Subscription not found");
-      return c.json(item);
-    } catch {
-      throw HttpErr(404, "Subscription not found");
-    }
-  })
   .get("/:id/status", mid.paramId, async (c) => {
     const { id } = c.req.valid("param");
     const { cacheStatus } = await loadSubscriptionContent(id);
-    return c.json(cacheStatus);
+    return c.json(schema.cacheStatus.parse(cacheStatus));
   })
   .get("/:id/content", mid.paramId, zValidator("query", schema.content.query), async (c) => {
     const { id } = c.req.valid("param");
@@ -135,5 +78,6 @@ export const subscriptionRoutes = new Hono()
 
     const handle = new SubscriptionManager(sub);
     const { cacheStatus } = await handle.put(body, contentType);
-    return c.json(cacheStatus);
-  });
+    return c.json(schema.cacheStatus.parse(cacheStatus));
+  })
+  .route("/", subscriptionCrudRoutes);

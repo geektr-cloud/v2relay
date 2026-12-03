@@ -35,30 +35,30 @@ export const newItem = (): Subscription => ({
 });
 
 // 对于业务中实际需要的每一类变体，都应该有对应的 schema，只允许在这个文件里派生 Schema
-// 此处的用于 aggregate 查询
+// SubscriptionManager 需要 Provider.syncTags 等父记录字段，不用于管理 CRUD 响应。
 export const aggregatedSubscription = subscription.extend({ provider });
 export type AggregatedSubscription = z.infer<typeof aggregatedSubscription>;
 
 // ── api schemas ───────────────────────────────────────────────────────────────
 
 export const create = {
-  // createdAt / updatedAt 由数据库管理，写操作禁止下发
-  body: subscription.omit({ createdAt: true, updatedAt: true }),
+  // id / createdAt / updatedAt 由数据库管理，写操作禁止下发
+  body: subscription.omit({ id: true, createdAt: true, updatedAt: true }),
 };
 
 export const upsert = {
-  body: subscription.omit({ createdAt: true, updatedAt: true }).extend({ id: z.union([id, z.literal("")]).optional() }),
+  body: subscription
+    .omit({ id: true, createdAt: true, updatedAt: true })
+    .extend({ id: z.union([id, z.literal("")]).optional() }),
 };
 
-const aggregate = z.enum(["true", "false"]).transform(Boolean).optional().default(false);
-
-export const fetch = {
-  query: z.object({ aggregate }).optional().default({ aggregate: false }),
-};
-
-export const fetchAll = {
-  query: z.object({ aggregate, providerId: z.string().optional() }).optional().default({ aggregate: false }),
-};
+export const cacheStatus = z.object({
+  sourceUrl: z.string(),
+  size: z.number(),
+  cachedAt: z.string(),
+  contentType: z.string(),
+});
+export type SubscriptionCacheStatus = z.infer<typeof cacheStatus>;
 
 // ── content query (forceReload) ───────────────────────────────────────────────
 
