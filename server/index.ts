@@ -16,7 +16,7 @@ import { ClashConfigAdapter, type ClashConfigData } from "@server/core/app-confi
 import { db } from "@server/db";
 import { appConfig } from "@server/schema";
 import { requireAuth } from "@server/middlewares/auth";
-import { ErrorHandler, HttpErr } from "@server/utils/http-errors";
+import { ErrorHandler, HttpErr } from "@acrux/server";
 
 export const app = new Hono()
   .use("/api/*", requireAuth)

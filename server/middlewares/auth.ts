@@ -1,7 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import { env } from "cloudflare:workers";
 import { getSignedCookie } from "hono/cookie";
-import { HttpErr } from "@server/utils/http-errors";
+import { HttpErr } from "@acrux/server";
 
 const COOKIE_NAME = "auth";
 const COOKIE_VALUE = "ok";

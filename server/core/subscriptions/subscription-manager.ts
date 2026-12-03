@@ -1,6 +1,6 @@
 import { env, waitUntil } from "cloudflare:workers";
 import { NIL, v5 as uuidv5 } from "uuid";
-import { HttpErr } from "@server/utils/http-errors";
+import { HttpErr } from "@acrux/server";
 import { isStructuredContentType, sniffContentType } from "@server/utils/sniff-content-type";
 import { fromNodelist, fromYaml, type Protocol } from "@server/pkgs/protocols";
 import { batchUpdate } from "@server/core/nodes/batch-update";

@@ -6,7 +6,7 @@ import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
 import { type SubscriptionCacheStatus, SubscriptionManager } from "./subscription-manager";
-import { HttpErr } from "@server/utils/http-errors";
+import { HttpErr } from "@acrux/server";
 import type { AggregatedSubscription } from "./schema";
 
 async function findAggregated(id: string): Promise<AggregatedSubscription | undefined> {

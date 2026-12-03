@@ -49,7 +49,7 @@ const providerName = computed(
             </DataItem>
             <DataItem label="名称">{{ item.name || "—" }}</DataItem>
             <DataItem label="提供商">
-              <Route :to="{ name: 'provider-detail', params: { idOrName: item.providerId } }" variant="raw">
+              <Route :to="{ name: 'provider-detail', params: { id: item.providerId } }" variant="raw">
                 {{ providerName }}
               </Route>
             </DataItem>

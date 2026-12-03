@@ -6,7 +6,7 @@ import { node, route } from "@server/schema";
 import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
-import { HttpErr } from "@server/utils/http-errors";
+import { HttpErr } from "@acrux/server";
 import { filterNodes } from "../nodes/node-filter";
 
 function findByIdOrName(idOrName: string) {

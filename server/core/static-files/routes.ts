@@ -6,7 +6,7 @@ import { staticFile } from "@server/schema";
 import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
-import { HttpErr } from "@server/utils/http-errors";
+import { HttpErr } from "@acrux/server";
 import { StaticFileManager } from "./static-file-manager";
 
 function findByIdOrName(idOrName: string) {

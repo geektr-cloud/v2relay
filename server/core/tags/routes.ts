@@ -5,7 +5,7 @@ import { node, tag } from "@server/schema";
 import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
-import { HttpErr } from "@server/utils/http-errors";
+import { HttpErr } from "@acrux/server";
 import { tagMatcher } from "./tag-matcher";
 
 export const tagRoutes = new Hono()

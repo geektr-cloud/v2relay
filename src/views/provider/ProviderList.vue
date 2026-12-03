@@ -1,21 +1,18 @@
 <script setup lang="ts">
-import Link from "@/components/DataView/Link.vue";
-import Route from "@/components/DataView/Route.vue";
 import { useProviderStore } from "@/stores/providers";
-import ProviderEditor from "./ProviderEditor.vue";
-import Button from "@/components/ui/button/Button.vue";
-import { useConfirmPopover } from "@/components/Actions";
-import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFormModel } from "@/components/CMS";
+import { IconBtn } from "@acrux/ui/base";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { Link, Route } from "@acrux/ui/display";
+import { SquarePen, Trash2 } from "@lucide/vue";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
 
 const { useAll, useRemoval } = useProviderStore();
 const [items] = useAll();
-const { update } = useFormModel(ProviderEditor);
+const { update } = useFormModel(() => import("./ProviderEditor.vue"));
 
 const removal = useConfirmPopover({
-  message: "确定删除该提供商？若仍有订阅条目将无法删除。",
+  message: (item) => `确定删除提供商 ${item?.name ?? "该提供商"}？若仍有订阅条目将无法删除。`,
   useRemoval,
 });
 </script>
@@ -23,25 +20,25 @@ const removal = useConfirmPopover({
 <template>
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>共 {{ items.length }} 个提供商</TableCaption>
+    <Table tabindex="0" role="region" aria-labelledby="provider-table-caption">
+      <TableCaption id="provider-table-caption">共 {{ items.length }} 个提供商，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>名称</TableHead>
-          <TableHead>地址</TableHead>
-          <TableHead>同步标签</TableHead>
-          <TableHead class="w-[120px]">操作</TableHead>
+          <TableHead scope="col">名称</TableHead>
+          <TableHead scope="col">地址</TableHead>
+          <TableHead scope="col">同步标签</TableHead>
+          <TableHead scope="col" class="w-[100px]">操作</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-for="row in items" :key="row.id">
           <TableCell>
-            <Route :to="{ name: 'provider-detail', params: { idOrName: row.id } }">
+            <Route :to="{ name: 'provider-detail', params: { id: row.id } }">
               {{ row.name }}
             </Route>
           </TableCell>
           <TableCell>
-            <Link :href="row.url" class="max-w-[40ch]" />
+            <Link :href="row.url" class="max-w-[40ch]" :copy-label="`复制提供商 ${row.name} 的地址`" />
           </TableCell>
           <TableCell>
             <Badge :variant="row.syncTags ? 'default' : 'secondary'">
@@ -49,22 +46,19 @@ const removal = useConfirmPopover({
             </Badge>
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
-              <RouterLink :to="{ name: 'provider-detail', params: { idOrName: row.id } }">
-                <File />
-              </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            <IconBtn
+              :icon="SquarePen"
+              :aria-label="`编辑提供商 ${row.name}`"
+              :title="`编辑提供商 ${row.name}`"
+              @click="update(row.id)"
+            />
+            <IconBtn
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
+              :aria-label="`删除提供商 ${row.name}`"
+              :title="`删除提供商 ${row.name}`"
               @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+            />
           </TableCell>
         </TableRow>
       </TableBody>

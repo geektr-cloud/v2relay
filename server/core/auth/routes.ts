@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { env } from "cloudflare:workers";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { zValidator } from "@hono/zod-validator";
-import { HttpErr } from "@server/utils/http-errors";
+import { HttpErr } from "@acrux/server";
 import * as schema from "./schema";
 
 const COOKIE_NAME = "auth";

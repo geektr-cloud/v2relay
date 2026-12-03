@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useProviderStore } from "@/stores/providers";
 import ProviderList from "./ProviderList.vue";
-import ProviderEditor from "./ProviderEditor.vue";
-import { PageEntry, useFormModel } from "@/components/CMS";
+import { PageEntry } from "@acrux/ui/page";
+import { useFormModel } from "@acrux/ui/actions";
 
 const { useAll } = useProviderStore();
-const { create } = useFormModel(ProviderEditor);
+const { create } = useFormModel(() => import("./ProviderEditor.vue"));
 
 const [items, status, refresh] = useAll();
 </script>

@@ -58,7 +58,7 @@ const removal = useConfirmPopover({
             <MultiLine :value="row.remark" />
           </TableCell>
           <TableCell>
-            <Route :to="{ name: 'provider-detail', params: { idOrName: row.providerId } }">
+            <Route :to="{ name: 'provider-detail', params: { id: row.providerId } }">
               {{ providerById.get(row.providerId)?.name || row.providerId }}
             </Route>
           </TableCell>

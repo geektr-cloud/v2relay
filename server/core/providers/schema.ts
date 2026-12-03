@@ -26,7 +26,7 @@ export const newItem = (): Provider => ({
 // ── api schemas ───────────────────────────────────────────────────────────────
 
 export const create = {
-  body: provider,
+  body: provider.omit({ id: true }),
 };
 
 export const upsert = {

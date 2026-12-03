@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { HttpErr } from "@server/utils/http-errors";
+import { HttpErr } from "@acrux/server";
 import { RuleCollection } from "@server/pkgs/rules";
 import type { ParsedRules } from "./schema";
 

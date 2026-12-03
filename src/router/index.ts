@@ -43,7 +43,7 @@ const router = createRouter({
       component: SubscriptionDetailPage,
     },
     {
-      path: "/providers/:idOrName",
+      path: "/providers/:id",
       name: "provider-detail",
       component: ProviderDetailPage,
     },
