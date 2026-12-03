@@ -36,6 +36,6 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       "@server": fileURLToPath(new URL("./server", import.meta.url)),
     },
-    dedupe: ["vue"],
+    dedupe: ["vue", "vue-router", "vue-final-modal", "@vueuse/core", "reka-ui"],
   },
 });
