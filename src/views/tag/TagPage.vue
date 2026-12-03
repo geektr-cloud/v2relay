@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useTagStore } from "@/stores/tags";
 import TagList from "./TagList.vue";
-import TagEditor from "./TagEditor.vue";
-import { PageEntry, useFormModel } from "@/components/CMS";
+import { PageEntry } from "@acrux/ui/page";
+import { useFormModel } from "@acrux/ui/actions";
 
 const { useAll } = useTagStore();
-const { create } = useFormModel(TagEditor);
+const { create } = useFormModel(() => import("./TagEditor.vue"));
 
 const [items, status, refresh] = useAll();
 </script>

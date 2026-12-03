@@ -1,52 +1,79 @@
 <script setup lang="ts">
-import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
-import { CopyBtn, DataItem, DataView, VSeparator } from "@/components/DataView";
 import { useRouteParams } from "@vueuse/router";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useTagStore } from "@/stores/tags";
+import { useRouter } from "vue-router";
+import { PageDetail } from "@acrux/ui/page";
+import { RemovalButton, useFormModel } from "@acrux/ui/actions";
+import { CopyBtn, EmptyValue, IconBtn, VSeparator } from "@acrux/ui/base";
+import { DataItem, DataView } from "@acrux/ui/display";
+import { Card, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { Badge } from "@acrux/ui/ui/badge";
 import { Edit } from "@lucide/vue";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import TagEditor from "./TagEditor.vue";
+import { useTagStore } from "@/stores/tags";
 
-const id = useRouteParams<string>("idOrName");
+const id = useRouteParams<string>("id");
+const router = useRouter();
 const { useItem, useRemoval } = useTagStore();
-const { update } = useFormModel(TagEditor);
+const { update } = useFormModel(() => import("./TagEditor.vue"));
 
 const [item, status, reload] = useItem(id);
 const removal = useRemoval(id);
+
+const onRemoved = () => {
+  void router.push({ name: "tags" });
+};
 </script>
 
 <template>
-  <DetailPage :loading="status.loading" :error="status.error" @retry="reload">
+  <PageDetail
+    :title="item?.name || '标签详情'"
+    :back-to="{ name: 'tags' }"
+    :loading="status.loading"
+    :error="status.error"
+    :empty="!status.loading && !item"
+    empty-title="标签不存在"
+    empty-description="该标签可能已被删除，或链接中的 ID 不正确。"
+    @retry="void reload()"
+  >
+    <template #actions>
+      <template v-if="item">
+        <IconBtn
+          :icon="Edit"
+          variant="secondary"
+          :aria-label="`编辑标签 ${item.name}`"
+          :title="`编辑标签 ${item.name}`"
+          @click="update(item.id)"
+        />
+        <RemovalButton
+          :ctx="removal"
+          :message="`确定删除标签 ${item.name}？不可恢复；节点上的同名标签不会被修改。`"
+          :trigger-label="`删除标签 ${item.name}`"
+          @removed="onRemoved"
+        />
+      </template>
+    </template>
+
     <template v-if="item">
       <Card>
         <CardHeader>
           <CardTitle class="text-base">标签信息</CardTitle>
-          <CardAction>
-            <Button variant="secondary" @click="update(item!.id)">
-              <Edit />
-            </Button>
-            <RemovalButton :ctx="removal" confirm="确定删除此标签？不可恢复。" />
-          </CardAction>
         </CardHeader>
         <CardContent>
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
               <VSeparator />
-              <CopyBtn :value="item.id" />
+              <CopyBtn :value="item.id" label="复制标签 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>
             <DataItem label="关键词">
               <div v-if="item.keywords.length" class="flex flex-wrap gap-1">
                 <Badge v-for="(kw, i) in item.keywords" :key="i" variant="outline">{{ kw }}</Badge>
               </div>
-              <span v-else class="text-muted-foreground">—</span>
+              <EmptyValue v-else />
             </DataItem>
           </DataView>
         </CardContent>
       </Card>
     </template>
-  </DetailPage>
+  </PageDetail>
 </template>

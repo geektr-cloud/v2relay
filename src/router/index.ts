@@ -53,7 +53,7 @@ const router = createRouter({
       component: TagPage,
     },
     {
-      path: "/tags/:idOrName",
+      path: "/tags/:id",
       name: "tag-detail",
       component: TagDetailPage,
     },

@@ -2,18 +2,7 @@ import { ref } from "vue";
 import { defineStore } from "pinia";
 import { tag } from "@server/core/tags";
 import { useHonoApi, useCachedCollection } from "@acrux/core";
-import { client, rpc } from "@/utils/api";
-
-export const useTagStore = defineStore("tags", () =>
-  useCachedCollection({
-    maxAge: Infinity,
-    newItem: tag.newItem,
-    fetchFn: useHonoApi(() => client.api.tags.$get()),
-    removeFn: useHonoApi((id: string) => client.api.tags[":id"].$delete({ param: { id } })),
-    upsertFn: useHonoApi((json: tag.Tag) => client.api.tags.$put({ json })),
-    upsertSchema: tag.upsert.body,
-  }),
-);
+import { client } from "@/utils/api";
 
 /**
  * Union of Tag table names + every distinct value in Node.tags JSON column.
@@ -25,6 +14,7 @@ export const useAllTagsStore = defineStore("all-tags", () => {
   const loading = ref(false);
   const error = ref<unknown>(null);
   const loaded = ref(false);
+  const fetchAll = useHonoApi(() => client.api.tags.all.$get());
 
   async function load(force = false) {
     if (loading.value) return;
@@ -32,7 +22,7 @@ export const useAllTagsStore = defineStore("all-tags", () => {
     loading.value = true;
     error.value = null;
     try {
-      tags.value = await rpc<string[]>(client.api.tags.all.$get());
+      tags.value = await fetchAll();
       loaded.value = true;
     } catch (e) {
       error.value = e;
@@ -46,4 +36,27 @@ export const useAllTagsStore = defineStore("all-tags", () => {
   }
 
   return { tags, loading, error, loaded, load, ensure };
+});
+
+export const useTagStore = defineStore("tags", () => {
+  const allTags = useAllTagsStore();
+  const remove = useHonoApi((id: string) => client.api.tags[":id"].$delete({ param: { id } }));
+  const upsert = useHonoApi((json: tag.Tag) => client.api.tags.$put({ json }));
+
+  return useCachedCollection({
+    maxAge: Infinity,
+    newItem: tag.newItem,
+    fetchFn: useHonoApi(() => client.api.tags.$get()),
+    removeFn: async (id: string) => {
+      const item = await remove(id);
+      await allTags.load(true);
+      return item;
+    },
+    upsertFn: async (json: tag.Tag) => {
+      const item = await upsert(json);
+      await allTags.load(true);
+      return item;
+    },
+    upsertSchema: tag.upsert.body,
+  });
 });

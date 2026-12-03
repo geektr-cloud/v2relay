@@ -24,7 +24,7 @@ export const newItem = (): Tag => ({
 // ── api schemas ───────────────────────────────────────────────────────────────
 
 export const create = {
-  body: tag,
+  body: tag.omit({ id: true }),
 };
 
 export const upsert = {

@@ -1,20 +1,18 @@
 <script setup lang="ts">
-import Route from "@/components/DataView/Route.vue";
 import { useTagStore } from "@/stores/tags";
-import TagEditor from "./TagEditor.vue";
-import Button from "@/components/ui/button/Button.vue";
-import { useConfirmPopover } from "@/components/Actions";
-import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFormModel } from "@/components/CMS";
-import { Badge } from "@/components/ui/badge";
+import { EmptyValue, IconBtn } from "@acrux/ui/base";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { Route } from "@acrux/ui/display";
+import { SquarePen, Trash2 } from "@lucide/vue";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
 
 const { useAll, useRemoval } = useTagStore();
 const [items] = useAll();
-const { update } = useFormModel(TagEditor);
+const { update } = useFormModel(() => import("./TagEditor.vue"));
 
 const removal = useConfirmPopover({
-  message: "确定删除该标签？不可恢复。",
+  message: (item) => `确定删除标签 ${item?.name ?? "该标签"}？节点上已有的同名标签不会被修改。`,
   useRemoval,
 });
 </script>
@@ -22,19 +20,19 @@ const removal = useConfirmPopover({
 <template>
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>共 {{ items.length }} 个标签</TableCaption>
+    <Table tabindex="0" role="region" aria-labelledby="tag-table-caption">
+      <TableCaption id="tag-table-caption">共 {{ items.length }} 个标签，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>名称</TableHead>
-          <TableHead>关键词</TableHead>
-          <TableHead class="w-[120px]">操作</TableHead>
+          <TableHead scope="col">名称</TableHead>
+          <TableHead scope="col">关键词</TableHead>
+          <TableHead scope="col" class="w-[100px]">操作</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-for="row in items" :key="row.id">
           <TableCell>
-            <Route :to="{ name: 'tag-detail', params: { idOrName: row.id } }">
+            <Route :to="{ name: 'tag-detail', params: { id: row.id } }">
               {{ row.name }}
             </Route>
           </TableCell>
@@ -44,25 +42,22 @@ const removal = useConfirmPopover({
                 {{ kw }}
               </Badge>
             </div>
-            <span v-else class="text-muted-foreground">—</span>
+            <EmptyValue v-else />
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
-              <RouterLink :to="{ name: 'tag-detail', params: { idOrName: row.id } }">
-                <File />
-              </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            <IconBtn
+              :icon="SquarePen"
+              :aria-label="`编辑标签 ${row.name}`"
+              :title="`编辑标签 ${row.name}`"
+              @click="update(row.id)"
+            />
+            <IconBtn
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
+              :aria-label="`删除标签 ${row.name}`"
+              :title="`删除标签 ${row.name}`"
               @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+            />
           </TableCell>
         </TableRow>
       </TableBody>
