@@ -9,7 +9,7 @@ import SubscriptionEditor from "./SubscriptionEditor.vue";
 import Badge from "@/components/ui/badge/Badge.vue";
 import { DateFormatter as Date, MultiLine } from "@/components/DataView";
 import Button from "@/components/ui/button/Button.vue";
-import { File, SquarePen, Trash2 } from "lucide-vue-next";
+import { File, SquarePen, Trash2 } from "@lucide/vue";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";
 import type { subscription } from "@server/core/subscriptions";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useRouteParams } from "@vueuse/router";
-import { Edit, RefreshCw } from "lucide-vue-next";
+import { Edit, RefreshCw } from "@lucide/vue";
 import { useStaticFileStore } from "@/stores/static-files";
 import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
 import { CopyBtn, DataItem, DataView, DateFormatter as DateView, VSeparator } from "@/components/DataView";
@@ -60,7 +60,11 @@ const loadStatus = async (force = false) => {
   }
 };
 
-watch(() => item.value?.id, (v) => v && void loadStatus(), { immediate: true });
+watch(
+  () => item.value?.id,
+  (v) => v && void loadStatus(),
+  { immediate: true },
+);
 </script>
 
 <template>

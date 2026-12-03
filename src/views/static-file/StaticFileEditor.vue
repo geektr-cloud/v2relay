@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CopyTag } from "@/components/DataView";
@@ -12,6 +20,8 @@ const emit = defineEmits<{ (e: "close"): void }>();
 const id = computed(() => props.id);
 const { useUpsert } = useStaticFileStore();
 const [form, issues, status, submit] = useUpsert(id);
+// vue-tsc 3.3.14 mishandles "//" in static component props.
+const urlPlaceholder = "https://example.com/file.bin";
 </script>
 
 <template>
@@ -23,12 +33,17 @@ const [form, issues, status, submit] = useUpsert(id);
     <FieldGroup>
       <Field>
         <FieldLabel for="name">名称</FieldLabel>
-        <Input id="name" v-model="form.name" placeholder="唯一名称，用于 /files/:name 访问" @focus="issues.ingore('name')" />
+        <Input
+          id="name"
+          v-model="form.name"
+          placeholder="唯一名称，用于 /files/:name 访问"
+          @focus="issues.ingore('name')"
+        />
         <FieldError :errors="issues.errors('name')" />
       </Field>
       <Field>
         <FieldLabel for="url">URL</FieldLabel>
-        <Input id="url" v-model="form.url" placeholder="https://example.com/file.bin" @focus="issues.ingore('url')" />
+        <Input id="url" v-model="form.url" :placeholder="urlPlaceholder" @focus="issues.ingore('url')" />
         <FieldError :errors="issues.errors('url')" />
       </Field>
       <Field>

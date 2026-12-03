@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { RefreshCw } from "lucide-vue-next";
+import { RefreshCw } from "@lucide/vue";
 import { client } from "@/utils/api";
 import { useAsyncState, useHonoApi } from "@/lib/acrux";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,7 @@ type Match = { id: string; name: string; subscriptionId: string };
 
 const props = defineProps<{ id: string }>();
 
-const previewFn = useHonoApi<Match[], Match[], [string]>((routeId: string) =>
-  client.api.routes[":id"].preview.$get({ param: { id: routeId } }),
-);
+const previewFn = useHonoApi((routeId: string) => client.api.routes[":id"].preview.$get({ param: { id: routeId } }));
 
 const [matches, status, reload] = useAsyncState<Match[]>(
   () => (props.id ? previewFn(props.id) : Promise.resolve([])),

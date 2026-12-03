@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useRouteParams } from "@vueuse/router";
 import { useClipboard } from "@vueuse/core";
-import { Check, Copy, Edit, RefreshCw } from "lucide-vue-next";
+import { Check, Copy, Edit, RefreshCw } from "@lucide/vue";
 import { VueMonacoEditor } from "@guolao/vue-monaco-editor";
 import { useAppConfigStore } from "@/stores/app-configs";
 import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
@@ -148,7 +148,13 @@ const { copy, copied } = useClipboard();
               </template>
               <span v-else class="text-muted-foreground text-xs">未生成，点击轮换</span>
               <VSeparator />
-              <Button variant="ghost" size="icon" class="size-3.5 cursor-pointer" title="轮换 API Token" @click="rotate">
+              <Button
+                variant="ghost"
+                size="icon"
+                class="size-3.5 cursor-pointer"
+                title="轮换 API Token"
+                @click="rotate"
+              >
                 <RefreshCw class="size-3.5 shrink-0" />
               </Button>
             </DataItem>

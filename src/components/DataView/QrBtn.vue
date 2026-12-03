@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from "vue";
 import { useModal } from "vue-final-modal";
-import { QrCode } from "lucide-vue-next";
+import { QrCode } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 
 withDefaults(defineProps<{ value: string; small?: boolean; title?: string }>(), {

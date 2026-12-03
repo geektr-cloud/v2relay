@@ -5,7 +5,7 @@ import { useNodeStore } from "@/stores/nodes";
 import NodeEditor from "./NodeEditor.vue";
 import Button from "@/components/ui/button/Button.vue";
 import { useConfirmPopover } from "@/components/Actions";
-import { Copy, File, SquarePen, Trash2 } from "lucide-vue-next";
+import { Copy, File, SquarePen, Trash2 } from "@lucide/vue";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";
 import { Badge } from "@/components/ui/badge";

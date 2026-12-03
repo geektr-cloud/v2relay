@@ -6,7 +6,7 @@ import { useRulesetStore } from "@/stores/rulesets";
 import RulesetEditor from "./RulesetEditor.vue";
 import { DateFormatter as Date } from "@/components/DataView";
 import Button from "@/components/ui/button/Button.vue";
-import { File, SquarePen, Trash2 } from "lucide-vue-next";
+import { File, SquarePen, Trash2 } from "@lucide/vue";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";
 

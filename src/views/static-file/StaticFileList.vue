@@ -5,7 +5,7 @@ import Route from "@/components/DataView/Route.vue";
 import { useStaticFileStore } from "@/stores/static-files";
 import StaticFileEditor from "./StaticFileEditor.vue";
 import Button from "@/components/ui/button/Button.vue";
-import { File, SquarePen, Trash2 } from "lucide-vue-next";
+import { File, SquarePen, Trash2 } from "@lucide/vue";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";
 

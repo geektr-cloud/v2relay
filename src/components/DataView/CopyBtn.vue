@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 import { useClipboard } from "@vueuse/core";
-import { Check, Copy } from "lucide-vue-next";
+import { Check, Copy } from "@lucide/vue";
 
 const { copy, copied } = useClipboard();
 defineProps<{ value: string }>();

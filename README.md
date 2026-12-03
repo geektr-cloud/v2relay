@@ -32,7 +32,7 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 
 ### 环境要求
 
-- Node.js `^20.19` 或 `>=22.12`
+- Node.js `>=26`
 - pnpm
 - Cloudflare 账号及 Wrangler 登录状态（远程部署时需要）
 

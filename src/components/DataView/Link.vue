@@ -2,7 +2,7 @@
 import { Badge, type BadgeVariants } from "@/components/ui/badge";
 import CopyBtn from "./CopyBtn.vue";
 import { VSeparator } from "./DataView.ts";
-import { ExternalLink, Minus } from "lucide-vue-next";
+import { ExternalLink, Minus } from "@lucide/vue";
 
 defineOptions({ name: "DataLink" });
 

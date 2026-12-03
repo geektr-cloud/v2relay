@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Badge, type BadgeVariants } from "@/components/ui/badge";
 import { useClipboard } from "@vueuse/core";
-import { Check, Copy } from "lucide-vue-next";
+import { Check, Copy } from "@lucide/vue";
 import { VSeparator } from "./DataView.ts";
 const { copy, copied } = useClipboard();
 

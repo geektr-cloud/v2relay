@@ -4,7 +4,7 @@ import { useTagStore } from "@/stores/tags";
 import TagEditor from "./TagEditor.vue";
 import Button from "@/components/ui/button/Button.vue";
 import { useConfirmPopover } from "@/components/Actions";
-import { File, SquarePen, Trash2 } from "lucide-vue-next";
+import { File, SquarePen, Trash2 } from "@lucide/vue";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";
 import { Badge } from "@/components/ui/badge";

@@ -26,7 +26,9 @@ describe("RuleCollection.fromRuleList", () => {
   });
 
   it("dedupes by template string", () => {
-    const groups = RuleCollection.fromRuleList("DOMAIN,a.com\nDOMAIN,a.com\nIP-CIDR,1.1.1.0/24\nIP-CIDR,1.1.1.0/24").toGroups();
+    const groups = RuleCollection.fromRuleList(
+      "DOMAIN,a.com\nDOMAIN,a.com\nIP-CIDR,1.1.1.0/24\nIP-CIDR,1.1.1.0/24",
+    ).toGroups();
     expect(groups.domain).toEqual(["a.com"]);
     expect(groups.ipcidr).toEqual(["1.1.1.0/24"]);
   });

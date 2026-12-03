@@ -2,7 +2,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { computed } from "vue";
-import { File, FileX, Plus, RotateCcw } from "lucide-vue-next";
+import { File, FileX, Plus, RotateCcw } from "@lucide/vue";
 import Button from "@/components/ui/button/Button.vue";
 import Spinner from "../ui/spinner/Spinner.vue";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";

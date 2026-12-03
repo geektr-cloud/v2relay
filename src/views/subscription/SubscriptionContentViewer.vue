@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useClipboard, useFileDialog } from "@vueuse/core";
-import { Check, Copy, Download, Eye, EyeOff, RefreshCw, Upload } from "lucide-vue-next";
+import { Check, Copy, Download, Eye, EyeOff, RefreshCw, Upload } from "@lucide/vue";
 import { client } from "@/utils/api";
 import { useAsyncState, useHonoApi } from "@/lib/acrux";
 import { DateFormatter as DateView, VSeparator } from "@/components/DataView";
@@ -16,7 +16,7 @@ const showContent = ref(false);
 
 // ── cache status ──────────────────────────────────────────────────────────────
 
-const getCacheStatus = useHonoApi<SubscriptionCacheStatus, SubscriptionCacheStatus, [string]>((subId: string) =>
+const getCacheStatus = useHonoApi((subId: string) =>
   client.api.subscriptions[":id"].status.$get({ param: { id: subId } }),
 );
 const [cacheStatus, cacheStatusStatus, reloadCacheStatus] = useAsyncState<SubscriptionCacheStatus | null>(

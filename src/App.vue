@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { ModalsContainer } from "vue-final-modal";
-import { LogOut } from "lucide-vue-next";
+import { LogOut } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth";
 

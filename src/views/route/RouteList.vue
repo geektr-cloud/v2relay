@@ -4,7 +4,7 @@ import Route from "@/components/DataView/Route.vue";
 import { useRouteStore } from "@/stores/routes";
 import RouteEditor from "./RouteEditor.vue";
 import Button from "@/components/ui/button/Button.vue";
-import { File, SquarePen, Trash2 } from "lucide-vue-next";
+import { File, SquarePen, Trash2 } from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";

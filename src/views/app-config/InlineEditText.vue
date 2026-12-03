@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { Check, Pencil } from "lucide-vue-next";
+import { Check, Pencil } from "@lucide/vue";
 import { Input } from "@/components/ui/input";
 
 const modelValue = defineModel<string>({ default: "" });

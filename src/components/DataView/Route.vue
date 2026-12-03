@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Badge, type BadgeVariants } from "@/components/ui/badge";
 import type { RouteLocationRaw } from "vue-router";
-import { Minus } from "lucide-vue-next";
+import { Minus } from "@lucide/vue";
 
 defineOptions({ name: "DataRoute" });
 defineProps<{

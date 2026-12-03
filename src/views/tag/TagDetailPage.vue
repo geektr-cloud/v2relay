@@ -4,7 +4,7 @@ import { CopyBtn, DataItem, DataView, VSeparator } from "@/components/DataView";
 import { useRouteParams } from "@vueuse/router";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTagStore } from "@/stores/tags";
-import { Edit } from "lucide-vue-next";
+import { Edit } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import TagEditor from "./TagEditor.vue";

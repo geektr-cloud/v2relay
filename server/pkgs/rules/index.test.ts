@@ -87,10 +87,7 @@ describe("toRuleSetItem", () => {
 
   it("IP-CIDR / IP-CIDR6 -> ipcidr (bare cidr)", () => {
     expect(parseRule("IP-CIDR,127.0.0.0/8")!.toRuleSetItem()).toEqual(["ipcidr", "127.0.0.0/8"]);
-    expect(parseRule("IP-CIDR6,2620:0:2d0:200::7/32")!.toRuleSetItem()).toEqual([
-      "ipcidr",
-      "2620:0:2d0:200::7/32",
-    ]);
+    expect(parseRule("IP-CIDR6,2620:0:2d0:200::7/32")!.toRuleSetItem()).toEqual(["ipcidr", "2620:0:2d0:200::7/32"]);
   });
 
   it("SRC-IP-CIDR -> classical (full template line)", () => {

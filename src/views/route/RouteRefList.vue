@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useDragAndDrop } from "@formkit/drag-and-drop/vue";
-import { GripVertical, Plus, Trash2 } from "lucide-vue-next";
+import { GripVertical, Plus, Trash2 } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -73,7 +73,10 @@ const addOne = (id: string) => {
         <Badge variant="outline" class="text-xs">
           {{ routeById.get(id)?.name || id.slice(0, 8) }}
         </Badge>
-        <span class="text-muted-foreground">{{ routeById.get(id)?.outbound }}<template v-if="routeById.get(id)?.overrideName"> [{{ routeById.get(id)?.overrideName }}]</template></span>
+        <span class="text-muted-foreground"
+          >{{ routeById.get(id)?.outbound
+          }}<template v-if="routeById.get(id)?.overrideName"> [{{ routeById.get(id)?.overrideName }}]</template></span
+        >
         <span class="flex-1"></span>
         <Button
           v-if="editable"
@@ -89,9 +92,7 @@ const addOne = (id: string) => {
     </div>
     <Popover v-if="editable" v-model:open="open">
       <PopoverTrigger as-child>
-        <Button variant="ghost" size="sm" class="h-6 self-start text-xs">
-          <Plus class="size-3.5" /> 添加路由
-        </Button>
+        <Button variant="ghost" size="sm" class="h-6 self-start text-xs"> <Plus class="size-3.5" /> 添加路由 </Button>
       </PopoverTrigger>
       <PopoverContent align="start" side="bottom" class="w-80 max-h-80 flex flex-col">
         <Input v-model="search" class="h-6 text-xs" placeholder="搜索路由..." />
@@ -104,7 +105,8 @@ const addOne = (id: string) => {
           >
             <span class="text-xs truncate">{{ r.name }}</span>
             <span class="text-xs text-muted-foreground truncate">
-              {{ r.outbound }}<template v-if="r.overrideName"> [{{ r.overrideName }}]</template> · {{ r.rulesets.length }} 规则集
+              {{ r.outbound }}<template v-if="r.overrideName"> [{{ r.overrideName }}]</template> ·
+              {{ r.rulesets.length }} 规则集
             </span>
           </button>
           <p v-if="!filtered.length" class="text-xs text-muted-foreground px-1 py-2">无可添加路由</p>

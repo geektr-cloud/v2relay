@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { DownloadCloud } from "lucide-vue-next";
+import { DownloadCloud } from "@lucide/vue";
 import { useRulesetStore } from "@/stores/rulesets";
 import RulesetList from "./RulesetList.vue";
 import RulesetEditor from "./RulesetEditor.vue";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRouteParams } from "@vueuse/router";
-import { Edit } from "lucide-vue-next";
+import { Edit } from "@lucide/vue";
 import { useRouteStore } from "@/stores/routes";
 import { useRulesetStore } from "@/stores/rulesets";
 import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";

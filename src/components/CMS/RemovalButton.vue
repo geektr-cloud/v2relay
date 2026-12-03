@@ -3,7 +3,7 @@ import Button from "@/components/ui/button/Button.vue";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { PopoverClose } from "reka-ui";
-import { Check, Trash, X } from "lucide-vue-next";
+import { Check, Trash, X } from "@lucide/vue";
 import { useRouter } from "vue-router";
 import type { Removal } from "@/lib/acrux";
 

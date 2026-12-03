@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T">
 import { computed, ref } from "vue";
-import { Check, Pencil, SquareCheck, Trash2 } from "lucide-vue-next";
+import { Check, Pencil, SquareCheck, Trash2 } from "@lucide/vue";
 import type { AsyncStatus } from "@/lib/acrux";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -43,7 +43,11 @@ const filtered = computed(() => {
 
 const knownIds = computed(() => new Set(transformed.value.map((t) => t.id)));
 const staleIds = computed(() => props.modelValue.filter((id) => !knownIds.value.has(id)));
-const cleanupStale = () => emit("update:modelValue", props.modelValue.filter((id) => knownIds.value.has(id)));
+const cleanupStale = () =>
+  emit(
+    "update:modelValue",
+    props.modelValue.filter((id) => knownIds.value.has(id)),
+  );
 
 const selectedLabels = computed(() =>
   props.modelValue.map((id) => transformed.value.find((t) => t.id === id)?.title ?? id.slice(0, 8)),

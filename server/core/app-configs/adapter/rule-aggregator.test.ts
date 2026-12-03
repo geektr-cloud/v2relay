@@ -57,7 +57,11 @@ describe("RuleAggregator", () => {
     const { rules, providers } = agg.finish();
 
     expect(Object.keys(providers)).toEqual(["DIRECT-domain", "HK-domain", "DIRECT-domain-2"]);
-    expect(rules).toEqual(["RULE-SET,DIRECT-domain,DIRECT", "RULE-SET,HK-domain,HK", "RULE-SET,DIRECT-domain-2,DIRECT"]);
+    expect(rules).toEqual([
+      "RULE-SET,DIRECT-domain,DIRECT",
+      "RULE-SET,HK-domain,HK",
+      "RULE-SET,DIRECT-domain-2,DIRECT",
+    ]);
   });
 
   it("slugs non-identifier target names and avoids reserved names", () => {

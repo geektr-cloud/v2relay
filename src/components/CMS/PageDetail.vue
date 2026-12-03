@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { computed } from "vue";
-import { FileX, RotateCcw } from "lucide-vue-next";
+import { FileX, RotateCcw } from "@lucide/vue";
 import Button from "@/components/ui/button/Button.vue";
 
 const props = defineProps<{

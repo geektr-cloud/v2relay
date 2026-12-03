@@ -25,6 +25,8 @@ const [form, issues, status, submit] = useUpsert(id);
 // url and rules are mutex — typing one disables the other
 const urlDisabled = computed(() => form.rules.length > 0);
 const rulesDisabled = computed(() => form.url.length > 0);
+// vue-tsc 3.3.14 mishandles "//" in static component props.
+const urlPlaceholder = "https://example.com/rules.yaml";
 </script>
 
 <template>
@@ -55,7 +57,7 @@ const rulesDisabled = computed(() => form.url.length > 0);
           id="url"
           v-model="form.url"
           :disabled="urlDisabled"
-          placeholder="https://example.com/rules.yaml"
+          :placeholder="urlPlaceholder"
           @focus="issues.ingore('url')"
         />
         <FieldDescription>与下方“规则内容”互斥，二选一</FieldDescription>

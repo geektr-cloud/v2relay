@@ -5,7 +5,7 @@ import { useProviderStore } from "@/stores/providers";
 import ProviderEditor from "./ProviderEditor.vue";
 import Button from "@/components/ui/button/Button.vue";
 import { useConfirmPopover } from "@/components/Actions";
-import { File, SquarePen, Trash2 } from "lucide-vue-next";
+import { File, SquarePen, Trash2 } from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";

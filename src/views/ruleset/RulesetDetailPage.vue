@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from "vue";
 import { useRouteParams } from "@vueuse/router";
-import { Edit } from "lucide-vue-next";
+import { Edit } from "@lucide/vue";
 import { useRulesetStore } from "@/stores/rulesets";
 import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
 import { CopyBtn, DataItem, DataView, DateFormatter as DateView, VSeparator } from "@/components/DataView";

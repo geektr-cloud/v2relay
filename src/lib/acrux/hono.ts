@@ -1,16 +1,30 @@
 import type { ClientResponse } from "hono/client";
-import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { ContentfulStatusCode, SuccessStatusCode } from "hono/utils/http-status";
 
-export const useResponse = <Dto, Out = Dto>(
-  response: Promise<ClientResponse<Dto, ContentfulStatusCode, "json">>,
-  transform: (dto: Dto) => Out = (dto: Dto) => dto as unknown as Out,
+type JsonResponse = ClientResponse<unknown, ContentfulStatusCode, "json">;
+type ErrorStatusCode = Exclude<ContentfulStatusCode, SuccessStatusCode>;
+type SuccessData<Response> =
+  Response extends ClientResponse<infer Dto, infer Status, "json">
+    ? Status extends ErrorStatusCode
+      ? never
+      : Dto
+    : never;
+
+export const useResponse = <Response extends JsonResponse, Out = SuccessData<Response>>(
+  response: Promise<Response>,
+  transform: (dto: SuccessData<Response>) => Out = (dto) => dto as unknown as Out,
 ) => {
-  return response.then((r) => r.json()).then(transform);
+  // zValidator exposes exact 400 responses in the route type; existing callers consume success data only.
+  return response.then((r) => r.json() as Promise<SuccessData<Response>>).then(transform);
 };
 
-export const useHonoApi = <Dto, Out = Dto, Arg extends unknown[] = unknown[]>(
-  api: (...args: Arg) => Promise<ClientResponse<Dto, ContentfulStatusCode, "json">>,
-  transform: (dto: Dto) => Out = (dto: Dto) => dto as unknown as Out,
+export const useHonoApi = <
+  Response extends JsonResponse,
+  Out = SuccessData<Response>,
+  Arg extends unknown[] = unknown[],
+>(
+  api: (...args: Arg) => Promise<Response>,
+  transform: (dto: SuccessData<Response>) => Out = (dto) => dto as unknown as Out,
 ) => {
   return (...args: Parameters<typeof api>) => useResponse(api(...args), transform);
 };

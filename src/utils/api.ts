@@ -9,10 +9,7 @@ export async function rpc<T>(call: Promise<{ ok: boolean; status: number; json()
   const res = await call;
   if (res.status === 204) return undefined as T;
   if (res.status === 401) {
-    const [{ useAuthStore }, { default: router }] = await Promise.all([
-      import("@/stores/auth"),
-      import("@/router"),
-    ]);
+    const [{ useAuthStore }, { default: router }] = await Promise.all([import("@/stores/auth"), import("@/router")]);
     useAuthStore().authenticated = false;
     if (router.currentRoute.value.path !== "/login") {
       router.push({ path: "/login", query: { next: router.currentRoute.value.fullPath } });

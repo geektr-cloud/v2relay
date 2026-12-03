@@ -7,7 +7,7 @@ import Route from "@/components/DataView/Route.vue";
 import { useAppConfigStore } from "@/stores/app-configs";
 import AppConfigEditor from "./AppConfigEditor.vue";
 import Button from "@/components/ui/button/Button.vue";
-import { Check, Copy, File, SquarePen, Trash2 } from "lucide-vue-next";
+import { Check, Copy, File, SquarePen, Trash2 } from "@lucide/vue";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFormModel } from "@/components/CMS";
 
@@ -23,6 +23,8 @@ const removal = useConfirmPopover({
 });
 
 const CLASH_UPDATE_INTERVAL_MIN = 24 * 60;
+// vue-tsc 3.3.14 mishandles "//" in component prop expressions.
+const importLinkTitle = "复制导入链接 (clash://)";
 const subUrl = (token: string) => (token ? `${window.location.origin}/sub/${token}` : "");
 const importUrl = (row: Row) => {
   const url = subUrl(row.apiToken);
@@ -100,7 +102,7 @@ const copyValue = (key: string, value: string) => {
               variant="ghost"
               size="icon"
               :disabled="!importUrl(row)"
-              :title="importUrl(row) ? '复制导入链接 (clash://)' : '需先轮换生成 API Token'"
+              :title="importUrl(row) ? importLinkTitle : '需先轮换生成 API Token'"
               @click="copyValue(`import-${row.id}`, importUrl(row))"
             >
               <Check v-if="copiedKey === `import-${row.id}`" />

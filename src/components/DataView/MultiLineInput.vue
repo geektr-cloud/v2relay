@@ -2,7 +2,7 @@
 import { nextTick, ref } from "vue";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Plus, X } from "lucide-vue-next";
+import { Plus, X } from "@lucide/vue";
 
 const props = withDefaults(
   defineProps<{

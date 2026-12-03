@@ -1,6 +1,5 @@
 // TSConfig for modules that run in Node.js environment via either transpilation or type-stripping.
 {
-  "extends": "@tsconfig/node24/tsconfig.json",
   "include": [
     "vite.config.*",
     "vitest.config.*",
@@ -10,6 +9,16 @@
     "eslint.config.*"
   ],
   "compilerOptions": {
+    // TypeScript 5.9 cannot consume the current Node 26 base settings directly.
+    // Keep the relevant options inline until TypeScript catches up.
+    "target": "es2024",
+    "lib": ["es2024", "ESNext.Collection"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+
+    // Zod 4.6 and Hono RPC rely on strict nullability; use full strict mode for Node and Worker configs.
+    "strict": true,
+
     // Most tools use transpilation instead of Node.js's native type-stripping.
     // Bundler mode provides a smoother developer experience.
     "module": "preserve",

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from "vue";
 import { useRouteParams } from "@vueuse/router";
-import { Edit } from "lucide-vue-next";
+import { Edit } from "@lucide/vue";
 import { useProviderStore } from "@/stores/providers";
 import { useSubscriptionStore } from "@/stores/subscriptions";
 import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";

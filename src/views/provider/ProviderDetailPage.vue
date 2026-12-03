@@ -4,7 +4,7 @@ import { CopyBtn, DataItem, DataView, VSeparator } from "@/components/DataView";
 import { useRouteParams } from "@vueuse/router";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useProviderStore } from "@/stores/providers";
-import { Edit } from "lucide-vue-next";
+import { Edit } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/DataView/Link.vue";
 import SubscriptionList from "../subscription/SubscriptionList.vue";

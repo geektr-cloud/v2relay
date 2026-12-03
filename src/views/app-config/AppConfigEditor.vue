@@ -60,7 +60,9 @@ const editorOptions = {
       </Field>
       <Field>
         <FieldLabel>节点筛选</FieldLabel>
-        <FieldDescription>非 none 时，生成订阅前会先用此筛选缩小节点池；各路由的 filter 在其结果上再次筛选。</FieldDescription>
+        <FieldDescription
+          >非 none 时，生成订阅前会先用此筛选缩小节点池；各路由的 filter 在其结果上再次筛选。</FieldDescription
+        >
         <NodeFilter v-model="form.nodeFilter" />
         <FieldError :errors="issues.errors('nodeFilter')" />
       </Field>

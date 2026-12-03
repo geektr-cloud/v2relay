@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { Check, Pencil } from "lucide-vue-next";
+import { Check, Pencil } from "@lucide/vue";
 
 defineProps<{ labels: string[]; placeholder?: string }>();
 const editing = ref(false);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { FileX, Inbox, RotateCcw, Trash2, Check, X } from "lucide-vue-next";
+import { FileX, Inbox, RotateCcw, Trash2, Check, X } from "@lucide/vue";
 import Button from "@/components/ui/button/Button.vue";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
 import { Skeleton } from "@/components/ui/skeleton";

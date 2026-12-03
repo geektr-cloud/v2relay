@@ -3,7 +3,7 @@ import Button from "@/components/ui/button/Button.vue";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { PopoverPortal, type ReferenceElement } from "reka-ui";
-import { Check, X } from "lucide-vue-next";
+import { Check, X } from "@lucide/vue";
 import type { Removal } from "@/lib/acrux";
 
 const open = defineModel<boolean>("open", { required: true });

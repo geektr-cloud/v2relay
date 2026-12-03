@@ -98,7 +98,11 @@ const toggleFeature = (v: route.Feature, on: boolean) => {
       <Field v-if="form.outbound === 'PROXY'">
         <FieldLabel>组特性</FieldLabel>
         <div class="flex flex-wrap gap-3">
-          <label v-for="opt in FEATURE_OPTIONS" :key="opt.value" class="flex items-center gap-1.5 text-sm cursor-pointer">
+          <label
+            v-for="opt in FEATURE_OPTIONS"
+            :key="opt.value"
+            class="flex items-center gap-1.5 text-sm cursor-pointer"
+          >
             <input
               type="checkbox"
               :checked="form.features.includes(opt.value)"

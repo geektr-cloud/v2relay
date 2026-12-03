@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useClipboard } from "@vueuse/core";
-import { Check, Copy, Download, Eye, EyeOff, RefreshCw } from "lucide-vue-next";
+import { Check, Copy, Download, Eye, EyeOff, RefreshCw } from "@lucide/vue";
 import { client } from "@/utils/api";
 import { useAsyncState, useHonoApi } from "@/lib/acrux";
 import { DateFormatter as DateView, VSeparator } from "@/components/DataView";
@@ -12,7 +12,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 const props = defineProps<{ id: string; inline?: boolean }>();
 const showContent = ref(false);
 
-const getCacheStatus = useHonoApi<RulesetCacheStatus, RulesetCacheStatus, [string]>((rulesetId: string) =>
+const getCacheStatus = useHonoApi((rulesetId: string) =>
   client.api.rulesets[":id"].status.$get({ param: { id: rulesetId } }),
 );
 const [cacheStatus, cacheStatusStatus, reloadCacheStatus] = useAsyncState<RulesetCacheStatus | null>(

@@ -23,6 +23,8 @@ const emit = defineEmits<{ (e: "close"): void }>();
 const id = computed(() => props.id);
 const { useUpsert } = useSubscriptionStore();
 const [form, issues, status, submit] = useUpsert(id);
+// vue-tsc 3.3.14 mishandles "//" in static component props.
+const subscriptionUrlPlaceholder = "https://example.com/sub";
 </script>
 
 <template>
@@ -51,7 +53,7 @@ const [form, issues, status, submit] = useUpsert(id);
         <FieldLabel>订阅链接</FieldLabel>
         <MultiLineInput
           v-model="form.urls"
-          placeholder="https://example.com/sub"
+          :placeholder="subscriptionUrlPlaceholder"
           add-text="添加链接"
           :disabled="status.loading"
           @focusin="issues.ingore('urls')"
