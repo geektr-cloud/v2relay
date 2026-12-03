@@ -100,7 +100,7 @@ model AppConfig {
   id           String @id @default(uuid())
   name         String @unique
   overrideName String @default("")
-  apiToken     String @default(uuid(4))
+  apiToken     String @default(uuid())
   template     String @default("")
   /// ![any]
   config       Json   @default("{}")

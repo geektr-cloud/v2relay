@@ -29,7 +29,12 @@ export const appConfigRoutes = new Hono()
     return c.json(await prisma.appConfig.create({ data }), 201);
   })
   .post("/", zValidator("json", schema.create.body), async (c) =>
-    c.json(await prisma.appConfig.create({ data: c.req.valid("json") }), 201),
+    c.json(
+      await prisma.appConfig.create({ 
+        data: { ...c.req.valid("json"), apiToken: crypto.randomUUID() } 
+      }), 
+      201
+    ),
   )
   .put("/:id", mid.paramId, zValidator("json", schema.create.body), async (c) => {
     const { id } = c.req.valid("param");
