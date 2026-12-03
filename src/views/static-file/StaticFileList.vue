@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import { useConfirmPopover } from "@/components/Actions";
-import CopyTag from "@/components/DataView/CopyTag.vue";
-import Route from "@/components/DataView/Route.vue";
 import { useStaticFileStore } from "@/stores/static-files";
-import StaticFileEditor from "./StaticFileEditor.vue";
-import Button from "@/components/ui/button/Button.vue";
+import { IconBtn } from "@acrux/ui/base";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { Link, Route } from "@acrux/ui/display";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFormModel } from "@/components/CMS";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
 
 const { useAll, useRemoval } = useStaticFileStore();
 const [items] = useAll();
 
-const { update } = useFormModel(StaticFileEditor);
+const { update } = useFormModel(() => import("./StaticFileEditor.vue"));
 const removal = useConfirmPopover({
-  message: "确定删除此静态文件？不可恢复。",
+  message: (item) => `确定删除静态文件 ${item?.name ?? "该文件"}？不可恢复。`,
   useRemoval,
 });
 
@@ -24,52 +21,54 @@ const publicUrl = (name: string) => `${window.location.origin}/files/${name}`;
 <template>
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>共 {{ items.length }} 个静态文件</TableCaption>
+    <Table tabindex="0" role="region" aria-labelledby="static-file-table-caption">
+      <TableCaption id="static-file-table-caption">共 {{ items.length }} 个静态文件，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>名称</TableHead>
-          <TableHead>URL</TableHead>
-          <TableHead>过期 (秒)</TableHead>
-          <TableHead>公开链接</TableHead>
-          <TableHead class="w-[120px]">操作</TableHead>
+          <TableHead scope="col">名称</TableHead>
+          <TableHead scope="col">URL</TableHead>
+          <TableHead scope="col">过期 (秒)</TableHead>
+          <TableHead scope="col">公开链接</TableHead>
+          <TableHead scope="col" class="w-[120px]">操作</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-for="row in items" :key="row.id">
           <TableCell>
-            <Route :to="{ name: 'static-file-detail', params: { idOrName: row.id } }">
+            <Route :to="{ name: 'static-file-detail', params: { id: row.id } }">
               {{ row.name }}
             </Route>
           </TableCell>
           <TableCell>
-            <div class="max-w-[40ch]">
-              <CopyTag :value="row.url" />
-            </div>
+            <Link :href="row.url" class="max-w-[40ch]" :copy-label="`复制静态文件 ${row.name} 的源 URL`" />
           </TableCell>
           <TableCell>{{ row.expire }}</TableCell>
           <TableCell>
-            <div class="max-w-[40ch]">
-              <CopyTag :value="publicUrl(row.name)" />
-            </div>
+            <Link
+              :href="publicUrl(row.name)"
+              class="max-w-[40ch]"
+              :copy-label="`复制静态文件 ${row.name} 的公开链接`"
+            />
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
-              <RouterLink :to="{ name: 'static-file-detail', params: { idOrName: row.id } }">
-                <File />
+            <IconBtn as-child :aria-label="`查看静态文件 ${row.name}`" :title="`查看静态文件 ${row.name}`">
+              <RouterLink :to="{ name: 'static-file-detail', params: { id: row.id } }">
+                <File aria-hidden="true" />
               </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            </IconBtn>
+            <IconBtn
+              :icon="SquarePen"
+              :aria-label="`编辑静态文件 ${row.name}`"
+              :title="`编辑静态文件 ${row.name}`"
+              @click="update(row.id)"
+            />
+            <IconBtn
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
+              :aria-label="`删除静态文件 ${row.name}`"
+              :title="`删除静态文件 ${row.name}`"
               @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+            />
           </TableCell>
         </TableRow>
       </TableBody>

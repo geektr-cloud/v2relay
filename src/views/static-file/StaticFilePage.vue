@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useStaticFileStore } from "@/stores/static-files";
 import StaticFileList from "./StaticFileList.vue";
-import StaticFileEditor from "./StaticFileEditor.vue";
-import { PageEntry, useFormModel } from "@/components/CMS";
+import { PageEntry } from "@acrux/ui/page";
+import { useFormModel } from "@acrux/ui/actions";
 
 const { useAll } = useStaticFileStore();
-const { create } = useFormModel(StaticFileEditor);
+const { create } = useFormModel(() => import("./StaticFileEditor.vue"));
 
 const [items, status, refresh] = useAll();
 </script>

@@ -1,102 +1,132 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useRouteParams } from "@vueuse/router";
+import { useRouter } from "vue-router";
 import { Edit, RefreshCw } from "@lucide/vue";
 import { useStaticFileStore } from "@/stores/static-files";
-import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
-import { CopyBtn, DataItem, DataView, DateFormatter as DateView, VSeparator } from "@/components/DataView";
-import CopyTag from "@/components/DataView/CopyTag.vue";
-import Button from "@/components/ui/button/Button.vue";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { client, rpc } from "@/utils/api";
-import StaticFileEditor from "./StaticFileEditor.vue";
+import { PageDetail } from "@acrux/ui/page";
+import { RemovalButton, useFormModel } from "@acrux/ui/actions";
+import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
+import { CopyTag, DataItem, DataView, DateFormatter as DateView, Link } from "@acrux/ui/display";
+import { Button } from "@acrux/ui/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { useAsyncState, useHonoApi } from "@acrux/core";
+import type { staticFile } from "@server/core/static-files";
+import { client, throwIfUnauthorized } from "@/utils/api";
 
-const id = useRouteParams<string>("idOrName");
+const id = useRouteParams<string>("id");
+const router = useRouter();
 const { useItem, useRemoval } = useStaticFileStore();
-const { update } = useFormModel(StaticFileEditor);
+const { update } = useFormModel(() => import("./StaticFileEditor.vue"));
 const [item, status, reload] = useItem(id);
 const removal = useRemoval(id);
-
-type CacheStatus = {
-  sourceUrl: string;
-  size: number;
-  cachedAt: string;
-  contentType: string;
-  sha256: string;
-};
-
-const cache = ref<CacheStatus | null>(null);
-const cacheError = ref<string>("");
-const cacheLoading = ref(false);
 
 const publicUrl = computed(() => (item.value?.name ? `${location.origin}/files/${item.value.name}` : ""));
 const sha256Url = computed(() => (publicUrl.value ? `${publicUrl.value}/sha256` : ""));
 
-const loadStatus = async (force = false) => {
-  if (!item.value?.id) return;
-  cacheLoading.value = true;
-  cacheError.value = "";
-  try {
-    const data = await rpc<CacheStatus>(
-      client.api["static-files"][":id"].status.$get({ param: { id: item.value.id } }),
-    );
-    cache.value = data;
-    if (force) {
-      await rpc(
-        client.api["static-files"][":id"].content.$get({
-          param: { id: item.value.id },
-          query: { force_reload: "true" },
-        }),
-      );
-      const fresh = await rpc<CacheStatus>(
-        client.api["static-files"][":id"].status.$get({ param: { id: item.value.id } }),
-      );
-      cache.value = fresh;
+const getCacheStatus = useHonoApi((staticFileId: string) =>
+  client.api["static-files"][":id"].status.$get({ param: { id: staticFileId } }),
+);
+const forceContentReload = ref(false);
+
+const loadCache = async (): Promise<staticFile.CacheStatus | null> => {
+  const currentId = item.value?.id;
+  if (!currentId) return null;
+
+  if (forceContentReload.value) {
+    const response = await fetch(`/api/static-files/${encodeURIComponent(currentId)}/content?force_reload=true`);
+    await throwIfUnauthorized(response);
+    if (!response.ok) {
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      throw new Error(data.error ?? `HTTP ${response.status}`);
     }
-  } catch (e) {
-    cacheError.value = e instanceof Error ? e.message : "加载失败";
+    // Content is a raw body, not JSON. It is refreshed only for its side effect.
+    await response.body?.cancel();
+  }
+
+  return getCacheStatus(currentId);
+};
+
+const [cache, cacheRequest, loadCacheStatus] = useAsyncState<staticFile.CacheStatus | null>(loadCache, null, {
+  throwError: false,
+});
+const cacheError = computed(() => {
+  if (!cacheRequest.error) return "";
+  return cacheRequest.error instanceof Error ? cacheRequest.error.message : "加载失败";
+});
+
+const forceReload = async () => {
+  if (!item.value?.id) return;
+  forceContentReload.value = true;
+  try {
+    await loadCacheStatus();
   } finally {
-    cacheLoading.value = false;
+    forceContentReload.value = false;
   }
 };
 
 watch(
   () => item.value?.id,
-  (v) => v && void loadStatus(),
+  (value) => value && void loadCacheStatus(),
   { immediate: true },
 );
+
+const onRemoved = () => {
+  void router.push({ name: "static-files" });
+};
 </script>
 
 <template>
-  <DetailPage :loading="status.loading" :error="status.error" @retry="reload">
+  <PageDetail
+    :title="item?.name || '静态文件详情'"
+    :back-to="{ name: 'static-files' }"
+    :loading="status.loading"
+    :error="status.error"
+    :empty="!status.loading && !item"
+    empty-title="静态文件不存在"
+    empty-description="该静态文件可能已被删除，或链接中的 ID 不正确。"
+    @retry="void reload()"
+  >
+    <template #actions>
+      <template v-if="item">
+        <IconBtn
+          :icon="Edit"
+          variant="secondary"
+          :aria-label="`编辑静态文件 ${item.name}`"
+          :title="`编辑静态文件 ${item.name}`"
+          @click="update(item.id)"
+        />
+        <RemovalButton
+          :ctx="removal"
+          :message="`确定删除静态文件 ${item.name}？不可恢复。`"
+          :trigger-label="`删除静态文件 ${item.name}`"
+          @removed="onRemoved"
+        />
+      </template>
+    </template>
+
     <template v-if="item">
       <Card>
         <CardHeader>
           <CardTitle class="text-base">基本信息</CardTitle>
-          <CardAction>
-            <Button variant="secondary" @click="update(item!.id)">
-              <Edit />
-            </Button>
-            <RemovalButton :ctx="removal" confirm="确定删除此静态文件？不可恢复。" />
-          </CardAction>
         </CardHeader>
         <CardContent>
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
               <VSeparator />
-              <CopyBtn :value="item.id" />
+              <CopyBtn :value="item.id" label="复制静态文件 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>
             <DataItem label="URL">
-              <CopyTag :value="item.url" />
+              <Link :href="item.url" copy-label="复制源 URL" />
             </DataItem>
             <DataItem label="过期 (秒)">{{ item.expire }}</DataItem>
             <DataItem label="公开链接">
-              <CopyTag :value="publicUrl" />
+              <Link :href="publicUrl" copy-label="复制公开链接" />
             </DataItem>
             <DataItem label="SHA256 链接">
-              <CopyTag :value="sha256Url" />
+              <Link :href="sha256Url" copy-label="复制 SHA256 链接" />
             </DataItem>
           </DataView>
         </CardContent>
@@ -106,18 +136,18 @@ watch(
         <CardHeader>
           <CardTitle class="text-base">缓存状态</CardTitle>
           <CardAction>
-            <Button variant="secondary" :disabled="cacheLoading" @click="loadStatus(true)">
-              <RefreshCw />
+            <Button type="button" variant="secondary" :disabled="cacheRequest.loading" @click="forceReload">
+              <RefreshCw aria-hidden="true" :class="cacheRequest.loading ? 'animate-spin' : ''" />
               强制刷新
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent>
-          <p v-if="cacheLoading" class="text-xs text-muted-foreground">加载中...</p>
-          <p v-else-if="cacheError" class="text-xs text-destructive">{{ cacheError }}</p>
+          <p v-if="cacheRequest.loading" class="text-xs text-muted-foreground">加载中...</p>
+          <p v-else-if="cacheError" class="text-xs text-destructive" role="alert">{{ cacheError }}</p>
           <DataView v-else-if="cache">
             <DataItem label="源 URL">
-              <CopyTag :value="cache.sourceUrl" />
+              <Link :href="cache.sourceUrl" copy-label="复制缓存源 URL" />
             </DataItem>
             <DataItem label="大小 (B)">{{ cache.size }}</DataItem>
             <DataItem label="内容类型">{{ cache.contentType }}</DataItem>
@@ -125,11 +155,11 @@ watch(
               <DateView :value="cache.cachedAt" format="datetime" />
             </DataItem>
             <DataItem label="SHA256">
-              <CopyTag :value="cache.sha256" />
+              <CopyTag :value="cache.sha256" copy-label="复制 SHA256" />
             </DataItem>
           </DataView>
         </CardContent>
       </Card>
     </template>
-  </DetailPage>
+  </PageDetail>
 </template>

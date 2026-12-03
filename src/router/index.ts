@@ -108,7 +108,7 @@ const router = createRouter({
       component: StaticFilePage,
     },
     {
-      path: "/static-files/:idOrName",
+      path: "/static-files/:id",
       name: "static-file-detail",
       component: StaticFileDetailPage,
     },

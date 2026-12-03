@@ -28,12 +28,21 @@ export const newItem = (): StaticFile => ({
 });
 
 export const create = {
-  body: staticFile,
+  body: staticFile.omit({ id: true }),
 };
 
 export const upsert = {
   body: staticFile.extend({ id: z.union([id, z.literal("")]).optional() }),
 };
+
+export const cacheStatus = z.object({
+  sourceUrl: z.string(),
+  size: z.number(),
+  cachedAt: z.string(),
+  contentType: z.string(),
+  sha256: z.string(),
+});
+export type CacheStatus = z.infer<typeof cacheStatus>;
 
 const forceReload = z.stringbool().optional().default(false);
 
