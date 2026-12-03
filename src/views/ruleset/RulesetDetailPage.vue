@@ -1,44 +1,70 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from "vue";
 import { useRouteParams } from "@vueuse/router";
+import { useRouter } from "vue-router";
 import { Edit } from "@lucide/vue";
+import { RemovalButton, useFormModel } from "@acrux/ui/actions";
+import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
+import { DataItem, DataView, DateFormatter as DateView, Link } from "@acrux/ui/display";
+import { PageDetail } from "@acrux/ui/page";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { useRulesetStore } from "@/stores/rulesets";
-import { DetailPage, RemovalButton, useFormModel } from "@/components/CMS";
-import { CopyBtn, DataItem, DataView, DateFormatter as DateView, VSeparator } from "@/components/DataView";
-import CopyTag from "@/components/DataView/CopyTag.vue";
-import Button from "@/components/ui/button/Button.vue";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import RulesetEditor from "./RulesetEditor.vue";
 
 const RulesetContentViewer = defineAsyncComponent(() => import("./RulesetContentViewer.vue"));
 
-const id = useRouteParams<string>("idOrName");
+const id = useRouteParams<string>("id");
+const router = useRouter();
 const { useItem, useRemoval } = useRulesetStore();
-const { update } = useFormModel(RulesetEditor);
+const { update } = useFormModel(() => import("./RulesetEditor.vue"));
 const [item, status, reload] = useItem(id);
 const removal = useRemoval(id);
+
+const onRemoved = () => {
+  void router.push({ name: "rulesets" });
+};
 </script>
 
 <template>
-  <DetailPage :loading="status.loading" :error="status.error" @retry="reload">
+  <PageDetail
+    :title="item?.name || '规则集详情'"
+    :back-to="{ name: 'rulesets' }"
+    :loading="status.loading"
+    :error="status.error"
+    :empty="!status.loading && !item"
+    empty-title="规则集不存在"
+    empty-description="该规则集可能已被删除，或链接中的 ID 不正确。"
+    @retry="void reload()"
+  >
+    <template #actions>
+      <template v-if="item">
+        <IconBtn
+          :icon="Edit"
+          variant="secondary"
+          :aria-label="`编辑规则集 ${item.name}`"
+          :title="`编辑规则集 ${item.name}`"
+          @click="update(item.id)"
+        />
+        <RemovalButton
+          :ctx="removal"
+          :message="`确定删除规则集 ${item.name}？不可恢复。`"
+          :trigger-label="`删除规则集 ${item.name}`"
+          @removed="onRemoved"
+        />
+      </template>
+    </template>
+
     <template v-if="item">
       <Card>
         <CardHeader>
           <CardTitle class="text-base">基本信息</CardTitle>
-          <CardAction>
-            <Button variant="secondary" @click="update(item!.id)">
-              <Edit />
-            </Button>
-            <RemovalButton :ctx="removal" confirm="确定删除此规则集？不可恢复。" />
-          </CardAction>
         </CardHeader>
         <CardContent>
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
               <VSeparator />
-              <CopyBtn :value="item.id" />
+              <CopyBtn :value="item.id" label="复制规则集 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>
             <DataItem v-if="item.description" label="描述">{{ item.description }}</DataItem>
@@ -48,7 +74,7 @@ const removal = useRemoval(id);
               <span v-else class="text-muted-foreground">未配置</span>
             </DataItem>
             <DataItem v-if="item.url" label="URL">
-              <CopyTag :value="item.url" />
+              <Link :href="item.url" copy-label="复制规则集 URL" />
             </DataItem>
             <DataItem label="创建时间">
               <DateView :value="item.createdAt" format="datetime" />
@@ -62,5 +88,5 @@ const removal = useRemoval(id);
 
       <RulesetContentViewer :id="item.id" :inline="!!item.rules" />
     </template>
-  </DetailPage>
+  </PageDetail>
 </template>

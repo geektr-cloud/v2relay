@@ -31,14 +31,24 @@ const mutex = <T extends { url: string; rules: string }>(s: z.ZodType<T>) =>
   });
 
 export const create = {
-  body: mutex(ruleset.omit({ createdAt: true, updatedAt: true })),
+  body: mutex(ruleset.omit({ id: true, createdAt: true, updatedAt: true })),
 };
 
 export const upsert = {
   body: mutex(
-    ruleset.omit({ createdAt: true, updatedAt: true }).extend({ id: z.union([id, z.literal("")]).optional() }),
+    ruleset
+      .omit({ id: true, createdAt: true, updatedAt: true })
+      .extend({ id: z.union([id, z.literal("")]).optional() }),
   ),
 };
+
+export const cacheStatus = z.object({
+  sourceUrl: z.string(),
+  size: z.number(),
+  cachedAt: z.string(),
+  contentType: z.string(),
+});
+export type RulesetCacheStatus = z.infer<typeof cacheStatus>;
 
 // 容许的过期时间（秒）：缓存年龄小于该值则跳过上游重新拉取，直接复用缓存。
 //   undefined → 永远复用已有缓存（仅缓存缺失时才拉取，等价旧的 force_reload=false）

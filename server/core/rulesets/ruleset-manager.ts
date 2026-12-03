@@ -1,17 +1,10 @@
 import { env } from "cloudflare:workers";
 import { HttpErr } from "@acrux/server";
 import { RuleCollection } from "@server/pkgs/rules";
-import type { ParsedRules } from "./schema";
+import type { ParsedRules, RulesetCacheStatus } from "./schema";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36";
-
-export type RulesetCacheStatus = {
-  sourceUrl: string;
-  size: number;
-  cachedAt: string;
-  contentType: string;
-};
 
 export type ParsedCacheStatus = {
   cachedAt: string;

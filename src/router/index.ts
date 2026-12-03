@@ -78,7 +78,7 @@ const router = createRouter({
       component: RulesetPage,
     },
     {
-      path: "/rulesets/:idOrName",
+      path: "/rulesets/:id",
       name: "ruleset-detail",
       component: RulesetDetailPage,
     },

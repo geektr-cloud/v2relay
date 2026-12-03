@@ -1,34 +1,32 @@
 <script setup lang="ts">
-import { ref } from "vue";
 import { DownloadCloud } from "@lucide/vue";
+import { useAsyncState } from "@acrux/core";
+import { useFormModel } from "@acrux/ui/actions";
+import { Notice } from "@acrux/ui/display";
+import { PageEntry } from "@acrux/ui/page";
+import { Button } from "@acrux/ui/ui/button";
+import { Spinner } from "@acrux/ui/ui/spinner";
 import { useRulesetStore } from "@/stores/rulesets";
 import RulesetList from "./RulesetList.vue";
-import RulesetEditor from "./RulesetEditor.vue";
-import { PageEntry, useFormModel } from "@/components/CMS";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 const { useAll, pullAll } = useRulesetStore();
-const { create } = useFormModel(RulesetEditor);
+const { create } = useFormModel(() => import("./RulesetEditor.vue"));
 
 const [items, status, refresh] = useAll();
+const [pullResult, pullStatus, executePullAll] = useAsyncState(() => pullAll(), null, { throwError: false });
 
-const pulling = ref(false);
 const doPullAll = async () => {
-  if (pulling.value) return;
-  pulling.value = true;
-  try {
-    await pullAll();
-  } finally {
-    pulling.value = false;
-  }
+  if (pullStatus.loading) return;
+  await executePullAll();
 };
+
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "未知错误");
 </script>
 
 <template>
   <PageEntry
     title="规则集"
-    description="管理代理规则集，每条规则集对应一个远程规则文件。"
+    description="管理代理规则集，支持远程 URL 或内联内容。"
     :loading="status.loading"
     :error="status.error"
     :items="items"
@@ -36,11 +34,29 @@ const doPullAll = async () => {
     @create="create()"
   >
     <template #actions>
-      <Button variant="secondary" :disabled="pulling" title="拉取并解析全部规则集" @click="doPullAll">
-        <Spinner v-if="pulling" />
-        <DownloadCloud v-else />
+      <Button
+        variant="secondary"
+        size="icon"
+        :disabled="pullStatus.loading"
+        aria-label="拉取并解析全部规则集"
+        title="拉取并解析全部规则集"
+        @click="void doPullAll()"
+      >
+        <Spinner v-if="pullStatus.loading" />
+        <DownloadCloud v-else aria-hidden="true" />
       </Button>
     </template>
+
+    <Notice v-if="pullStatus.error" tone="error" title="拉取规则集失败">
+      {{ errorMessage(pullStatus.error) }}
+    </Notice>
+    <Notice
+      v-else-if="pullResult"
+      :tone="pullResult.ok === pullResult.total ? 'success' : 'warning'"
+      title="拉取规则集完成"
+    >
+      共 {{ pullResult.total }} 个规则集，成功 {{ pullResult.ok }} 个，失败 {{ pullResult.total - pullResult.ok }} 个。
+    </Notice>
     <RulesetList />
   </PageEntry>
 </template>

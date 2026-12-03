@@ -1,21 +1,17 @@
 <script setup lang="ts">
-import { useConfirmPopover } from "@/components/Actions";
-import CopyTag from "@/components/DataView/CopyTag.vue";
-import Route from "@/components/DataView/Route.vue";
-import { useRulesetStore } from "@/stores/rulesets";
-import RulesetEditor from "./RulesetEditor.vue";
-import { DateFormatter as Date } from "@/components/DataView";
-import Button from "@/components/ui/button/Button.vue";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useFormModel } from "@/components/CMS";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { IconBtn } from "@acrux/ui/base";
+import { DateFormatter as Date, Link, Route } from "@acrux/ui/display";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { useRulesetStore } from "@/stores/rulesets";
 
 const { useAll, useRemoval } = useRulesetStore();
 const [items] = useAll();
 
-const { update } = useFormModel(RulesetEditor);
+const { update } = useFormModel(() => import("./RulesetEditor.vue"));
 const removal = useConfirmPopover({
-  message: "确定删除此规则集？不可恢复。",
+  message: (item) => `确定删除规则集 ${item?.name ?? "该规则集"}？不可恢复。`,
   useRemoval,
 });
 </script>
@@ -23,53 +19,53 @@ const removal = useConfirmPopover({
 <template>
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>共 {{ items.length }} 个规则集</TableCaption>
+    <Table tabindex="0" role="region" aria-labelledby="ruleset-table-caption">
+      <TableCaption id="ruleset-table-caption">共 {{ items.length }} 个规则集，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>名称</TableHead>
-          <TableHead>描述</TableHead>
-          <TableHead>URL</TableHead>
-          <TableHead>更新于</TableHead>
-          <TableHead class="w-[120px]">操作</TableHead>
+          <TableHead scope="col">名称</TableHead>
+          <TableHead scope="col">描述</TableHead>
+          <TableHead scope="col">URL</TableHead>
+          <TableHead scope="col">更新于</TableHead>
+          <TableHead scope="col" class="w-[120px]">操作</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-for="row in items" :key="row.id">
           <TableCell>
-            <Route :to="{ name: 'ruleset-detail', params: { idOrName: row.id } }">
+            <Route :to="{ name: 'ruleset-detail', params: { id: row.id } }">
               {{ row.name }}
             </Route>
           </TableCell>
           <TableCell>
-            <span v-if="row.description" class="text-muted-foreground">{{ row.description }}</span>
-            <span v-else class="text-muted-foreground">—</span>
+            <span class="text-muted-foreground">{{ row.description || "—" }}</span>
           </TableCell>
           <TableCell>
-            <div class="max-w-[40ch]">
-              <CopyTag :value="row.url" />
-            </div>
+            <Link v-if="row.url" :href="row.url" class="max-w-[40ch]" :copy-label="`复制规则集 ${row.name} 的 URL`" />
+            <span v-else class="text-muted-foreground">内联规则</span>
           </TableCell>
           <TableCell>
             <Date :value="row.updatedAt" />
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
-              <RouterLink :to="{ name: 'ruleset-detail', params: { idOrName: row.id } }">
-                <File />
+            <IconBtn as-child :aria-label="`查看规则集 ${row.name}`" :title="`查看规则集 ${row.name}`">
+              <RouterLink :to="{ name: 'ruleset-detail', params: { id: row.id } }">
+                <File aria-hidden="true" />
               </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            </IconBtn>
+            <IconBtn
+              :icon="SquarePen"
+              :aria-label="`编辑规则集 ${row.name}`"
+              :title="`编辑规则集 ${row.name}`"
+              @click="update(row.id)"
+            />
+            <IconBtn
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
+              :aria-label="`删除规则集 ${row.name}`"
+              :title="`删除规则集 ${row.name}`"
               @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+            />
           </TableCell>
         </TableRow>
       </TableBody>

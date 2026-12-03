@@ -1,28 +1,30 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { useClipboard } from "@vueuse/core";
-import { Check, Copy, Download, Eye, EyeOff, RefreshCw } from "@lucide/vue";
-import { client, throwIfUnauthorized } from "@/utils/api";
+import { computed, ref, useId, watch } from "vue";
+import { Download, Eye, EyeOff, RefreshCw } from "@lucide/vue";
 import { useAsyncState, useHonoApi } from "@acrux/core";
-import { DateFormatter as DateView, VSeparator } from "@/components/DataView";
-import type { RulesetCacheStatus } from "@server/core/rulesets/ruleset-manager";
-import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
+import { CodeBlock, DateFormatter as DateView, Notice } from "@acrux/ui/display";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import type { ruleset } from "@server/core/rulesets";
+import { client, throwIfUnauthorized } from "@/utils/api";
 
 const props = defineProps<{ id: string; inline?: boolean }>();
 const showContent = ref(false);
+const contentId = `${useId()}-content`;
 
 const getCacheStatus = useHonoApi((rulesetId: string) =>
   client.api.rulesets[":id"].status.$get({ param: { id: rulesetId } }),
 );
-const [cacheStatus, cacheStatusStatus, reloadCacheStatus] = useAsyncState<RulesetCacheStatus | null>(
+const [cacheStatus, cacheStatusStatus, reloadCacheStatus] = useAsyncState<ruleset.RulesetCacheStatus | null>(
   () => (props.id ? getCacheStatus(props.id) : Promise.resolve(null)),
   null,
   { throwError: false },
 );
 watch(
   () => props.id,
-  (v) => v && reloadCacheStatus(),
+  (value) => {
+    if (value) void reloadCacheStatus();
+  },
   { immediate: true },
 );
 
@@ -45,7 +47,7 @@ const fetchContent = async () => {
       const body = (await res.json()) as { error?: string };
       if (body?.error) msg = body.error;
     } catch {
-      //
+      // Error responses are not guaranteed to be JSON.
     }
     throw new Error(msg);
   }
@@ -54,7 +56,9 @@ const fetchContent = async () => {
 
 const [content, status, reload] = useAsyncState(fetchContent, null, { throwError: false });
 
-watch(showContent, (v) => v && reload());
+watch(showContent, (value) => {
+  if (value) void reload();
+});
 
 const doForceReload = async () => {
   forceReload.value = true;
@@ -67,7 +71,8 @@ const doForceReload = async () => {
 };
 
 const display = computed(() => content.value ?? "");
-const { copy, copied } = useClipboard({ source: display });
+const hasContent = computed(() => showContent.value && !!content.value);
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "未知错误");
 
 const doDownload = () => {
   if (!content.value) return;
@@ -88,60 +93,61 @@ const doDownload = () => {
     <CardHeader>
       <CardTitle class="text-base">规则内容</CardTitle>
       <CardAction class="flex items-center gap-2">
-        <template v-if="showContent && content">
-          <Button variant="secondary" size="icon" title="复制" @click="copy(display)">
-            <Check v-if="copied" />
-            <Copy v-else />
-          </Button>
-          <Button variant="secondary" size="icon" title="下载" @click="doDownload">
-            <Download />
-          </Button>
+        <template v-if="hasContent">
+          <CopyBtn :value="display" label="复制规则内容" variant="secondary" />
+          <IconBtn
+            :icon="Download"
+            variant="secondary"
+            aria-label="下载规则内容"
+            title="下载规则内容"
+            @click="doDownload"
+          />
           <VSeparator class="h-5" />
         </template>
-        <Button
+        <IconBtn
           v-if="!inline"
           variant="secondary"
-          size="icon"
           :disabled="status.loading"
-          title="强制刷新"
-          @click="doForceReload"
+          aria-label="强制刷新规则内容"
+          title="强制刷新规则内容"
+          @click="void doForceReload()"
         >
-          <RefreshCw :class="status.loading ? 'animate-spin' : ''" />
-        </Button>
-        <Button
+          <RefreshCw aria-hidden="true" :class="status.loading ? 'animate-spin' : ''" />
+        </IconBtn>
+        <IconBtn
+          :icon="showContent ? EyeOff : Eye"
           variant="secondary"
-          size="icon"
+          :aria-label="showContent ? '收起规则内容' : '查看规则内容'"
           :title="showContent ? '收起内容' : '查看内容'"
+          :aria-expanded="showContent"
+          :aria-controls="contentId"
           @click="showContent = !showContent"
-        >
-          <component :is="showContent ? EyeOff : Eye" />
-        </Button>
+        />
       </CardAction>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
-      <p v-if="cacheStatusStatus.loading" class="text-sm text-zinc-400">加载缓存信息...</p>
-      <p v-else-if="cacheStatusStatus.error" class="text-destructive text-sm">
-        {{ (cacheStatusStatus.error as Error).message }}
-      </p>
-      <div v-else-if="cacheStatus" class="text-sm text-zinc-300 flex items-center gap-2 flex-wrap">
-        <span class="text-zinc-400">来源</span>
-        <span class="truncate max-w-[24rem]">{{ cacheStatus.sourceUrl }}</span>
+      <p v-if="cacheStatusStatus.loading" class="text-sm text-muted-foreground">加载缓存信息...</p>
+      <Notice v-else-if="cacheStatusStatus.error" tone="error" title="加载缓存信息失败">
+        {{ errorMessage(cacheStatusStatus.error) }}
+      </Notice>
+      <div v-else-if="cacheStatus" class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <span>来源</span>
+        <span class="max-w-[24rem] truncate">{{ cacheStatus.sourceUrl }}</span>
         <VSeparator />
-        <span class="text-zinc-400">大小</span>
+        <span>大小</span>
         <span>{{ formatSize(cacheStatus.size) }}</span>
         <VSeparator />
-        <span class="text-zinc-400">缓存于</span>
+        <span>缓存于</span>
         <DateView :value="cacheStatus.cachedAt" format="distance" />
       </div>
 
-      <template v-if="showContent">
-        <p v-if="status.loading" class="text-sm text-zinc-400">加载中...</p>
-        <p v-else-if="status.error" class="text-destructive text-sm">{{ (status.error as Error).message }}</p>
-        <pre
-          v-else
-          class="bg-zinc-900 rounded p-3 overflow-auto max-h-[60vh] text-xs leading-relaxed"
-        ><code class="font-mono whitespace-pre">{{ display }}</code></pre>
-      </template>
+      <div v-if="showContent" :id="contentId">
+        <p v-if="status.loading" class="text-sm text-muted-foreground">加载中...</p>
+        <Notice v-else-if="status.error" tone="error" title="加载规则内容失败">
+          {{ errorMessage(status.error) }}
+        </Notice>
+        <CodeBlock v-else :value="display" :copy="false" :wrap="false" max-height="60vh" />
+      </div>
     </CardContent>
   </Card>
 </template>

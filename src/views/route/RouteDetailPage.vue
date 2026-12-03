@@ -63,7 +63,7 @@ const filterModel = computed({
                 <RouteLink
                   v-for="rid in item.rulesets"
                   :key="rid"
-                  :to="{ name: 'ruleset-detail', params: { idOrName: rid } }"
+                  :to="{ name: 'ruleset-detail', params: { id: rid } }"
                   class="no-underline"
                 >
                   <Badge variant="outline">{{ rulesetById.get(rid)?.name ?? rid }}</Badge>
