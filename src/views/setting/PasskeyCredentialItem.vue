@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
+import type { InferResponseType } from "hono/client";
 import { computed, nextTick, ref, useId, watch, useTemplateRef } from "vue";
 import { Eye, KeyRound } from "@lucide/vue";
 import { CopyBtn, Icon, IconBtn } from "@acrux/ui/base";
 import { Button } from "@acrux/ui/ui/button";
 import { Input } from "@acrux/ui/ui/input";
-import type { PasskeyCredential } from "./types";
+import type { client } from "@/utils/api";
+
+type PasskeyCredential = InferResponseType<typeof client.api.settings.passkeys.$get>["items"][number];
 
 const props = withDefaults(
   defineProps<{

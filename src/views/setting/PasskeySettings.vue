@@ -1,17 +1,27 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import type { InferResponseType } from "hono/client";
 import { useRouter } from "vue-router";
-import { useAsyncState, type UseRemoval } from "@acrux/core";
+import { useAsyncState, useHonoApi, type UseRemoval } from "@acrux/core";
 import { useConfirmPopover } from "@acrux/ui/actions";
 import { Text } from "@acrux/ui/base";
 import { Notice } from "@acrux/ui/display";
 import { Button } from "@acrux/ui/ui/button";
 import { Spinner } from "@acrux/ui/ui/spinner";
 import { useAuthStore } from "@/stores/auth";
+import { client } from "@/utils/api";
 import PubKeyEnrollment from "@/views/auth/PubKeyEnrollment.vue";
 import PasskeyCredentialItem from "./PasskeyCredentialItem.vue";
-import { deletePasskey, listPasskeys, renamePasskey } from "./settings-api";
-import type { PasskeyCredential } from "./types";
+
+type PasskeyCredential = InferResponseType<typeof client.api.settings.passkeys.$get>["items"][number];
+
+const listPasskeys = useHonoApi(() => client.api.settings.passkeys.$get());
+const renamePasskey = useHonoApi((id: string, name: string) =>
+  client.api.settings.passkeys[":id"].$patch({ param: { id: encodeURIComponent(id) }, json: { name } }),
+);
+const deletePasskey = useHonoApi((id: string) =>
+  client.api.settings.passkeys[":id"].$delete({ param: { id: encodeURIComponent(id) } }),
+);
 
 const LAST_PASSKEY_WARNING =
   "这是最后一把 Passkey。删除后将无法使用 Passkey 重新登录；当前会话会保留，退出后必须通过 GitHub GPG 授权重新登记。";

@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, useId } from "vue";
-import { useAsyncState } from "@acrux/core";
+import { useAsyncState, useHonoApi } from "@acrux/core";
 import { ConfirmPopover, type ConfirmAction } from "@acrux/ui/actions";
 import { CopyBtn, Text } from "@acrux/ui/base";
 import { DataItem, DataView, DateFormatter, Notice } from "@acrux/ui/display";
 import { Button } from "@acrux/ui/ui/button";
 import { Spinner } from "@acrux/ui/ui/spinner";
 import { Textarea } from "@acrux/ui/ui/textarea";
-import {
-  createManagementApiToken,
-  getManagementApiToken,
-  rotateManagementApiToken,
-  setManagementApiTokenEnabled,
-} from "./settings-api";
+import { client } from "@/utils/api";
+
+const getManagementApiToken = useHonoApi(() => client.api.settings["api-token"].$get());
+const createManagementApiToken = useHonoApi(() => client.api.settings["api-token"].$post());
+const rotateManagementApiToken = useHonoApi(() => client.api.settings["api-token"].rotate.$post());
+const setManagementApiTokenEnabled = useHonoApi((enabled: boolean) =>
+  client.api.settings["api-token"].enabled.$patch({ json: { enabled } }),
+);
 
 const oneTimeToken = ref<string | null>(null);
 const secretId = `management-api-token-${useId()}`;
