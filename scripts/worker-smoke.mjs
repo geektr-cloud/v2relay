@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import net from "node:net";
@@ -12,17 +12,19 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const state = await mkdtemp(join(tmpdir(), "v2relay-worker-smoke-"));
 const logPath = join(tmpdir(), `v2relay-worker-smoke-${process.pid}-${Date.now()}.log`);
-const testToken = "v2relay-local-smoke-only";
+const testSessionSecret = "v2relay-local-session-secret-only";
+const publicOrigin = "https://example.com";
 const missingId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const fixtureBody = "v2relay local worker smoke\n";
 const fixtureSha256 = createHash("sha256").update(fixtureBody).digest("hex");
-const sensitiveValues = new Set([testToken]);
+const sensitiveValues = new Set([testSessionSecret]);
 let diagnosticOutput = "";
 let workerOutput = "";
 let worker;
 let workerExited;
 let workerError;
 let cookie = "";
+let managementApiToken = "";
 let baseUrl = "";
 
 const childEnv = { ...process.env, NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" };
@@ -146,10 +148,15 @@ async function stopWorker() {
   }
 }
 
-async function jsonRequest(path, { method = "GET", body, authenticated = true, headers = {} } = {}) {
+async function jsonRequest(path, { method = "GET", body, authenticated = true, bearer = false, headers = {} } = {}) {
   const requestHeaders = { ...headers };
   if (body !== undefined) requestHeaders["content-type"] = "application/json";
-  if (authenticated && cookie) requestHeaders.cookie = cookie;
+  if (authenticated && bearer && managementApiToken) {
+    requestHeaders.authorization = `Bearer ${managementApiToken}`;
+  } else if (authenticated && cookie) {
+    requestHeaders.cookie = cookie;
+    if (!["GET", "HEAD"].includes(method)) requestHeaders.origin = publicOrigin;
+  }
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: requestHeaders,
@@ -171,10 +178,27 @@ async function publicRequest(path, options) {
   return { response, text };
 }
 
+function smokeSessionCookie() {
+  const value = "s1.passkey:admin-capability";
+  const signature = createHmac("sha256", testSessionSecret).update(value).digest("base64");
+  return `__Host-acrux_session=${encodeURIComponent(`${value}.${signature}`)}`;
+}
+
 let fixture;
 try {
   if (process.env.SKIP_BUILD !== "1") await run("pnpm", ["build"]);
   await run("pnpm", ["wrangler", "d1", "migrations", "apply", "v2relay", "--local", "--persist-to", state, "--force"]);
+  await run("pnpm", [
+    "wrangler",
+    "d1",
+    "execute",
+    "v2relay",
+    "--local",
+    "--persist-to",
+    state,
+    "--command",
+    `INSERT INTO "Setting" (key, value) VALUES ('auth_session_secret', '${testSessionSecret}')`,
+  ]);
 
   fixture = await startFixture();
   const port = await freePort();
@@ -194,7 +218,9 @@ try {
       "--inspector-port",
       "0",
       "--var",
-      `API_TOKEN:${testToken}`,
+      `PUBLIC_ORIGIN:${publicOrigin}`,
+      "--var",
+      "INITIAL_PUBLIC_KEY:",
       "--var",
       "GITHUB_PROXY:",
       "--log-level",
@@ -222,15 +248,108 @@ try {
   const unauthorized = await jsonRequest("/api/providers", { authenticated: false });
   assert.equal(unauthorized.response.status, 401, "unauthenticated management request");
 
-  const login = await jsonRequest("/api/auth/login", {
+  cookie = smokeSessionCookie();
+  sensitiveValues.add(cookie);
+  const me = await jsonRequest("/api/auth/me", { authenticated: false, headers: { cookie } });
+  assert.equal(me.response.status, 200, "local smoke session status");
+  assert.deepEqual(me.data, { authenticated: true }, "local smoke admin capability");
+
+  const legacyLogin = await publicRequest("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: publicOrigin },
+    body: JSON.stringify({ username: "root", password: "removed" }),
+  });
+  assert.equal(legacyLogin.response.status, 404, "legacy API_TOKEN login removed");
+
+  const initialTokenStatus = await jsonRequest("/api/settings/api-token");
+  assert.deepEqual(initialTokenStatus.data, { configured: false }, "management token initially unconfigured");
+  const createdManagementToken = await jsonRequest("/api/settings/api-token", { method: "POST" });
+  assert.equal(createdManagementToken.response.status, 200, "management token generation");
+  managementApiToken = createdManagementToken.data?.token ?? "";
+  assert.match(managementApiToken, /^v2r_[A-Za-z0-9_-]{43}$/, "management token format");
+  assert.equal(createdManagementToken.data?.enabled, true, "management token initially enabled");
+  assert.ok(!("hash" in createdManagementToken.data), "management token hash is never returned");
+  sensitiveValues.add(managementApiToken);
+
+  const bearerProviders = await jsonRequest("/api/providers", { bearer: true });
+  assert.equal(bearerProviders.response.status, 200, "management token business API access");
+  const bearerSettings = await jsonRequest("/api/settings/api-token", { bearer: true });
+  assert.equal(bearerSettings.response.status, 403, "management token cannot read security settings");
+
+  const disabledManagementToken = await jsonRequest("/api/settings/api-token/enabled", {
+    method: "PATCH",
+    body: { enabled: false },
+  });
+  assert.equal(disabledManagementToken.data?.enabled, false, "management token disabled");
+  const disabledBearer = await jsonRequest("/api/providers", { bearer: true });
+  assert.equal(disabledBearer.response.status, 401, "disabled management token rejected");
+  const enabledManagementToken = await jsonRequest("/api/settings/api-token/enabled", {
+    method: "PATCH",
+    body: { enabled: true },
+  });
+  assert.equal(enabledManagementToken.data?.enabled, true, "management token re-enabled");
+  const reenabledBearer = await jsonRequest("/api/providers", { bearer: true });
+  assert.equal(reenabledBearer.response.status, 200, "re-enabled management token accepted");
+
+  const previousManagementToken = managementApiToken;
+  const rotatedManagementToken = await jsonRequest("/api/settings/api-token/rotate", { method: "POST" });
+  managementApiToken = rotatedManagementToken.data?.token ?? "";
+  assert.equal(rotatedManagementToken.response.status, 200, "management token rotation");
+  assert.match(managementApiToken, /^v2r_[A-Za-z0-9_-]{43}$/, "rotated management token format");
+  assert.notEqual(managementApiToken, previousManagementToken, "rotated management token changed");
+  sensitiveValues.add(managementApiToken);
+  const oldManagementBearer = await jsonRequest("/api/providers", {
+    authenticated: false,
+    headers: { authorization: `Bearer ${previousManagementToken}` },
+  });
+  assert.equal(oldManagementBearer.response.status, 401, "rotated management token immediately invalidated");
+  const rotatedBearer = await jsonRequest("/api/providers", { bearer: true });
+  assert.equal(rotatedBearer.response.status, 200, "new management token accepted");
+  const tokenStatus = await jsonRequest("/api/settings/api-token");
+  assert.ok(
+    !("token" in tokenStatus.data) && !("hash" in tokenStatus.data),
+    "token status never returns reusable secret material",
+  );
+
+  await jsonRequest("/api/settings/api-token/enabled", { method: "PATCH", body: { enabled: false } });
+  const disabledRotation = await jsonRequest("/api/settings/api-token/rotate", { method: "POST" });
+  managementApiToken = disabledRotation.data?.token ?? "";
+  assert.equal(disabledRotation.data?.enabled, false, "rotation preserves disabled state");
+  sensitiveValues.add(managementApiToken);
+  const disabledRotatedBearer = await jsonRequest("/api/providers", { bearer: true });
+  assert.equal(disabledRotatedBearer.response.status, 401, "disabled rotated token remains disabled");
+  await jsonRequest("/api/settings/api-token/enabled", { method: "PATCH", body: { enabled: true } });
+  const finalBearer = await jsonRequest("/api/providers", { bearer: true });
+  assert.equal(finalBearer.response.status, 200, "disabled rotated token works after explicit enable");
+
+  const bearerNoSessionFallback = await jsonRequest("/api/providers", {
+    headers: { cookie, authorization: `Bearer ${previousManagementToken}` },
+  });
+  assert.equal(bearerNoSessionFallback.response.status, 401, "invalid bearer cannot fall back to session");
+
+  const invalidBearerAuthRegistration = await jsonRequest("/api/auth/passkey/register/options", {
     method: "POST",
     authenticated: false,
-    body: { username: "root", password: testToken },
+    headers: { cookie, origin: publicOrigin, authorization: `Bearer ${previousManagementToken}` },
   });
-  assert.equal(login.response.status, 200, "local smoke login");
-  cookie = login.response.headers.get("set-cookie")?.split(";", 1)[0] ?? "";
-  assert.ok(cookie, "local smoke auth cookie");
-  sensitiveValues.add(cookie);
+  assert.equal(invalidBearerAuthRegistration.response.status, 401, "invalid bearer cannot use auth-route session");
+  const validBearerAuthRegistration = await jsonRequest("/api/auth/passkey/register/options", {
+    method: "POST",
+    bearer: true,
+    headers: { cookie, origin: publicOrigin },
+  });
+  assert.equal(
+    validBearerAuthRegistration.response.status,
+    401,
+    "automation bearer cannot register passkeys with a session fallback",
+  );
+
+  const missingOrigin = await publicRequest("/api/providers", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ name: "Missing Origin", url: "", syncTags: false }),
+  });
+  assert.equal(missingOrigin.response.status, 403, "session write requires an explicit same-origin Origin");
 
   for (const [entity, label] of [
     ["providers", "Provider"],
@@ -361,7 +480,7 @@ try {
   assert.match(spa.response.headers.get("content-type") ?? "", /^text\/html\b/, "SPA login content type");
 
   console.log(
-    "Worker smoke passed: auth, CRUD, local files, subscription revalidation, token rotation, and SPA fallback",
+    "Worker smoke passed: session, management token lifecycle, CRUD, local files, subscription revalidation, and SPA fallback",
   );
   await rm(logPath, { force: true });
 } catch (error) {
