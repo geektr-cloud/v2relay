@@ -6,12 +6,16 @@ import type { RuleCollection } from "@server/pkgs/rules";
 // Keep each IN query below D1's 100-bound-parameter limit.
 const IN_QUERY_CHUNK_SIZE = 90;
 
+export type RulesetCollectionResult =
+  | { ok: true; collection: RuleCollection }
+  | { ok: false; diagnostic: { rulesetId: string; reason: "unavailable" | "corrupt-parsed-copy" } };
+
 /** Internal storage seam. Routes only see the AppConfig publisher. */
 export interface AppConfigSnapshotAdapter {
   loadNodes(): Promise<Node[]>;
   loadRoutes(ids: string[]): Promise<Route[]>;
   loadRulesets(ids: string[]): Promise<Ruleset[]>;
-  loadRulesetCollection(ruleset: Ruleset): Promise<RuleCollection>;
+  loadRulesetCollection(ruleset: Ruleset): Promise<RulesetCollectionResult>;
 }
 
 export interface AppConfigSnapshot {

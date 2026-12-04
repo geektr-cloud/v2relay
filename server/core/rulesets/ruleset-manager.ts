@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { HttpErr } from "@acrux/server";
 import { RuleCollection } from "@server/pkgs/rules";
-import type { ParsedRules, RulesetCacheStatus } from "./schema";
+import { parsedRules, type ParsedRules, type RulesetCacheStatus } from "./schema";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36";
@@ -10,6 +10,18 @@ export type ParsedCacheStatus = {
   cachedAt: string;
   counts: { classical: number; domain: number; ipcidr: number };
 };
+
+export type ParsedCollectionResult =
+  | {
+      ok: true;
+      collection: RuleCollection;
+      parsedCopy:
+        { status: "hit" } | { status: "miss"; cacheStatus: RulesetCacheStatus; parsedStatus: ParsedCacheStatus };
+    }
+  | {
+      ok: false;
+      diagnostic: { rulesetId: string; reason: "unavailable" | "corrupt-parsed-copy" };
+    };
 
 const kvKey = (id: string): string => `ruleset:${id}`;
 const parsedKey = (id: string): string => `ruleset-parsed:${id}`;
@@ -104,11 +116,34 @@ export class RulesetManager {
    * KV 命中则直接反序列化（不打上游）；未命中才即时计算并写回。
    * 订阅生成走这条路——“取 parsed 的结果”，新鲜度由全局 pull 维护。
    */
-  async getParsedCollection(): Promise<RuleCollection> {
-    const stored = await env.kv.get(parsedKey(this.id), "text");
-    if (stored) return RuleCollection.fromJson(stored);
-    const { collection } = await this.getParsed();
-    return collection;
+  async getParsedCollection(): Promise<ParsedCollectionResult> {
+    let stored: string | null;
+    try {
+      stored = await env.kv.get(parsedKey(this.id), "text");
+    } catch {
+      return this.parsedFailure("unavailable");
+    }
+
+    if (stored) {
+      try {
+        const document: unknown = JSON.parse(stored);
+        if (!parsedRules.safeParse(document).success) return this.parsedFailure("corrupt-parsed-copy");
+      } catch {
+        return this.parsedFailure("corrupt-parsed-copy");
+      }
+      return { ok: true, collection: RuleCollection.fromJson(stored), parsedCopy: { status: "hit" } };
+    }
+
+    try {
+      const { collection, cacheStatus, parsedStatus } = await this.getParsed();
+      return { ok: true, collection, parsedCopy: { status: "miss", cacheStatus, parsedStatus } };
+    } catch {
+      return this.parsedFailure("unavailable");
+    }
+  }
+
+  private parsedFailure(reason: "unavailable" | "corrupt-parsed-copy"): ParsedCollectionResult {
+    return { ok: false, diagnostic: { rulesetId: this.id, reason } };
   }
 
   private buildInline(): { response: Response; cacheStatus: RulesetCacheStatus } {

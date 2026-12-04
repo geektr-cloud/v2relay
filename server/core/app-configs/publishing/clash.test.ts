@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../schema";
 import type { Node } from "@server/core/nodes/schema";
 import type { Route } from "@server/core/routes/schema";
@@ -66,7 +66,12 @@ function publisher(data: MemoryAppConfigSnapshotData, appConfig: AppConfig) {
 }
 
 describe("ClashAppConfigPublisher", () => {
-  it("restores multi-route order and skips missing routes, missing rulesets, and failed rulesets", async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("restores multi-route order and diagnoses missing and failed rulesets without stopping compilation", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const first = route("route-first", "First", {
       outbound: "REJECT",
       rules: "DOMAIN,first.example",
@@ -96,6 +101,14 @@ describe("ClashAppConfigPublisher", () => {
     expect(output["rule-providers"]).toEqual({
       "REJECT-domain": { type: "inline", behavior: "domain", payload: ["first.example"] },
       "DIRECT-domain": { type: "inline", behavior: "domain", payload: ["present.example"] },
+    });
+    expect(warn).toHaveBeenCalledWith("app-config.ruleset.skipped", {
+      rulesetId: "ruleset-missing",
+      reason: "missing-d1-reference",
+    });
+    expect(warn).toHaveBeenCalledWith("app-config.ruleset.skipped", {
+      rulesetId: "ruleset-failed",
+      reason: "unavailable",
     });
   });
 

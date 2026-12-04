@@ -2,7 +2,7 @@ import { RuleCollection } from "@server/pkgs/rules";
 import type { Node } from "@server/core/nodes/schema";
 import type { Route } from "@server/core/routes/schema";
 import type { Ruleset } from "@server/core/rulesets/schema";
-import type { AppConfigSnapshotAdapter } from "./snapshot";
+import type { AppConfigSnapshotAdapter, RulesetCollectionResult } from "./snapshot";
 
 export interface MemoryAppConfigSnapshotData {
   nodes?: Node[];
@@ -38,8 +38,10 @@ export class MemoryAppConfigSnapshotAdapter implements AppConfigSnapshotAdapter 
     return (this.data.rulesets ?? []).filter((item) => wanted.has(item.id));
   }
 
-  async loadRulesetCollection(item: Ruleset): Promise<RuleCollection> {
-    if (this.failingRulesets.has(item.id)) throw new Error(`Ruleset failed: ${item.id}`);
-    return RuleCollection.fromRuleList(item.rules);
+  async loadRulesetCollection(item: Ruleset): Promise<RulesetCollectionResult> {
+    if (this.failingRulesets.has(item.id)) {
+      return { ok: false, diagnostic: { rulesetId: item.id, reason: "unavailable" } };
+    }
+    return { ok: true, collection: RuleCollection.fromRuleList(item.rules) };
   }
 }

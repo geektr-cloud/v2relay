@@ -87,16 +87,20 @@ export class ClashAppConfigPublisher {
         proxyGroups.push({ name: target, type: "select", proxies: members });
       }
 
-      // 取各规则集已存的 parsed 副本并聚合（不打上游；坏规则集跳过，不让整份订阅失败）。
+      // 取各规则集已存的 parsed 副本并聚合（miss 时回源；坏规则集跳过并诊断，不让整份订阅失败）。
       const collections = await Promise.all(
         item.rulesets.map(async (rulesetId) => {
           const ruleset = snapshot.rulesets.get(rulesetId);
-          if (!ruleset) return null;
-          try {
-            return await this.snapshotAdapter.loadRulesetCollection(ruleset);
-          } catch {
+          if (!ruleset) {
+            warnSkippedRuleset({ rulesetId, reason: "missing-d1-reference" });
             return null;
           }
+          const result = await this.snapshotAdapter.loadRulesetCollection(ruleset);
+          if (!result.ok) {
+            warnSkippedRuleset(result.diagnostic);
+            return null;
+          }
+          return result.collection;
         }),
       );
       for (const collection of collections) if (collection) aggregator.aggCollection(policy, collection);
@@ -154,6 +158,10 @@ export class ClashAppConfigPublisher {
 
     return new Response(body, { headers });
   }
+}
+
+function warnSkippedRuleset(diagnostic: { rulesetId: string; reason: string }): void {
+  console.warn("app-config.ruleset.skipped", diagnostic);
 }
 
 // Matches an `If-None-Match` header value (comma-separated list, `*`, or weak

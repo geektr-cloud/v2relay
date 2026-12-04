@@ -5,8 +5,7 @@ import { RulesetManager } from "@server/core/rulesets/ruleset-manager";
 import type { Node } from "@server/core/nodes/schema";
 import type { Route } from "@server/core/routes/schema";
 import type { Ruleset } from "@server/core/rulesets/schema";
-import type { RuleCollection } from "@server/pkgs/rules";
-import type { AppConfigSnapshotAdapter } from "./snapshot";
+import type { AppConfigSnapshotAdapter, RulesetCollectionResult } from "./snapshot";
 
 export class D1AppConfigSnapshotAdapter implements AppConfigSnapshotAdapter {
   async loadNodes(): Promise<Node[]> {
@@ -21,7 +20,7 @@ export class D1AppConfigSnapshotAdapter implements AppConfigSnapshotAdapter {
     return db.select().from(ruleset).where(inArray(ruleset.id, ids));
   }
 
-  async loadRulesetCollection(item: Ruleset): Promise<RuleCollection> {
+  async loadRulesetCollection(item: Ruleset): Promise<RulesetCollectionResult> {
     return new RulesetManager(item).getParsedCollection();
   }
 }
