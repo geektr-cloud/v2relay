@@ -49,6 +49,14 @@ export const staticFileRoutes = new Hono()
     const { response } = await handle.get({ forceReload: force_reload });
     return new Response(response.body, { headers: response.headers });
   })
+  .post("/:id/refresh", mid.paramId, async (c) => {
+    const { id } = c.req.valid("param");
+    const item = await db.select().from(staticFile).where(eq(staticFile.id, id)).get();
+    if (!item) throw HttpErr(404, "StaticFile not found");
+    const handle = new StaticFileManager(item);
+    const { response } = await handle.get({ forceReload: true });
+    return new Response(response.body, { headers: response.headers });
+  })
   .route("/", staticFileCrudRoutes);
 
 /**
@@ -92,5 +100,5 @@ export const publicStaticFileRoutes = new Hono().get("*", async (c) => {
   if (isSha256) {
     return new Response(cacheStatus.sha256, { headers: { "content-type": "text/plain; charset=utf-8" } });
   }
-  return createPublicStaticFileBodyResponse(response);
+  return createPublicStaticFileBodyResponse(response, c.req.raw);
 });

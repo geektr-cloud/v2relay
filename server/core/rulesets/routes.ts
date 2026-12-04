@@ -40,11 +40,19 @@ export const rulesetRoutes = new Hono()
   })
   .get("/:id/content", mid.paramId, zValidator("query", schema.content.query), async (c) => {
     const { id } = c.req.valid("param");
-    const { max_age } = c.req.valid("query");
+    const { max_age, force_reload } = c.req.valid("query");
     const item = await db.select().from(ruleset).where(eq(ruleset.id, id)).get();
     if (!item) throw HttpErr(404, "Ruleset not found");
     const handle = new RulesetManager(item);
-    const { response } = await handle.get({ maxAge: max_age });
+    const { response } = await handle.get({ maxAge: force_reload ? 0 : max_age });
+    return new Response(response.body, { headers: response.headers });
+  })
+  .post("/:id/refresh", mid.paramId, async (c) => {
+    const { id } = c.req.valid("param");
+    const item = await db.select().from(ruleset).where(eq(ruleset.id, id)).get();
+    if (!item) throw HttpErr(404, "Ruleset not found");
+    const handle = new RulesetManager(item);
+    const { response } = await handle.get({ maxAge: 0 });
     return new Response(response.body, { headers: response.headers });
   })
   .get("/:id/parsed", mid.paramId, zValidator("query", schema.parsed.query), async (c) => {

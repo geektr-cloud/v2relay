@@ -56,8 +56,10 @@ export type RulesetCacheStatus = z.infer<typeof cacheStatus>;
 //   0         → 永远重新拉取（等价旧的 force_reload=true）
 const maxAge = z.coerce.number().int().nonnegative().optional();
 
+const forceReload = z.stringbool().optional().default(false);
+
 export const content = {
-  query: z.object({ max_age: maxAge }).optional().default({}),
+  query: z.object({ max_age: maxAge, force_reload: forceReload }).optional().default({ force_reload: false }),
 };
 
 export const parsed = {

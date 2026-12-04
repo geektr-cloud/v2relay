@@ -68,3 +68,11 @@ const forceReload = z.stringbool().optional().default(false);
 export const content = {
   query: z.object({ force_reload: forceReload }).optional().default({ force_reload: false }),
 };
+
+export const status = {
+  header: z.object({ origin: z.string().optional() }),
+};
+
+export const sync = {
+  body: z.object({ forceReload: z.boolean().optional().default(false) }),
+};

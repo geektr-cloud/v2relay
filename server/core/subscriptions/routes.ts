@@ -56,7 +56,7 @@ async function loadSubscriptionContent(
 }
 
 export const subscriptionRoutes = new Hono()
-  .get("/:id/status", mid.paramId, async (c) => {
+  .get("/:id/status", mid.paramId, zValidator("header", schema.status.header), async (c) => {
     const { id } = c.req.valid("param");
     const { cacheStatus } = await loadSubscriptionContent(id);
     return c.json(schema.cacheStatus.parse(cacheStatus));
@@ -65,6 +65,12 @@ export const subscriptionRoutes = new Hono()
     const { id } = c.req.valid("param");
     const { force_reload } = c.req.valid("query");
     const { response } = await loadSubscriptionContent(id, { forceReload: force_reload });
+    return new Response(response.body, { headers: response.headers });
+  })
+  .post("/:id/sync", mid.paramId, zValidator("json", schema.sync.body), async (c) => {
+    const { id } = c.req.valid("param");
+    const { forceReload } = c.req.valid("json");
+    const { response } = await loadSubscriptionContent(id, { forceReload });
     return new Response(response.body, { headers: response.headers });
   })
   .put("/:id/content", mid.paramId, async (c) => {

@@ -19,4 +19,5 @@ Provider、Subscription、Tag、Node、Ruleset、AppConfig、Route 和 StaticFil
 - 客户端必须保存并回传资源 ID；名称仍可展示和过滤，但不再是定位或变更凭据。
 - 全量内存集合和永久缓存简化本地筛选与跨视图复用，代价是首次加载和内存随记录数增长；需要分页或新鲜度策略时必须另行决策，不能沿用本约定。
 - `status`、`content`、订阅同步、Ruleset parsed、Route preview、Token 轮换，以及公开 `/sub/:token`、`/files/*` 等不是标准 CRUD。它们继续按各自输入、响应、缓存和副作用实现；SystemNotice 的读取/删除与认证路由也不补造完整 CRUD。
+- SPA 通过 `POST /api/subscriptions/:id/sync`（`forceReload` 缺省为 `false`）、`POST /api/rulesets/:id/refresh` 和 `POST /api/static-files/:id/refresh` 执行同步或强制刷新。旧 GET 为 Bearer 自动化保持兼容；Session 调用可能物化 Node 或强制刷新的旧 GET 时同样要求显式同源 Origin，不能利用 `GET` 绕过写策略。
 - 例外端点仍复用共享参数校验、`HttpErr` 与错误协议。标准 CRUD 不吞并 KV、远程 fetch、配置渲染或公开 capability URL 的领域语义。

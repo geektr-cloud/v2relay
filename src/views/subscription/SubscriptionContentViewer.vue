@@ -28,11 +28,34 @@ const refreshDerivedState = async () => {
   }
 };
 
+const syncSubscription = (subId: string, forceReload: boolean) =>
+  client.api.subscriptions[":id"].sync.$post({ param: { id: subId }, json: { forceReload } });
+
+const ensureSyncSucceeded = async (res: Awaited<ReturnType<typeof syncSubscription>>) => {
+  await throwIfUnauthorized(res);
+  if (res.ok) return;
+  let message = `HTTP ${res.status}`;
+  try {
+    const body = (await res.json()) as { error?: string };
+    if (body.error) message = body.error;
+  } catch {
+    // Error responses are not guaranteed to be JSON.
+  }
+  throw new Error(message);
+};
+
 // ── cache status ──────────────────────────────────────────────────────────────
 
-const getCacheStatus = useHonoApi((subId: string) =>
-  client.api.subscriptions[":id"].status.$get({ param: { id: subId } }),
-);
+const getCacheStatus = useHonoApi(async (subId: string) => {
+  // Use the explicit action for potential materialization; the legacy status GET then reads its snapshot.
+  const synced = await syncSubscription(subId, false);
+  await ensureSyncSucceeded(synced);
+  await synced.body?.cancel();
+  return client.api.subscriptions[":id"].status.$get({
+    param: { id: subId },
+    header: { origin: location.origin },
+  });
+});
 const [cacheStatus, cacheStatusStatus, reloadCacheStatus] = useAsyncState<subscription.SubscriptionCacheStatus | null>(
   () => (props.id ? getCacheStatus(props.id) : Promise.resolve(null)),
   null,
@@ -57,20 +80,8 @@ const formatSize = (bytes: number): string => {
 const forceReload = ref(false);
 
 const fetchContent = async () => {
-  const res = await fetch(
-    `/api/subscriptions/${encodeURIComponent(props.id)}/content?force_reload=${forceReload.value}`,
-  );
-  await throwIfUnauthorized(res);
-  if (!res.ok) {
-    let message = `HTTP ${res.status}`;
-    try {
-      const body = (await res.json()) as { error?: string };
-      if (body.error) message = body.error;
-    } catch {
-      // Error responses are not guaranteed to be JSON.
-    }
-    throw new Error(message);
-  }
+  const res = await syncSubscription(props.id, forceReload.value);
+  await ensureSyncSucceeded(res);
   const contentType = res.headers.get("content-type") ?? "";
   const text = await res.text();
   return { text, contentType };

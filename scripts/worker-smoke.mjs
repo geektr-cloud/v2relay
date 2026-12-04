@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
 import { createHash, createHmac } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -25,7 +26,11 @@ const adminCapability = "passkey:admin-capability";
 const publicOrigin = "https://example.com";
 const missingId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const fixtureBody = "v2relay local worker smoke\n";
+const subscriptionFixtureBody = "proxies: []\n";
+const htmlFixtureBody = "<!doctype html><title>download only</title><script>globalThis.compromised = true</script>";
 const fixtureSha256 = createHash("sha256").update(fixtureBody).digest("hex");
+const baselineCsp = "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";
+const staticFileCsp = "sandbox; default-src 'none'";
 const cosePublicKey = (fill) =>
   isoBase64URL.fromBuffer(
     isoCBOR.encode(
@@ -142,6 +147,16 @@ async function freePort() {
 
 async function startFixture() {
   const server = http.createServer((request, response) => {
+    if (request.url === "/subscription.yaml") {
+      response.writeHead(200, { "content-type": "application/yaml" });
+      response.end(subscriptionFixtureBody);
+      return;
+    }
+    if (request.url === "/fixture.html") {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(htmlFixtureBody);
+      return;
+    }
     if (request.url !== "/fixture.txt") {
       response.writeHead(404).end();
       return;
@@ -156,6 +171,8 @@ async function startFixture() {
   assert.ok(address && typeof address === "object", "fixture did not bind");
   return {
     url: `http://127.0.0.1:${address.port}/fixture.txt`,
+    subscriptionUrl: `http://127.0.0.1:${address.port}/subscription.yaml`,
+    htmlUrl: `http://127.0.0.1:${address.port}/fixture.html`,
     close: () =>
       new Promise((resolveClose, rejectClose) => {
         server.close((error) => (error ? rejectClose(error) : resolveClose()));
@@ -239,10 +256,46 @@ async function publicRequest(path, options) {
   return { response, text };
 }
 
-function smokeSessionCookie(identity = adminCapability) {
-  const value = `s1.${identity}`;
+async function managementRawRequest(path, { method = "GET", credential = "session", origin, body } = {}) {
+  const headers = { cookie };
+  if (credential === "bearer") headers.authorization = `Bearer ${managementApiToken}`;
+  if (origin !== undefined) headers.origin = origin;
+  if (body !== undefined) headers["content-type"] = "application/json";
+  return publicRequest(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+function assertBaselineSecurityHeaders(response, label, csp = baselineCsp) {
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff", `${label} nosniff`);
+  assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin", `${label} referrer policy`);
+  assert.equal(response.headers.get("x-frame-options"), "DENY", `${label} frame options`);
+  assert.equal(
+    response.headers.get("permissions-policy"),
+    "camera=(), geolocation=(), microphone=()",
+    `${label} permissions policy`,
+  );
+  assert.equal(response.headers.get("content-security-policy"), csp, `${label} CSP`);
+  assert.equal(response.headers.get("strict-transport-security"), "max-age=300", `${label} HSTS`);
+}
+
+function assertStaticFileDownloadHeaders(response, label) {
+  assert.equal(response.headers.get("content-disposition"), "attachment", `${label} attachment without filename`);
+  assertBaselineSecurityHeaders(response, label, staticFileCsp);
+}
+
+function signSmokeSession(value) {
   const signature = createHmac("sha256", testSessionSecret).update(value).digest("base64");
   return `__Host-acrux_session=${encodeURIComponent(`${value}.${signature}`)}`;
+}
+
+function smokeSessionCookie(
+  identity = adminCapability,
+  { iat = Math.floor(Date.now() / 1000), exp = iat + 3600 } = {},
+) {
+  return signSmokeSession(`s2.${iat}.${exp}.${identity}`);
 }
 
 let fixture;
@@ -328,20 +381,34 @@ try {
 
   const unauthorized = await jsonRequest("/api/providers", { authenticated: false });
   assert.equal(unauthorized.response.status, 401, "unauthenticated management request");
+  assertBaselineSecurityHeaders(unauthorized.response, "unauthenticated API response");
 
   cookie = smokeSessionCookie();
-  sensitiveValues.add(cookie);
   const nonCapabilityCookie = smokeSessionCookie(`${adminCapability}:extra`);
-  sensitiveValues.add(nonCapabilityCookie);
-  const me = await jsonRequest("/api/auth/me", { authenticated: false, headers: { cookie } });
-  assert.equal(me.response.status, 200, "local smoke session status");
-  assert.deepEqual(me.data, { authenticated: true }, "local smoke admin capability");
-  const nonCapabilityMe = await jsonRequest("/api/auth/me", {
-    authenticated: false,
-    headers: { cookie: nonCapabilityCookie },
-  });
-  assert.equal(nonCapabilityMe.response.status, 200, "signed non-capability session status");
-  assert.deepEqual(nonCapabilityMe.data, { authenticated: false }, "only the exact capability is authenticated");
+  const sessionIat = Math.floor(Date.now() / 1000);
+  const expiredCookie = smokeSessionCookie(adminCapability, { iat: sessionIat - 120, exp: sessionIat - 60 });
+  const legacyCookie = signSmokeSession(`s1.${adminCapability}`);
+  for (const sessionCookie of [cookie, nonCapabilityCookie, expiredCookie, legacyCookie]) {
+    sensitiveValues.add(sessionCookie);
+  }
+  for (const [label, sessionCookie, expectedAuthenticated] of [
+    ["unexpired admin Session", cookie, true],
+    ["non-capability Session", nonCapabilityCookie, false],
+    ["expired admin Session", expiredCookie, false],
+    ["legacy s1 admin Session", legacyCookie, false],
+  ]) {
+    const me = await jsonRequest("/api/auth/me", {
+      authenticated: false,
+      headers: { cookie: sessionCookie },
+    });
+    assert.equal(me.response.status, 200, `${label} session status`);
+    assert.deepEqual(me.data, { authenticated: expectedAuthenticated }, `${label} /me authentication`);
+    const business = await jsonRequest("/api/providers", {
+      authenticated: false,
+      headers: { cookie: sessionCookie },
+    });
+    assert.equal(business.response.status, expectedAuthenticated ? 200 : 401, `${label} business API authentication`);
+  }
   const crossOriginMe = await jsonRequest("/api/auth/me", {
     authenticated: false,
     headers: { cookie, origin: baseUrl },
@@ -683,15 +750,225 @@ try {
   assert.ok(typeof fileId === "string" && fileId.length > 0, "StaticFile id");
 
   for (const publicName of [fileName, fileId]) {
+    const accessKind = publicName === fileId ? "UUID" : "name";
     const encodedPath = publicName.split("/").map(encodeURIComponent).join("/");
-    const content = await publicRequest(`/files/${encodedPath}`);
-    assert.equal(content.response.status, 200, `StaticFile public content ${publicName === fileId ? "UUID" : "name"}`);
+    const content = await publicRequest(`/files/${encodedPath}`, { headers: { "accept-encoding": "identity" } });
+    assert.equal(content.response.status, 200, `StaticFile public content ${accessKind}`);
     assert.equal(content.text, fixtureBody, "StaticFile public body");
+    assert.equal(content.response.headers.get("content-type"), "text/plain; charset=utf-8", "StaticFile content type");
+    assert.equal(
+      content.response.headers.get("content-length"),
+      String(Buffer.byteLength(fixtureBody)),
+      "StaticFile content length",
+    );
+    assertStaticFileDownloadHeaders(content.response, `StaticFile ${accessKind} GET`);
+    assert.equal(content.response.headers.get("etag"), `"${fixtureSha256}"`, `StaticFile ${accessKind} ETag`);
+
+    const fileHead = await publicRequest(`/files/${encodedPath}`, {
+      method: "HEAD",
+      headers: { "accept-encoding": "identity" },
+    });
+    assert.equal(fileHead.response.status, 200, `StaticFile ${accessKind} HEAD`);
+    assert.equal(fileHead.text, "", `StaticFile ${accessKind} HEAD empty body`);
+    assert.equal(fileHead.response.headers.get("content-length"), String(Buffer.byteLength(fixtureBody)));
+    assert.equal(fileHead.response.headers.get("etag"), `"${fixtureSha256}"`, `StaticFile ${accessKind} HEAD ETag`);
+    assertStaticFileDownloadHeaders(fileHead.response, `StaticFile ${accessKind} HEAD`);
+
+    for (const method of ["GET", "HEAD"]) {
+      const notModified = await publicRequest(`/files/${encodedPath}`, {
+        method,
+        headers: { "if-none-match": `"${fixtureSha256}"` },
+      });
+      assert.equal(notModified.response.status, 304, `StaticFile ${accessKind} ${method} 304`);
+      assert.equal(notModified.text, "", `StaticFile ${accessKind} ${method} 304 empty body`);
+      assert.equal(notModified.response.headers.get("etag"), `"${fixtureSha256}"`);
+      assertStaticFileDownloadHeaders(notModified.response, `StaticFile ${accessKind} ${method} 304`);
+    }
 
     const digest = await publicRequest(`/files/${encodedPath}/sha256`);
     assert.equal(digest.response.status, 200, "StaticFile public sha256 status");
     assert.equal(digest.text, fixtureSha256, "StaticFile public sha256 body");
+    assert.equal(digest.response.headers.get("content-disposition"), null, "StaticFile sha256 is not an attachment");
+    assertBaselineSecurityHeaders(digest.response, "StaticFile sha256");
   }
+
+  for (const specialFileName of ["fixtures/查询 空格?#%.txt", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"]) {
+    const specialFile = await jsonRequest("/api/static-files", {
+      method: "POST",
+      body: { name: specialFileName, url: fixture.url, expire: 60 },
+    });
+    assert.equal(specialFile.response.status, 200, `StaticFile special-name create ${specialFileName}`);
+    const encodedPath = specialFileName.split("/").map(encodeURIComponent).join("/");
+    const content = await publicRequest(`/files/${encodedPath}`);
+    assert.equal(content.response.status, 200, `StaticFile special-name public content ${specialFileName}`);
+    assert.equal(content.text, fixtureBody, `StaticFile special-name body ${specialFileName}`);
+    assertStaticFileDownloadHeaders(content.response, `StaticFile special name ${specialFileName}`);
+  }
+
+  const htmlFile = await jsonRequest("/api/static-files", {
+    method: "POST",
+    body: { name: "fixtures/active.html", url: fixture.htmlUrl, expire: 60 },
+  });
+  assert.equal(htmlFile.response.status, 200, "StaticFile HTML create");
+  const htmlContent = await publicRequest("/files/fixtures/active.html");
+  assert.equal(htmlContent.response.status, 200, "StaticFile active HTML status");
+  assert.equal(htmlContent.text, htmlFixtureBody, "StaticFile active HTML body preserved");
+  assert.equal(htmlContent.response.headers.get("content-type"), "text/html; charset=utf-8");
+  assertStaticFileDownloadHeaders(htmlContent.response, "StaticFile active HTML");
+
+  const malformedFilePath = await publicRequest("/files/%");
+  assert.equal(malformedFilePath.response.status, 400, "StaticFile malformed percent encoding");
+  assert.doesNotMatch(malformedFilePath.response.headers.get("content-type") ?? "", /^text\/html\b/i);
+
+  const actionProvider = await jsonRequest("/api/providers", {
+    method: "POST",
+    body: { name: "Management action provider", url: "", syncTags: false },
+  });
+  assert.equal(actionProvider.response.status, 200, "management action Provider create");
+  const actionSubscription = await jsonRequest("/api/subscriptions", {
+    method: "POST",
+    body: {
+      providerId: actionProvider.data?.id,
+      name: "Management action subscription",
+      remark: "",
+      urls: [fixture.subscriptionUrl],
+      enabled: true,
+      price: 0,
+    },
+  });
+  assert.equal(actionSubscription.response.status, 200, "management action Subscription create");
+  const actionSubscriptionId = actionSubscription.data?.id;
+  assert.equal(typeof actionSubscriptionId, "string", "management action Subscription id");
+  const actionRuleset = await jsonRequest("/api/rulesets", {
+    method: "POST",
+    body: { name: "Management action ruleset", description: "", url: fixture.url, rules: "" },
+  });
+  assert.equal(actionRuleset.response.status, 200, "management action Ruleset create");
+  const actionRulesetId = actionRuleset.data?.id;
+  assert.equal(typeof actionRulesetId, "string", "management action Ruleset id");
+
+  const legacyUnsafeGets = [
+    {
+      label: "Subscription status",
+      path: `/api/subscriptions/${actionSubscriptionId}/status`,
+      validate: (text) => {
+        const data = JSON.parse(text);
+        assert.equal(data.sourceUrl, fixture.subscriptionUrl, "Subscription status source URL");
+        assert.equal(data.contentType, "application/yaml", "Subscription status content type");
+      },
+    },
+    {
+      label: "Subscription cache-first content",
+      path: `/api/subscriptions/${actionSubscriptionId}/content`,
+      expectedBody: subscriptionFixtureBody,
+    },
+    {
+      label: "Subscription forced content",
+      path: `/api/subscriptions/${actionSubscriptionId}/content?force_reload=true`,
+      expectedBody: subscriptionFixtureBody,
+    },
+    {
+      label: "Ruleset max_age=0 content",
+      path: `/api/rulesets/${actionRulesetId}/content?max_age=0`,
+      expectedBody: fixtureBody,
+    },
+    {
+      label: "Ruleset force_reload content",
+      path: `/api/rulesets/${actionRulesetId}/content?force_reload=true`,
+      expectedBody: fixtureBody,
+    },
+    {
+      label: "Ruleset max_age=0 parsed",
+      path: `/api/rulesets/${actionRulesetId}/parsed?max_age=0`,
+      validate: (text) => {
+        const data = JSON.parse(text);
+        for (const key of ["classical", "domain", "ipcidr"]) assert.ok(Array.isArray(data[key]), `parsed ${key}`);
+      },
+    },
+    {
+      label: "StaticFile forced content",
+      path: `/api/static-files/${fileId}/content?force_reload=true`,
+      expectedBody: fixtureBody,
+    },
+  ];
+  for (const { label, path, expectedBody, validate } of legacyUnsafeGets) {
+    for (const [attempt, credential, origin, expectedStatus] of [
+      ["same-origin Session", "session", publicOrigin, 200],
+      ["cross-origin Session", "session", baseUrl, 403],
+      ["Session without Origin", "session", undefined, 403],
+      ["cross-origin Bearer", "bearer", baseUrl, 200],
+      ["Bearer without Origin", "bearer", undefined, 200],
+    ]) {
+      const result = await managementRawRequest(path, { credential, origin });
+      assert.equal(result.response.status, expectedStatus, `${label}: ${attempt}`);
+      if (expectedStatus === 200 && expectedBody !== undefined) {
+        assert.equal(result.text, expectedBody, `${label}: ${attempt} body`);
+      }
+      if (expectedStatus === 200) validate?.(result.text);
+    }
+  }
+
+  for (const { path, expectedBody, json } of [
+    { path: `/api/rulesets/${actionRulesetId}/content?max_age=60`, expectedBody: fixtureBody },
+    { path: `/api/static-files/${fileId}/content?force_reload=false`, expectedBody: fixtureBody },
+    { path: `/api/rulesets/${actionRulesetId}/status`, json: true },
+    { path: `/api/rulesets/${actionRulesetId}/parsed?max_age=60`, json: true },
+    { path: `/api/static-files/${fileId}/status`, json: true },
+  ]) {
+    for (const origin of [undefined, baseUrl]) {
+      const result = await managementRawRequest(path, { origin });
+      assert.equal(result.response.status, 200, `ordinary management GET remains safe for Session: ${path}`);
+      if (expectedBody !== undefined) assert.equal(result.text, expectedBody, `ordinary management GET body: ${path}`);
+      if (json) assert.ok(JSON.parse(result.text), `ordinary management GET JSON: ${path}`);
+    }
+  }
+
+  const managementActions = [
+    {
+      label: "Subscription cache-first sync",
+      path: `/api/subscriptions/${actionSubscriptionId}/sync`,
+      body: { forceReload: false },
+      expectedBody: subscriptionFixtureBody,
+    },
+    {
+      label: "Subscription forced sync",
+      path: `/api/subscriptions/${actionSubscriptionId}/sync`,
+      body: { forceReload: true },
+      expectedBody: subscriptionFixtureBody,
+    },
+    {
+      label: "Ruleset refresh",
+      path: `/api/rulesets/${actionRulesetId}/refresh`,
+      body: undefined,
+      expectedBody: fixtureBody,
+    },
+    {
+      label: "StaticFile refresh",
+      path: `/api/static-files/${fileId}/refresh`,
+      body: undefined,
+      expectedBody: fixtureBody,
+    },
+  ];
+  for (const { label, path, body, expectedBody } of managementActions) {
+    for (const [attempt, credential, origin, expectedStatus] of [
+      ["same-origin Session", "session", publicOrigin, 200],
+      ["cross-origin Session", "session", baseUrl, 403],
+      ["Session without Origin", "session", undefined, 403],
+      ["cross-origin Bearer", "bearer", baseUrl, 200],
+      ["Bearer without Origin", "bearer", undefined, 200],
+    ]) {
+      const result = await managementRawRequest(path, { method: "POST", credential, origin, body });
+      assert.equal(result.response.status, expectedStatus, `${label}: ${attempt}`);
+      if (expectedStatus === 200) assert.equal(result.text, expectedBody, `${label}: ${attempt} body`);
+    }
+  }
+  const defaultSync = await managementRawRequest(`/api/subscriptions/${actionSubscriptionId}/sync`, {
+    method: "POST",
+    origin: publicOrigin,
+    body: {},
+  });
+  assert.equal(defaultSync.response.status, 200, "Subscription sync defaults to cache-first");
+  assert.equal(defaultSync.text, subscriptionFixtureBody, "Subscription default sync body");
 
   const createdConfig = await jsonRequest("/api/app-configs", {
     method: "PUT",
@@ -730,6 +1007,7 @@ try {
   assert.match(subscription.response.headers.get("content-type") ?? "", /^text\/yaml\b/, "subscription content type");
   assert.match(subscription.text, /port: 7890/, "subscription rendered template");
   assert.match(subscription.text, /MATCH,DIRECT/, "subscription fallback rule");
+  assertBaselineSecurityHeaders(subscription.response, "subscription GET");
   const etag = subscription.response.headers.get("etag");
   assert.ok(etag, "subscription ETag");
 
@@ -737,11 +1015,13 @@ try {
   assert.equal(head.response.status, 200, "public subscription HEAD");
   assert.equal(head.text, "", "subscription HEAD empty body");
   assert.equal(head.response.headers.get("etag"), etag, "subscription HEAD ETag");
+  assertBaselineSecurityHeaders(head.response, "subscription HEAD");
 
   const notModified = await publicRequest(`/sub/${oldToken}`, { headers: { "if-none-match": etag } });
   assert.equal(notModified.response.status, 304, "subscription conditional GET");
   assert.equal(notModified.text, "", "subscription 304 empty body");
   assert.equal(notModified.response.headers.get("etag"), etag, "subscription 304 ETag");
+  assertBaselineSecurityHeaders(notModified.response, "subscription 304");
 
   const rotated = await jsonRequest(`/api/app-configs/${configId}/rotate-api-token`, { method: "POST" });
   assert.equal(rotated.response.status, 200, "AppConfig token rotation");
@@ -858,12 +1138,55 @@ try {
   assert.equal(compiledNotModified.text, "", "compiled AppConfig 304 empty body");
   assert.equal(compiledNotModified.response.headers.get("etag"), compiledEtag, "compiled AppConfig 304 ETag");
 
+  const indexPage = await publicRequest("/");
+  assert.equal(indexPage.response.status, 200, "static index status");
+  assert.match(indexPage.response.headers.get("content-type") ?? "", /^text\/html\b/, "static index content type");
+  assert.equal(
+    indexPage.response.headers.get("cache-control"),
+    "public, max-age=0, must-revalidate",
+    "HTML revalidates immediately",
+  );
+  assertBaselineSecurityHeaders(indexPage.response, "static index");
+  const assetPath = /<script[^>]*src="(\/assets\/[^"]+)"/.exec(indexPage.text)?.[1];
+  assert.ok(assetPath, "built index references a hashed asset");
+  const hashedAsset = await publicRequest(assetPath, { method: "HEAD" });
+  assert.equal(hashedAsset.response.status, 200, "hashed static asset status");
+  assert.equal(
+    hashedAsset.response.headers.get("cache-control"),
+    "public, max-age=31536000, immutable",
+    "hashed asset immutable cache",
+  );
+  assertBaselineSecurityHeaders(hashedAsset.response, "hashed static asset");
+
   const spa = await publicRequest("/login");
   assert.equal(spa.response.status, 200, "SPA login route");
   assert.match(spa.response.headers.get("content-type") ?? "", /^text\/html\b/, "SPA login content type");
+  assertBaselineSecurityHeaders(spa.response, "SPA fallback");
+  const spaHead = await publicRequest("/login", { method: "HEAD" });
+  assert.equal(spaHead.response.status, 200, "SPA login HEAD");
+  assert.equal(spaHead.text, "", "SPA login HEAD empty body");
+  assert.match(spaHead.response.headers.get("content-type") ?? "", /^text\/html\b/, "SPA login HEAD content type");
+
+  for (const path of [
+    "/api",
+    "/api/auth/not-a-route",
+    "/sub",
+    "/sub/token/extra",
+    "/files",
+    "/files/not-a-file",
+    "/assets/not-a-real-asset.js",
+  ]) {
+    const unknown = await publicRequest(path, { headers: { cookie } });
+    assert.equal(unknown.response.status, 404, `unknown service path ${path}`);
+    assert.doesNotMatch(
+      unknown.response.headers.get("content-type") ?? "",
+      /^text\/html\b/i,
+      `${path} is not SPA HTML`,
+    );
+  }
 
   console.log(
-    "Worker smoke passed: durable PGP passkey registration, session, management token lifecycle, CRUD, local files, subscription revalidation, and SPA fallback",
+    "Worker smoke passed: durable PGP passkey registration, session, management token lifecycle, CRUD, explicit management actions, legacy GET CSRF policy, secure local files, subscription revalidation, asset headers, and HTTP fallback boundaries",
   );
   await rm(logPath, { force: true });
 } catch (error) {

@@ -38,7 +38,7 @@ const loadCache = async (): Promise<staticFile.CacheStatus | null> => {
   if (!currentId) return null;
 
   if (forceContentReload.value) {
-    const response = await fetch(`/api/static-files/${encodeURIComponent(currentId)}/content?force_reload=true`);
+    const response = await client.api["static-files"][":id"].refresh.$post({ param: { id: currentId } });
     await throwIfUnauthorized(response);
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as { error?: string };
