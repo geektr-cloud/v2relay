@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
+import "./monaco";
 import { VueMonacoEditor } from "@guolao/vue-monaco-editor";
 import { FormShell } from "@acrux/ui/actions";
 import { CopyTag } from "@acrux/ui/display";

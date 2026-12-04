@@ -36,6 +36,7 @@
     "date-fns": "^4.4.0",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^4.13.23",
+    "monaco-editor": "0.55.1",
     "papaparse": "^5.7.1",
     "pinia": "^4.1.0",
     "qrcode": "^1.5.4",
