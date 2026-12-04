@@ -10,7 +10,8 @@ export const passkeyMetadataSettingKey = (id: string): string => `${PASSKEY_META
 /** 与上游 wire schema 对齐；sidecar 损坏时由独立解析器丢弃，不进入认证配置。 */
 export const passkeyRegistrationMetadataSchema = z
   .strictObject({
-    aaguid: z.uuid(),
+    // AAGUID is an arbitrary 128-bit identifier, not necessarily an RFC UUID version.
+    aaguid: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
     fmt: z.string().min(1).max(64),
     counter: z.uint32(),
     transports: z.array(z.string().min(1).max(64)).max(16).optional(),

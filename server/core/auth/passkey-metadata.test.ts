@@ -27,6 +27,14 @@ describe("passkey metadata sidecar", () => {
     );
   });
 
+  it("accepts an AAGUID without an RFC UUID version", () => {
+    const value = {
+      name: null,
+      metadata: { ...metadata, aaguid: "d548826e-79b4-db40-a3d8-11116f7e8349" },
+    };
+    expect(parsePasskeyCredentialMetadata(serializePasskeyCredentialMetadata(value))).toEqual(value);
+  });
+
   it("rejects malformed or partially valid sidecars as unknown", () => {
     for (const value of [
       "{not-json",
