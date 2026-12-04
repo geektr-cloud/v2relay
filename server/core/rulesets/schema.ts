@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
 import type { ruleset as rulesetTable } from "@server/schema";
+import { trimmedHttpUrl } from "@server/utils/http-url-schema";
 
 const id = z.uuid();
 const name = z.string().trim().min(1).max(64);
 const description = z.string().default("");
-const url = z.union([z.literal(""), z.string().trim().url()]);
+const url = z.union([z.literal(""), trimmedHttpUrl]);
 const rules = z.string();
 const createdAt = z.string();
 const updatedAt = z.string();

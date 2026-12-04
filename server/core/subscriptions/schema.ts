@@ -2,6 +2,7 @@ import { z } from "zod";
 import { type Equals, assert } from "tsafe";
 import { provider } from "../providers/schema";
 import type { subscription as subscriptionTable } from "@server/schema";
+import { trimmedHttpUrl } from "@server/utils/http-url-schema";
 
 // ── field definitions ─────────────────────────────────────────────────────────
 // 这里逐个定义字段，作为项目所有有关 Subscription 的 schema 的基石
@@ -10,7 +11,7 @@ const id = z.uuid();
 const providerId = z.uuid();
 const name = z.string().trim().max(64);
 const remark = z.string().trim().max(512);
-const urls = z.array(z.string().trim().url());
+const urls = z.array(trimmedHttpUrl);
 const enabled = z.boolean();
 const price = z.number().min(0);
 const createdAt = z.string();

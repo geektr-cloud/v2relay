@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
 import type { provider as providerTable } from "@server/schema";
+import { httpUrl } from "@server/utils/http-url-schema";
 
 // ── field definitions ─────────────────────────────────────────────────────────
 // 这里逐个定义字段，作为项目所有有关 Provider 的 schema 的基石
 
 const id = z.uuid();
 const name = z.string().trim().min(1).max(32);
-const url = z.union([z.literal(""), z.url()]);
+const url = z.union([z.literal(""), httpUrl]);
 const syncTags = z.boolean();
 
 // ── single schema for create, update, and client-side form validation ─────────
