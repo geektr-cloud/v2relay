@@ -13,6 +13,9 @@ import type { AppConfig } from "../schema";
 
 export type ClashConfigData = AppConfig["config"];
 
+// Keep each IN query below D1's 100-bound-parameter limit.
+const IN_QUERY_CHUNK_SIZE = 90;
+
 export class ClashConfigAdapter implements AppConfigAdapter {
   constructor(
     private template: string,
@@ -40,19 +43,29 @@ export class ClashConfigAdapter implements AppConfigAdapter {
       proxies.push(n.connInfo);
     };
 
-    const routeRows: Route[] = this.config.routes.length
-      ? await db.select().from(route).where(inArray(route.id, this.config.routes))
-      : [];
+    const routeIds = this.config.routes ?? [];
+    const routeRows: Route[] = [];
+    for (let offset = 0; offset < routeIds.length; offset += IN_QUERY_CHUNK_SIZE) {
+      const batch = await db
+        .select()
+        .from(route)
+        .where(inArray(route.id, routeIds.slice(offset, offset + IN_QUERY_CHUNK_SIZE)));
+      for (const row of batch) routeRows.push(row);
+    }
     const routeById = new Map<string, Route>(routeRows.map((r) => [r.id, r]));
 
     const allRulesetIds = new Set<string>();
     for (const r of routeRows) for (const id of r.rulesets) allRulesetIds.add(id);
-    const rulesetRows = allRulesetIds.size
-      ? await db
-          .select()
-          .from(ruleset)
-          .where(inArray(ruleset.id, [...allRulesetIds]))
-      : [];
+    const rulesetIds: string[] = [];
+    for (const id of allRulesetIds) rulesetIds.push(id);
+    const rulesetRows: (typeof ruleset.$inferSelect)[] = [];
+    for (let offset = 0; offset < rulesetIds.length; offset += IN_QUERY_CHUNK_SIZE) {
+      const batch = await db
+        .select()
+        .from(ruleset)
+        .where(inArray(ruleset.id, rulesetIds.slice(offset, offset + IN_QUERY_CHUNK_SIZE)));
+      for (const row of batch) rulesetRows.push(row);
+    }
     const rulesetById = new Map(rulesetRows.map((rs) => [rs.id, rs]));
 
     const proxyGroups: unknown[] = [];
@@ -61,7 +74,7 @@ export class ClashConfigAdapter implements AppConfigAdapter {
     const baseProviders = (base["rule-providers"] as Record<string, unknown>) ?? {};
     const aggregator = new RuleAggregator(Object.keys(baseProviders), !this.keepNoResolve);
 
-    for (const id of this.config.routes) {
+    for (const id of routeIds) {
       const r = routeById.get(id);
       if (!r) continue;
 

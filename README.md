@@ -34,7 +34,7 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 
 - Node.js `>=26`
 - pnpm
-- sibling checkout：`../arcux`，当前验证基线 `475c912`
+- sibling checkout：`../arcux`，当前验证基线 `1940512`
 - Cloudflare 账号及 Wrangler 登录状态（远程部署时需要）
 
 `@acrux/core`、`@acrux/server`、`@acrux/ui` 通过相对 `link:` 使用 sibling 源码，不构建 `dist`。因此 v2relay 目前不能脱离该目录布局独立安装和构建；变更依赖前阅读 [ADR-0014](./docs/adr/0014-local-acrux-source-links.md)。

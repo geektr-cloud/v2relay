@@ -84,9 +84,8 @@ export interface ClashYamlParseResult {
   /** 已成功解析的 clash `proxies` 节点 */
   protocols: Protocol[];
   /**
-   * 从 `proxy-groups` 中 `type: select` 的分组归纳出的隶属关系：
-   * key 为 proxy-item 名称（既可能是某个 proxy 名，也可能是另一个 group 名），
-   * value 为引用了该 item 的所有 select 分组的名称集合。
+   * 从 `proxy-groups` 中 `type: select` 的分组归纳出的直接成员关系：
+   * key 为 select 分组名称，value 为该分组 `proxies` 中的节点或子分组名称集合。
    */
   groupToProxy: Map<string, Set<string>>;
 }
@@ -95,7 +94,7 @@ export interface ClashYamlParseResult {
  * 解析 clash / mihomo YAML：
  * - `proxies` 数组逐项 {@link parseClash}，得到 `protocols`；
  * - `proxy-groups` 中 `type: select` 的分组逐个展开 `proxies` 列表，
- *   反向得到 `groups: Map<itemName, Set<groupName>>`。
+ *   得到 `groupToProxy: Map<groupName, Set<itemName>>`。
  *
  * 缺失或非数组的字段会被静默忽略；YAML 解析失败时返回空结果。
  * 单个节点 / 分组构造失败不会中断其他条目。

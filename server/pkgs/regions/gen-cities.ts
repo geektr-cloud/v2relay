@@ -6,11 +6,11 @@
  *   - alternateNamesV2.zip  multilingual alternate names with language codes
  *
  * Output (./cities.csv, alongside this script):
- *   country_iso2, name, alt
+ *   country_iso2, name, alt_en, alt_zh
  *
- *   name = canonical Chinese name (cities without a zh translation are dropped).
- *         "－" and "-" replaced with spaces.
- *   alt  = pipe-joined, lowercased, language-agnostic alternate names.
+ *   name   = canonical English Geonames name.
+ *   alt_en = pipe-joined English aliases, including the canonical name.
+ *   alt_zh = pipe-joined Chinese aliases converted to Simplified Chinese.
  *
  * Run: `node --experimental-strip-types server/pkgs/regions/gen-cities.ts`
  */
@@ -45,17 +45,15 @@ const KEEP_FCODES = new Set(["PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPL"]);
 type CityRecord = {
   geonameid: string;
   country: string;
-  /** Geonames canonical (usually English/ASCII). Stored for fallback into `alt`. */
+  /** Geonames canonical English name used by RegionMatcher as the stable row key. */
   rawName: string;
   population: number;
-  /** Chosen Chinese name. Filled from zh alternates. Cities with none are dropped. */
+  /** Preferred Chinese name retained for filtering and collision dedupe, not for the CSV name column. */
   nameZh: string | null;
-  /** True once nameZh was set from an isPreferredName=1 row — don't overwrite. */
   nameZhPreferred: boolean;
-  alt: Set<string>;
+  altEn: Set<string>;
+  altZh: Set<string>;
 };
-
-const normalizeName = (s: string): string => s.replace(/[-－]/g, " ").replace(/\s+/g, " ").trim();
 
 const ensureCache = async (): Promise<void> => {
   await mkdir(CACHE_DIR, { recursive: true });
@@ -125,10 +123,11 @@ const main = async (): Promise<void> => {
       geonameid,
       country: countryCode,
       rawName: name,
-      population,
+      population: Number(populationStr ?? "0") || 0,
       nameZh: null,
       nameZhPreferred: false,
-      alt: new Set([name.toLowerCase()]),
+      altEn: new Set([name]),
+      altZh: new Set(),
     });
     cityCount++;
   }
@@ -144,54 +143,45 @@ const main = async (): Promise<void> => {
     const rec = byGeonameId.get(geonameid);
     if (!rec) continue;
     const lang = isolanguage.toLowerCase();
-    let normalized: string;
     if (EN_LANGS.has(lang)) {
-      normalized = altName;
+      rec.altEn.add(altName);
     } else if (ZH_LANGS.has(lang)) {
-      normalized = toSimplified(altName);
-      // promote nameZh: prefer isPreferredName=1, otherwise keep first-seen
+      const normalized = toSimplified(altName);
+      rec.altZh.add(normalized);
       if (!rec.nameZh || (isPreferred === "1" && !rec.nameZhPreferred)) {
         rec.nameZh = normalized;
-        if (isPreferred === "1") rec.nameZhPreferred = true;
+        rec.nameZhPreferred = isPreferred === "1";
       }
     } else {
       continue;
     }
-    rec.alt.add(normalized.toLowerCase());
     altMatched++;
     if (altCount % 1_000_000 === 0) console.log(`  scanned ${altCount} alt rows...`);
   }
   console.log(`alt rows scanned: ${altCount}, matched: ${altMatched}`);
 
-  /**
-   * nameZh collision dedupe: if "柏林" is the canonical zh of both Bailin (CN, ~15k) and
-   * Berlin (DE, ~3.5M), keep only the highest-pop owner. Loser's nameZh cleared → row dropped.
-   */
+  // Keep the existing collision policy: the highest-population owner keeps a canonical Chinese name.
   const zhOwner = new Map<string, CityRecord>();
   for (const rec of byGeonameId.values()) {
     if (!rec.nameZh) continue;
     const incumbent = zhOwner.get(rec.nameZh);
     if (!incumbent || rec.population > incumbent.population) zhOwner.set(rec.nameZh, rec);
   }
-  let zhDropped = 0;
   for (const rec of byGeonameId.values()) {
-    if (rec.nameZh && zhOwner.get(rec.nameZh) !== rec) {
-      rec.nameZh = null;
-      zhDropped++;
-    }
+    if (rec.nameZh && zhOwner.get(rec.nameZh) !== rec) rec.nameZh = null;
   }
-  console.log(`zh-name collisions dropped: ${zhDropped}`);
 
   const rows = [...byGeonameId.values()]
     .filter((r) => r.nameZh !== null)
-    .map((r) => {
-      const name = normalizeName(r.nameZh!);
-      const alt = [...r.alt].filter((a) => a !== name).join("|");
-      return { country_iso2: r.country, name, alt };
-    })
+    .map((r) => ({
+      country_iso2: r.country,
+      name: r.rawName,
+      alt_en: [...r.altEn].join("|"),
+      alt_zh: [...r.altZh].join("|"),
+    }))
     .sort((a, b) => a.country_iso2.localeCompare(b.country_iso2) || a.name.localeCompare(b.name));
 
-  const csv = Papa.unparse(rows, { header: true, columns: ["country_iso2", "name", "alt"] });
+  const csv = Papa.unparse(rows, { header: true, columns: ["country_iso2", "name", "alt_en", "alt_zh"] });
   const outPath = join(dirname(fileURLToPath(import.meta.url)), "cities.csv");
   await writeFile(outPath, csv, "utf-8");
   console.log(`wrote ${rows.length} rows -> ${outPath}`);

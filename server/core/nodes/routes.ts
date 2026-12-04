@@ -4,6 +4,9 @@ import { db } from "@server/db";
 import { node, subscription } from "@server/schema";
 import * as schema from "./schema";
 
+// Keep each IN query below D1's 100-bound-parameter limit.
+const IN_QUERY_CHUNK_SIZE = 90;
+
 async function assertSubscriptionExists(subscriptionId: string): Promise<void> {
   const parent = await db
     .select({ id: subscription.id })
@@ -22,9 +25,14 @@ export const nodeRoutes = createCrudRoutes({
   orderBy: (table) => asc(table.name),
   serialize: async (rows) => {
     const subscriptionIds = [...new Set(rows.map((row) => row.subscriptionId))];
-    const subscriptions = subscriptionIds.length
-      ? await db.select().from(subscription).where(inArray(subscription.id, subscriptionIds))
-      : [];
+    const subscriptions: (typeof subscription.$inferSelect)[] = [];
+    for (let offset = 0; offset < subscriptionIds.length; offset += IN_QUERY_CHUNK_SIZE) {
+      const batch = await db
+        .select()
+        .from(subscription)
+        .where(inArray(subscription.id, subscriptionIds.slice(offset, offset + IN_QUERY_CHUNK_SIZE)));
+      for (const item of batch) subscriptions.push(item);
+    }
     const subscriptionById = new Map(subscriptions.map((item) => [item.id, item]));
 
     return rows.map((row) => {

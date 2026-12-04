@@ -6,6 +6,7 @@ import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -311,6 +312,19 @@ try {
   assert.ok(typeof oldToken === "string" && oldToken.length > 0, "AppConfig generated token");
   assert.deepEqual(createdConfig.data?.config, { routes: [] }, "AppConfig legacy config normalization");
   sensitiveValues.add(oldToken);
+
+  // Bypass API normalization to prove a historical raw {} row can still be rendered.
+  await run("pnpm", [
+    "wrangler",
+    "d1",
+    "execute",
+    "v2relay",
+    "--local",
+    "--persist-to",
+    state,
+    "--command",
+    `UPDATE "AppConfig" SET "config" = '{}' WHERE "id" = '${configId}'`,
+  ]);
 
   const subscription = await publicRequest(`/sub/${oldToken}`);
   assert.equal(subscription.response.status, 200, "public subscription GET");

@@ -8,16 +8,17 @@ import type { node as nodeTable } from "@server/schema";
 
 const id = z.uuid();
 const subscriptionId = z.uuid();
-const name = z.string().trim().max(64);
-const protocol = z.string().trim().max(32);
-const remark = z.string().trim().max(512);
-const ip = z.union([z.ipv4(), z.ipv6()]);
+// 读取必须兼容订阅同步和历史 D1 行；写入约束由 writeNode 单独收紧。
+const name = z.string();
+const protocol = z.string();
+const remark = z.string();
+const ip = z.string();
 const priceRate = z.number().min(0);
 const price = z.number().min(0);
 const tags = z.array(z.string().trim());
 const connInfo = z.json();
 
-// ── single schema for create, update, and client-side form validation ─────────
+// ── database read schema ─────────────────────────────────────────────────────
 // 必须完成一个完整的 Node 的 schema
 export const node = z.object({ id, subscriptionId, name, protocol, remark, ip, priceRate, price, tags, connInfo });
 // 必须断言 zod 体系和 drizzle 表结构的一致性
@@ -42,11 +43,18 @@ export type AggregatedNode = z.infer<typeof aggregatedNode>;
 
 // ── api schemas ──────────────────────────────────────────────────────────────
 
+const writeNode = node.extend({
+  name: z.string().trim().max(64),
+  protocol: z.string().trim().max(32),
+  remark: z.string().trim().max(512),
+  ip: z.union([z.ipv4(), z.ipv6()]),
+});
+
 export const create = {
   // id 由数据库或订阅同步的 UUIDv5 流程管理，普通创建禁止下发。
-  body: node.omit({ id: true }),
+  body: writeNode.omit({ id: true }),
 };
 
 export const upsert = {
-  body: node.omit({ id: true }).extend({ id: z.union([id, z.literal("")]).optional() }),
+  body: writeNode.omit({ id: true }).extend({ id: z.union([id, z.literal("")]).optional() }),
 };

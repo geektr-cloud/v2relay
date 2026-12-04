@@ -4,7 +4,7 @@ status: accepted
 
 # 通过相对 link 消费本机 Acrux 源码
 
-v2relay 使用 `link:../arcux/packages/{acrux,acrux-server,acrux-ui}` 引入 `@acrux/core`、`@acrux/server` 和 `@acrux/ui`，以 sibling 源码作为唯一实现，不保留应用内通用数据层或 UI 副本。当前验证基线为 arcux `475c912`；后续通用改动由 Arcux 独立提交记录，相对 `link:` 本身不锁定版本。三个包保持 source-only，不增加 `dist` 构建。
+v2relay 使用 `link:../arcux/packages/{acrux,acrux-server,acrux-ui}` 引入 `@acrux/core`、`@acrux/server` 和 `@acrux/ui`，以 sibling 源码作为唯一实现，不保留应用内通用数据层或 UI 副本。当前验证基线为 arcux `1940512`；后续通用改动由 Arcux 独立提交记录，相对 `link:` 本身不锁定版本。三个包保持 source-only，不增加 `dist` 构建。
 
 ## Considered Options
 
