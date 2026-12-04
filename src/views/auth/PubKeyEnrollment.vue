@@ -5,7 +5,7 @@ import { Text } from "@acrux/ui/base";
 import { Notice } from "@acrux/ui/display";
 import { Button } from "@acrux/ui/ui/button";
 import { Input } from "@acrux/ui/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@acrux/ui/ui/card";
 import { PUBKEY_ENROLLMENT_UNSUPPORTED_TEXT, type PubKeyEnrollmentWorkflow } from "./pubkey-enrollment";
 
 const props = withDefaults(
@@ -189,7 +189,7 @@ onMounted(() => {
     >
       <Card class="w-full">
         <CardHeader>
-          <CardTitle class="text-lg">{{ props.title }}</CardTitle>
+          <component :is="isPage ? 'h1' : 'h3'" class="text-lg font-medium">{{ props.title }}</component>
           <CardDescription>{{ props.description }}</CardDescription>
         </CardHeader>
         <CardContent class="grid gap-4">
