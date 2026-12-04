@@ -6,7 +6,8 @@ import { node, provider, subscription } from "@server/schema";
 import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
-import { SubscriptionManager } from "./subscription-manager";
+import { MAX_SUBSCRIPTION_BYTES, SubscriptionManager } from "./subscription-manager";
+import { BoundedBodyError, readResponseWithLimit } from "@server/utils/bounded-fetch";
 
 async function findAggregated(id: string): Promise<schema.AggregatedSubscription | undefined> {
   const row = await db
@@ -72,7 +73,15 @@ export const subscriptionRoutes = new Hono()
     if (!sub) throw HttpErr(404, "Subscription not found");
     if (!sub.enabled) throw HttpErr(403, "Subscription disabled");
 
-    const body = await c.req.arrayBuffer();
+    let body: ArrayBuffer;
+    try {
+      body = await readResponseWithLimit(c.req.raw, MAX_SUBSCRIPTION_BYTES);
+    } catch (error) {
+      if (error instanceof BoundedBodyError && error.category === "body-too-large") {
+        throw HttpErr(413, `Subscription content exceeds ${MAX_SUBSCRIPTION_BYTES} bytes`);
+      }
+      throw HttpErr(400, "Unable to read subscription content");
+    }
     if (body.byteLength === 0) throw HttpErr(400, "Empty body");
     const contentType = c.req.header("content-type") ?? "text/plain; charset=utf-8";
 

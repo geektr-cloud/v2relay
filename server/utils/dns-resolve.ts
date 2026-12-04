@@ -89,22 +89,57 @@ function firstARecord(buf: Uint8Array): string | null {
   return null;
 }
 
-async function resolveOne(domain: string): Promise<string> {
+type DnsDiagnosticContext = { subscriptionId?: string };
+
+async function resolveOne(domain: string, context: DnsDiagnosticContext): Promise<string> {
   try {
     const dns = base64url(encodeQuery(domain));
     const res = await fetch(`${DOH_ENDPOINT}?dns=${dns}`, {
       headers: { accept: "application/dns-message" },
     });
-    if (!res.ok) return domain;
+    if (!res.ok) {
+      try {
+        await res.body?.cancel();
+      } catch {
+        // Keep the safe HTTP status diagnostic.
+      }
+      console.warn("subscription.dns.resolve.failed", {
+        ...(context.subscriptionId ? { subscriptionId: context.subscriptionId } : {}),
+        category: "http-status",
+        status: res.status,
+      });
+      return domain;
+    }
     const body = new Uint8Array(await res.arrayBuffer());
     return firstARecord(body) ?? domain;
   } catch {
+    console.warn("subscription.dns.resolve.failed", {
+      ...(context.subscriptionId ? { subscriptionId: context.subscriptionId } : {}),
+      category: "resolve-failed",
+    });
     return domain;
   }
 }
 
-export async function dnsResolve(domainList: string[]): Promise<Map<string, string>> {
-  const uniqueDomains = [...new Set(domainList.filter((d) => !isIp(d)))];
-  const pairs = await Promise.all(uniqueDomains.map(async (d) => [d, await resolveOne(d)] as const));
+const DNS_CONCURRENCY = 6;
+
+export async function dnsResolve(
+  domainList: string[],
+  context: DnsDiagnosticContext = {},
+): Promise<Map<string, string>> {
+  const uniqueDomains = [...new Set(domainList.filter((d) => d.length > 0 && !isIp(d)))];
+  const pairs: Array<readonly [string, string]> = new Array(uniqueDomains.length);
+  let nextIndex = 0;
+
+  const worker = async (): Promise<void> => {
+    while (nextIndex < uniqueDomains.length) {
+      const index = nextIndex++;
+      const domain = uniqueDomains[index];
+      if (domain === undefined) return;
+      pairs[index] = [domain, await resolveOne(domain, context)] as const;
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(DNS_CONCURRENCY, uniqueDomains.length) }, worker));
   return new Map(pairs);
 }

@@ -2,6 +2,7 @@ import { env, waitUntil } from "cloudflare:workers";
 import { NIL, v5 as uuidv5 } from "uuid";
 import { HttpErr } from "@acrux/server";
 import { isStructuredContentType, sniffContentType } from "@server/utils/sniff-content-type";
+import { fetchBounded, upstreamErrorCategory, UpstreamError } from "@server/utils/bounded-fetch";
 import { fromNodelist, fromYaml, type Protocol } from "@server/pkgs/protocols";
 import { batchUpdate } from "@server/core/nodes/batch-update";
 import type { Node } from "@server/core/nodes/schema";
@@ -17,6 +18,8 @@ const uuidNodeNS = uuidv5("nodes", NIL);
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36";
+
+export const MAX_SUBSCRIPTION_BYTES = 16 * 1024 * 1024;
 
 /** Well-known public DNS / placeholder IPs that providers sometimes use as bogus node addresses. */
 const IGNORED_IPS = new Set([
@@ -37,6 +40,9 @@ const IGNORED_IPS = new Set([
 
 const kvKey = (id: string): string => `subscription:${id}`;
 
+type RefreshResult = { response: Response; cacheStatus: SubscriptionCacheStatus };
+const refreshes = new Map<string, Promise<RefreshResult>>();
+
 export class SubscriptionManager {
   readonly id: string;
   readonly urls: string[];
@@ -50,9 +56,7 @@ export class SubscriptionManager {
     this.price = sub.price;
   }
 
-  async get(
-    options: { forceReload?: boolean } = {},
-  ): Promise<{ response: Response; cacheStatus: SubscriptionCacheStatus }> {
+  async get(options: { forceReload?: boolean } = {}): Promise<RefreshResult> {
     if (!options.forceReload) {
       const cached = await this.readCached();
       if (cached) return cached;
@@ -64,23 +68,39 @@ export class SubscriptionManager {
       throw HttpErr(400, "Subscription has no urls; sync disabled");
     }
 
-    const upstream = await this.fetchFirstWorking();
-    if (!upstream) throw HttpErr(500, "All subscription URLs failed or returned unrecognized content");
+    return this.refresh();
+  }
 
-    return this.write(upstream.body, upstream.contentType, upstream.url);
+  private async refresh(): Promise<RefreshResult> {
+    const existing = refreshes.get(this.id);
+    if (existing) return existing;
+
+    const pending = (async () => {
+      const upstream = await this.fetchFirstWorking();
+      if (!upstream) throw HttpErr(500, "All subscription URLs failed or returned unrecognized content");
+      return this.write(upstream.body, upstream.contentType, upstream.url);
+    })();
+    refreshes.set(this.id, pending);
+
+    try {
+      return await pending;
+    } finally {
+      if (refreshes.get(this.id) === pending) refreshes.delete(this.id);
+    }
   }
 
   /**
    * 直接以传入内容覆盖缓存（用户手动上传场景）
    */
-  async put(
-    body: ArrayBuffer | string,
-    contentType: string = "text/plain; charset=utf-8",
-  ): Promise<{ response: Response; cacheStatus: SubscriptionCacheStatus }> {
-    return this.write(toArrayBuffer(body), contentType, "manual:upload");
+  async put(body: ArrayBuffer | string, contentType: string = "text/plain; charset=utf-8"): Promise<RefreshResult> {
+    const buffer = toArrayBuffer(body);
+    if (buffer.byteLength > MAX_SUBSCRIPTION_BYTES) {
+      throw HttpErr(413, `Subscription content exceeds ${MAX_SUBSCRIPTION_BYTES} bytes`);
+    }
+    return this.write(buffer, contentType, "manual:upload");
   }
 
-  private async readCached(): Promise<{ response: Response; cacheStatus: SubscriptionCacheStatus } | null> {
+  private async readCached(): Promise<RefreshResult | null> {
     const { value, metadata } = await env.kv.getWithMetadata<SubscriptionCacheStatus>(kvKey(this.id), {
       type: "arrayBuffer",
     });
@@ -96,11 +116,7 @@ export class SubscriptionManager {
     return { response, cacheStatus: metadata };
   }
 
-  private async write(
-    body: ArrayBuffer,
-    contentType: string,
-    sourceUrl: string,
-  ): Promise<{ response: Response; cacheStatus: SubscriptionCacheStatus }> {
+  private async write(body: ArrayBuffer, contentType: string, sourceUrl: string): Promise<RefreshResult> {
     await this.syncNodes(body, contentType);
 
     const newStatus: SubscriptionCacheStatus = {
@@ -138,26 +154,27 @@ export class SubscriptionManager {
     if (ct.includes("nodelist")) {
       const result = fromNodelist(new TextDecoder().decode(body));
       protocols = result.protocols;
-      for (const diagnostic of result.diagnostics) diagnostics.add(diagnostic);
+      for (const diagnostic of result.diagnostics) diagnostics.add(`subscription ${this.id}: ${diagnostic}`);
     } else if (ct.includes("yaml") || ct.includes("yml")) {
       const result = fromYaml(new TextDecoder().decode(body));
       protocols = result.protocols;
       groupToProxy = result.groupToProxy;
-      for (const diagnostic of result.diagnostics) diagnostics.add(diagnostic);
+      for (const diagnostic of result.diagnostics) diagnostics.add(`subscription ${this.id}: ${diagnostic}`);
     } else {
-      diagnostics.add(`subscription ${this.id}: unrecognized content type: ${ct}`);
+      diagnostics.add(`subscription ${this.id}: reason=unrecognized-content-type`);
       this.scheduleNotices(diagnostics);
       return;
     }
 
+    // Tag data is reloaded for every materialization; concurrent loads share one promise.
     await tagMatcher.ready();
 
     const nodeNameToTags = new Map<string, Set<string>>();
     if (this.syncTags) {
-      for (const [groupName, nodeNames] of groupToProxy) {
+      for (const [groupIndex, [groupName, nodeNames]] of [...groupToProxy.entries()].entries()) {
         const tags = tagMatcher.match(groupName);
         if (tags.length === 0) {
-          diagnostics.add(`subscription ${this.id}: unrecognized group: ${groupName}`);
+          diagnostics.add(`subscription ${this.id}: groupIndex=${groupIndex}; reason=unrecognized-group`);
           continue;
         }
 
@@ -197,46 +214,77 @@ export class SubscriptionManager {
       };
     });
 
-    const resolvedIps = await dnsResolve(nodes.map((n) => n.ip));
+    const resolvedIps = await dnsResolve(
+      nodes.map((n) => n.ip),
+      { subscriptionId: this.id },
+    );
     nodes.forEach((n) => {
       n.ip = resolvedIps.get(n.ip) ?? n.ip;
     });
 
-    nodes = nodes.filter((node, i) => {
-      if (IGNORED_IPS.has(node.ip)) return false;
-      const next = nodes[i + 1];
-      if (!next) return true;
-      const { name: _na, ...a } = node.connInfo as Record<string, JsonValue>;
-      const { name: _nb, ...b } = next.connInfo as Record<string, JsonValue>;
-      return JSON.stringify(a) !== JSON.stringify(b);
-    });
-
+    nodes = nodes.filter((node) => !IGNORED_IPS.has(node.ip));
     if (hook?.rewriteNodes) nodes = hook.rewriteNodes(this.sub, nodes);
+
+    // Provider hooks can produce the final node shape. Deduplicate globally by
+    // the final deterministic ID while retaining the first surviving node.
+    const seenNodeIds = new Set<string>();
+    nodes = nodes.filter((node) => {
+      if (IGNORED_IPS.has(node.ip) || seenNodeIds.has(node.id)) return false;
+      seenNodeIds.add(node.id);
+      return true;
+    });
 
     await batchUpdate(this.id, nodes);
   }
 
   private scheduleNotices(diagnostics: Set<string>): void {
     if (diagnostics.size === 0) return;
-    waitUntil(createNotices(diagnostics).catch((error) => console.error("Failed to write system notices", error)));
+    waitUntil(
+      createNotices(diagnostics).catch(() =>
+        console.error("subscription.notice.write.failed", {
+          subscriptionId: this.id,
+          category: "notice-write-failed",
+        }),
+      ),
+    );
   }
 
   private async fetchFirstWorking(): Promise<{ url: string; body: ArrayBuffer; contentType: string } | null> {
-    for (const url of this.urls) {
+    for (const [urlIndex, url] of this.urls.entries()) {
+      let upstream: Awaited<ReturnType<typeof fetchBounded>>;
       try {
-        const res = await fetch(url, { headers: { "user-agent": USER_AGENT } });
-        if (!res.ok) continue;
+        upstream = await fetchBounded(url, {
+          maxBytes: MAX_SUBSCRIPTION_BYTES,
+          headers: { "user-agent": USER_AGENT },
+        });
+      } catch (error) {
+        console.error("subscription.upstream.failed", {
+          subscriptionId: this.id,
+          urlIndex,
+          category: upstreamErrorCategory(error),
+          ...(error instanceof UpstreamError && error.status !== undefined ? { status: error.status } : {}),
+        });
+        continue;
+      }
 
-        const raw = await res.arrayBuffer();
-        const basename = new URL(url).pathname.split("/").pop() ?? "";
-        const sniffed = await sniffContentType(raw, basename);
+      const basename = new URL(url).pathname.split("/").pop() ?? "";
+      try {
+        const sniffed = await sniffContentType(upstream.body, basename);
         if (!isStructuredContentType(sniffed.type)) {
-          console.warn(`subscription ${this.id}: skip ${url} (unrecognized content)`);
+          console.warn("subscription.upstream.skipped", {
+            subscriptionId: this.id,
+            urlIndex,
+            category: "unrecognized-content",
+          });
           continue;
         }
         return { url, body: toArrayBuffer(sniffed.content), contentType: sniffed.type };
-      } catch (e) {
-        console.error(e);
+      } catch {
+        console.warn("subscription.upstream.skipped", {
+          subscriptionId: this.id,
+          urlIndex,
+          category: "content-sniff-failed",
+        });
       }
     }
     return null;

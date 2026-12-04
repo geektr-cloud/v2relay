@@ -162,19 +162,19 @@ describe("fromNodelist", () => {
     expect(protocols[0]).toBeInstanceOf(Shadowsocks);
     expect(protocols[1]).toBeInstanceOf(VLess);
     expect(diagnostics).toEqual(
-      new Set(['Failed to parse nodelist entry: url="trojan://unknown@host:443"; reason=unknown protocol']),
+      new Set(["Failed to parse nodelist entry: line=5; protocol=trojan; reason=unknown-protocol"]),
     );
   });
 
-  it("skips lines whose payload throws and returns the entry and reason", () => {
-    const invalid = "ss://garbage-without-userinfo";
+  it("skips lines whose payload throws without exposing the URL or raw error", () => {
+    const invalid = "ss://garbage-without-userinfo?access_token=super-secret#password-fragment";
     const content = [sampleSsUrl, invalid, sampleVlessUrl].join("\n");
     const { protocols, diagnostics } = fromNodelist(content);
     expect(protocols).toHaveLength(2);
-    expect(diagnostics.size).toBe(1);
-    expect([...diagnostics][0]).toMatch(
-      new RegExp(`^Failed to parse nodelist entry: url="${invalid}"; reason=invalid shadowsocks legacy payload:`),
-    );
+    expect(diagnostics).toEqual(new Set(["Failed to parse nodelist entry: line=2; protocol=ss; reason=invalid-url"]));
+    expect([...diagnostics][0]).not.toContain(invalid);
+    expect([...diagnostics][0]).not.toContain("super-secret");
+    expect([...diagnostics][0]).not.toContain("password-fragment");
   });
 
   it("returns empty results for blank input", () => {
@@ -286,7 +286,9 @@ proxies:
     const { protocols, diagnostics } = fromYaml(yaml);
     expect(protocols).toHaveLength(1);
     expect(protocols[0]).toBeInstanceOf(Shadowsocks);
-    expect(diagnostics).toEqual(new Set(['Failed to parse proxy: type="trojan"; reason=unsupported protocol type']));
+    expect(diagnostics).toEqual(
+      new Set(["Failed to parse proxy: index=0; protocol=trojan; reason=unsupported-protocol-type"]),
+    );
   });
 
   it("returns empty result when proxies field is missing", () => {
@@ -303,8 +305,7 @@ proxies:
     const { protocols, diagnostics, groupToProxy: groups } = fromYaml('proxies: ["unterminated');
     expect(protocols).toEqual([]);
     expect(groups.size).toBe(0);
-    expect(diagnostics.size).toBe(1);
-    expect([...diagnostics][0]).toMatch(/^Failed to parse YAML: reason=.+/);
+    expect(diagnostics).toEqual(new Set(["Failed to parse YAML: reason=invalid-yaml"]));
   });
 
   it("returns empty result for empty / null input", () => {

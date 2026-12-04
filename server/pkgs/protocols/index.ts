@@ -57,14 +57,15 @@ export const parseClash = (object: unknown): Protocol | null => {
   return P ? P.fromClash(object) : null;
 };
 
-const errorReason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const safeProtocolType = (value: unknown): string => {
+  if (typeof value !== "string") return "unknown";
+  const normalized = value.toLowerCase();
+  return /^[a-z][a-z0-9+.-]{0,31}$/.test(normalized) ? normalized : "unknown";
+};
 
-const formatEntry = (entry: unknown): string => {
-  try {
-    return JSON.stringify(entry) ?? String(entry);
-  } catch {
-    return String(entry);
-  }
+const nodelistProtocolType = (line: string): string => {
+  const separator = line.indexOf("://");
+  return separator > 0 ? safeProtocolType(line.slice(0, separator)) : "unknown";
 };
 
 /** 批量协议解析结果；诊断包含无法解析的条目及原因。 */
@@ -80,19 +81,23 @@ export interface ProtocolParseResult {
  */
 export const fromNodelist = (content: string): ProtocolParseResult => {
   const result: ProtocolParseResult = { protocols: [], diagnostics: new Set() };
-  for (const raw of content.split(/\r?\n/)) {
+  const lines = content.split(/\r?\n/);
+  for (const [index, raw] of lines.entries()) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
+    const protocol = nodelistProtocolType(line);
     try {
       const node = parseUrl(line);
       if (node) {
         result.protocols.push(node);
       } else {
-        result.diagnostics.add(`Failed to parse nodelist entry: url=${JSON.stringify(line)}; reason=unknown protocol`);
+        result.diagnostics.add(
+          `Failed to parse nodelist entry: line=${index + 1}; protocol=${protocol}; reason=unknown-protocol`,
+        );
       }
-    } catch (error) {
+    } catch {
       result.diagnostics.add(
-        `Failed to parse nodelist entry: url=${JSON.stringify(line)}; reason=${errorReason(error)}`,
+        `Failed to parse nodelist entry: line=${index + 1}; protocol=${protocol}; reason=invalid-url`,
       );
     }
   }
@@ -125,8 +130,8 @@ export const fromYaml = (content: string): ClashYamlParseResult => {
   let doc: unknown;
   try {
     doc = YAML.parse(content);
-  } catch (error) {
-    result.diagnostics.add(`Failed to parse YAML: reason=${errorReason(error)}`);
+  } catch {
+    result.diagnostics.add("Failed to parse YAML: reason=invalid-yaml");
     return result;
   }
   if (!doc || typeof doc !== "object") return result;
@@ -135,19 +140,19 @@ export const fromYaml = (content: string): ClashYamlParseResult => {
   const proxies = (doc as { proxies?: unknown }).proxies;
 
   if (Array.isArray(proxies)) {
-    for (const item of proxies) {
+    for (const [index, item] of proxies.entries()) {
+      const type = item && typeof item === "object" ? (item as Record<string, unknown>)["type"] : undefined;
+      const protocol = safeProtocolType(type);
       try {
         const node = parseClash(item);
         if (node) {
           protocols.push(node);
         } else {
-          const type = item && typeof item === "object" ? (item as Record<string, unknown>)["type"] : undefined;
-          const entry = type === undefined ? `json=${formatEntry(item)}` : `type=${formatEntry(type)}`;
-          const reason = type === undefined ? "unsupported proxy entry" : "unsupported protocol type";
-          result.diagnostics.add(`Failed to parse proxy: ${entry}; reason=${reason}`);
+          const reason = type === undefined ? "unsupported-proxy-entry" : "unsupported-protocol-type";
+          result.diagnostics.add(`Failed to parse proxy: index=${index}; protocol=${protocol}; reason=${reason}`);
         }
-      } catch (error) {
-        result.diagnostics.add(`Failed to parse proxy: json=${formatEntry(item)}; reason=${errorReason(error)}`);
+      } catch {
+        result.diagnostics.add(`Failed to parse proxy: index=${index}; protocol=${protocol}; reason=invalid-proxy`);
       }
     }
   }
