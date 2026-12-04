@@ -1,17 +1,45 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from "vue";
+import { defineAsyncComponent, defineComponent, h } from "vue";
 import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
 import { Edit } from "@lucide/vue";
 import { RemovalButton, useFormModel } from "@acrux/ui/actions";
-import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
-import { DataItem, DataView, DateFormatter as DateView, Link } from "@acrux/ui/display";
+import { CopyBtn, createAsyncLoaderRetry, IconBtn, Text, VSeparator } from "@acrux/ui/base";
+import { AsyncError, DataItem, DataView, DateFormatter as DateView, Link } from "@acrux/ui/display";
 import { PageDetail } from "@acrux/ui/page";
 import { Badge } from "@acrux/ui/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { useRulesetStore } from "@/stores/rulesets";
 
-const RulesetContentViewer = defineAsyncComponent(() => import("./RulesetContentViewer.vue"));
+const contentLoaderRetry = createAsyncLoaderRetry();
+const RulesetContentViewer = contentLoaderRetry.withRetryBoundary(
+  defineAsyncComponent({
+    loader: () => import("./RulesetContentViewer.vue"),
+    delay: 0,
+    loadingComponent: defineComponent({
+      name: "RulesetContentLoading",
+      inheritAttrs: false,
+      setup() {
+        return () => h(Text, { variant: "muted", role: "status" }, "正在加载规则内容查看器…");
+      },
+    }),
+    errorComponent: defineComponent({
+      name: "RulesetContentError",
+      inheritAttrs: false,
+      props: { error: { type: null, required: true } },
+      setup(props) {
+        return () =>
+          h(AsyncError, {
+            error: props.error,
+            title: "加载规则内容查看器失败",
+            retryLabel: "重新加载查看器",
+            onRetry: contentLoaderRetry.retry,
+          });
+      },
+    }),
+    onError: contentLoaderRetry.onError,
+  }),
+);
 
 const id = useRouteParams<string>("id");
 const router = useRouter();
