@@ -1,5 +1,4 @@
 import { createPasskeyCredentialStore, type PasskeyCredentialConfig } from "@acrux/auth/server";
-import { passkeyRegistrationMetadataSchema, type PasskeyRegistrationMetadata } from "./passkey-metadata";
 
 export const PASSKEY_SETTING_KEY = "passkey_credential";
 export const PASSKEY_SETTING_PREFIX = `${PASSKEY_SETTING_KEY}:`;
@@ -49,28 +48,6 @@ export const parseWirePasskeyCredential = (value: unknown): PasskeyCredentialCon
     return undefined;
   }
 };
-
-export interface PasskeyRegistration {
-  credential: PasskeyCredentialConfig;
-  metadata?: PasskeyRegistrationMetadata;
-}
-
-/**
- * PGP 路由已验签并返回 200；此函数只从克隆请求中提取同一凭据与展示元数据。
- * metadata 不进入 proof、公钥或认证配置；旧客户端不提供时保持缺省。
- */
-export const parseRegistration = (body: unknown): PasskeyRegistration | undefined => {
-  if (!isRecord(body)) return undefined;
-  const credential = parseWirePasskeyCredential(body.credential);
-  if (!credential) return undefined;
-  if (body.metadata === undefined) return { credential };
-
-  const metadata = passkeyRegistrationMetadataSchema.safeParse(body.metadata);
-  return metadata.success ? { credential, metadata: metadata.data } : undefined;
-};
-
-export const parseRegistrationCredential = (body: unknown): PasskeyCredentialConfig | undefined =>
-  parseRegistration(body)?.credential;
 
 /**
  * 合并 legacy 与 `passkey_credential:<id>` 行。任何坏行、key/id 不匹配或

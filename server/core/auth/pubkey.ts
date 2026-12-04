@@ -1,12 +1,7 @@
 import { env } from "cloudflare:workers";
 import { Hono, type Context } from "hono";
-import {
-  createPasskeyCredentialStore,
-  createPubKeyPasskeyRoutes,
-  createPubKeyResolver,
-  type PubKeyResolver,
-} from "@acrux/auth/server";
-import { allowsAnonymousRegistration, parseRegistration } from "./passkey-credential";
+import { createPubKeyPasskeyRoutes, createPubKeyResolver, type PubKeyResolver } from "@acrux/auth/server";
+import { allowsAnonymousRegistration } from "./passkey-credential";
 import { persistPasskeyCredential, persistPasskeyCredentialMetadata } from "./passkey-storage";
 import { forwardAuthRequest } from "./forward";
 import { createRetainedSingleflight } from "./singleflight";
@@ -40,7 +35,6 @@ const startResolver = (c: Context) => {
 
 const disabled = (c: Context) => c.json({ error: "Not Found" }, 404);
 const unauthorized = (c: Context) => c.json({ error: "Unauthorized" }, 401);
-const internalError = (c: Context) => c.json({ error: "Internal Server Error" }, 500);
 
 /**
  * 无凭据时保持匿名 PGP bootstrap；已有或损坏凭据时 `/keys`、`/refresh` 与
@@ -67,50 +61,21 @@ export const pubkeyRoutes = new Hono().all("/*", async (c) => {
     }
   }
 
-  const isRegister = c.req.method === "POST" && pathname === `${PUBKEY_MOUNT_PATH}/register`;
-  // 在 inner app 消费原始 body 前克隆；200 后只能持久化同一份已验签凭据。
-  const registrationRequest = isRegister ? c.req.raw.clone() : undefined;
-  const stagingStore = createPasskeyCredentialStore();
   const routes = createPubKeyPasskeyRoutes({
     resolver: pubkeyResolver,
-    store: stagingStore,
     publicOrigin: authPublicOrigin,
     proofMode: "credential-only",
+    completeRegistration: async ({ credential, metadata }) => {
+      const persisted = await persistPasskeyCredential(credential);
+      if (persisted === "conflict") return "conflict";
+      if (persisted === "corrupt") throw new Error("Corrupted passkey credential storage");
+
+      if (metadata !== undefined) {
+        // 先确认凭据已落库，再写独立 sidecar；失败可凭同一 proof 幂等重试补齐。
+        await persistPasskeyCredentialMetadata(credential.id, metadata);
+      }
+      return "registered";
+    },
   });
-  const response = await forwardAuthRequest(c, PUBKEY_MOUNT_PATH, routes);
-
-  if (!isRegister || response.status !== 200 || !registrationRequest) {
-    return response;
-  }
-
-  let body: unknown;
-  try {
-    body = await registrationRequest.json();
-  } catch {
-    return internalError(c);
-  }
-  const registration = parseRegistration(body);
-  if (!registration) return internalError(c);
-  const { credential, metadata } = registration;
-
-  let persisted: Awaited<ReturnType<typeof persistPasskeyCredential>>;
-  try {
-    persisted = await persistPasskeyCredential(credential);
-  } catch {
-    // D1 未确认写入时不伪造成功；客户端可保留同一 proof 重试。
-    return internalError(c);
-  }
-  if (persisted === "conflict") return c.json({ error: "Conflict" }, 409);
-  if (persisted === "corrupt") return internalError(c);
-
-  if (metadata) {
-    try {
-      // 先确认凭据已落库，再写独立 sidecar；失败可凭同一 proof 幂等重试补齐。
-      await persistPasskeyCredentialMetadata(credential.id, metadata);
-    } catch {
-      return internalError(c);
-    }
-  }
-
-  return response;
+  return forwardAuthRequest(c, PUBKEY_MOUNT_PATH, routes);
 });

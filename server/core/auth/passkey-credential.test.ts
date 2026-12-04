@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   allowsAnonymousRegistration,
   decidePasskeyRegistration,
-  parseRegistration,
-  parseRegistrationCredential,
   parseStoredPasskeyCredentials,
   passkeyCredentialSettingKey,
   PASSKEY_SETTING_KEY,
@@ -11,11 +9,7 @@ import {
   serializePasskeyCredential,
   type StoredPasskeyCredentialRow,
 } from "./passkey-credential";
-import {
-  parsePasskeyCredentialMetadata,
-  passkeyMetadataSettingKey,
-  type PasskeyRegistrationMetadata,
-} from "./passkey-metadata";
+import { parsePasskeyCredentialMetadata, passkeyMetadataSettingKey } from "./passkey-metadata";
 
 const credentialId = (value: string): string => Buffer.from(value).toString("base64url");
 
@@ -59,20 +53,6 @@ const credentialRow = (value = credential, createdAt = "2026-01-02T00:00:00.000Z
   value: serializePasskeyCredential(value),
   createdAt,
 });
-
-const registrationBody = () => ({
-  message: `018f2b5c-8d4e-7c3a-9b2d-4e5f60718293:${credential.id}:${credential.publicKey}`,
-  credential: { id: credential.id, public_key: credential.publicKey },
-});
-
-const registrationMetadata: PasskeyRegistrationMetadata = {
-  aaguid: "00000000-0000-0000-0000-000000000000",
-  fmt: "none",
-  counter: 0,
-  backup_eligible: false,
-  backed_up: false,
-  device_type: "singleDevice",
-};
 
 describe("stored passkey configuration", () => {
   it("treats no legacy or prefixed rows as unconfigured and opens anonymous gates", () => {
@@ -232,32 +212,5 @@ describe("PGP credential registration decisions", () => {
     const configuration = parseStoredPasskeyCredentials([{ ...legacyRow(), value: "{not-json" }]);
     expect(decidePasskeyRegistration(configuration, credential)).toBe("corrupt");
     expect(decidePasskeyRegistration(configuration, otherCredential)).toBe("corrupt");
-  });
-
-  it("extracts the exact validated credential from a cloned registration body", () => {
-    expect(
-      parseRegistrationCredential({
-        credential: { id: credential.id, public_key: credential.publicKey },
-      }),
-    ).toEqual(credential);
-  });
-
-  it("parses credential-only registration bodies without inventing metadata", () => {
-    expect(parseRegistration(registrationBody())).toEqual({ credential });
-  });
-
-  it("extracts validated registration metadata beside the same credential", () => {
-    expect(
-      parseRegistration({
-        ...registrationBody(),
-        metadata: registrationMetadata,
-      }),
-    ).toEqual({ credential, metadata: registrationMetadata });
-    expect(
-      parseRegistration({
-        ...registrationBody(),
-        metadata: { ...registrationMetadata, counter: -1 },
-      }),
-    ).toBeUndefined();
   });
 });

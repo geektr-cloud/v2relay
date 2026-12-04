@@ -4,12 +4,20 @@ import { createHash, createHmac } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import net from "node:net";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { v7 as uuidv7 } from "uuid";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const acruxAuthRequire = createRequire(join(root, "../arcux/packages/acrux-auth/package.json"));
+const openpgp = acruxAuthRequire("openpgp");
+const { cose, isoBase64URL, isoCBOR } = acruxAuthRequire("@simplewebauthn/server/helpers");
+const { buildPubKeyCredentialProofMessage } = await import(
+  new URL("../../arcux/packages/acrux-auth/src/pubkey-proof.ts", import.meta.url)
+);
 const state = await mkdtemp(join(tmpdir(), "v2relay-worker-smoke-"));
 const logPath = join(tmpdir(), `v2relay-worker-smoke-${process.pid}-${Date.now()}.log`);
 const testSessionSecret = "v2relay-local-session-secret-only";
@@ -17,6 +25,31 @@ const publicOrigin = "https://example.com";
 const missingId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const fixtureBody = "v2relay local worker smoke\n";
 const fixtureSha256 = createHash("sha256").update(fixtureBody).digest("hex");
+const cosePublicKey = (fill) =>
+  isoBase64URL.fromBuffer(
+    isoCBOR.encode(
+      new Map([
+        [cose.COSEKEYS.kty, cose.COSEKTY.EC2],
+        [cose.COSEKEYS.alg, cose.COSEALG.ES256],
+        [cose.COSEKEYS.crv, cose.COSECRV.P256],
+        [cose.COSEKEYS.x, new Uint8Array(32).fill(fill)],
+        [cose.COSEKEYS.y, new Uint8Array(32).fill(fill + 1)],
+      ]),
+    ),
+  );
+const passkeyCredential = {
+  id: Buffer.from("v2relay-worker-smoke-credential").toString("base64url"),
+  public_key: cosePublicKey(1),
+};
+const registrationMetadata = {
+  aaguid: "00000000-0000-0000-0000-000000000000",
+  fmt: "none",
+  counter: 7,
+  transports: ["internal", "hybrid"],
+  backup_eligible: false,
+  backed_up: false,
+  device_type: "singleDevice",
+};
 const sensitiveValues = new Set([testSessionSecret]);
 let diagnosticOutput = "";
 let workerOutput = "";
@@ -63,6 +96,33 @@ function run(command, args) {
     child.once("exit", (code, signal) => {
       if (code === 0) resolveRun();
       else rejectRun(new Error(`${command} ${args.join(" ")} exited ${code ?? signal}`));
+    });
+  });
+}
+
+function generatePgpKey() {
+  return new Promise((resolveGenerate, rejectGenerate) => {
+    const helper = join(root, "scripts/worker-smoke-pgp.mjs");
+    const child = spawn(process.execPath, [helper], { cwd: root, env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    child.stdout.on("data", (chunk) => {
+      // 输出含私钥，不进入通用诊断日志。
+      stdout += chunk.toString();
+    });
+    child.stderr.on("data", (chunk) => {
+      diagnosticOutput = appendOutput(diagnosticOutput, chunk);
+    });
+    child.once("error", rejectGenerate);
+    child.once("exit", (code, signal) => {
+      if (code !== 0) {
+        rejectGenerate(new Error(`OpenPGP key generation exited ${code ?? signal}`));
+        return;
+      }
+      try {
+        resolveGenerate(JSON.parse(stdout));
+      } catch {
+        rejectGenerate(new Error("OpenPGP key generation returned invalid JSON"));
+      }
     });
   });
 }
@@ -200,6 +260,26 @@ try {
     `INSERT INTO "Setting" (key, value) VALUES ('auth_session_secret', '${testSessionSecret}')`,
   ]);
 
+  const pgpKey = await generatePgpKey();
+  sensitiveValues.add(pgpKey.privateKey);
+  const pgpPrivateKey = await openpgp.readPrivateKey({ armoredKey: pgpKey.privateKey });
+  const createRegistration = async (credential) => {
+    const message = buildPubKeyCredentialProofMessage(uuidv7(), credential);
+    const signature = await openpgp.sign({
+      message: await openpgp.createMessage({ binary: new TextEncoder().encode(message) }),
+      signingKeys: pgpPrivateKey,
+      detached: true,
+      format: "armored",
+    });
+    return {
+      fingerprint: pgpKey.fingerprint,
+      message,
+      signature,
+      credential,
+      metadata: registrationMetadata,
+    };
+  };
+
   fixture = await startFixture();
   const port = await freePort();
   baseUrl = `http://127.0.0.1:${port}`;
@@ -220,7 +300,7 @@ try {
       "--var",
       `PUBLIC_ORIGIN:${publicOrigin}`,
       "--var",
-      "INITIAL_PUBLIC_KEY:",
+      `INITIAL_PUBLIC_KEY:${pgpKey.publicKey}`,
       "--var",
       "GITHUB_PROXY:",
       "--log-level",
@@ -260,6 +340,66 @@ try {
     body: JSON.stringify({ username: "root", password: "removed" }),
   });
   assert.equal(legacyLogin.response.status, 404, "legacy API_TOKEN login removed");
+
+  const initialPasskeyStatus = await jsonRequest("/api/auth/passkey/status", { authenticated: false });
+  assert.deepEqual(initialPasskeyStatus.data, { enabled: false }, "passkey initially unconfigured");
+  const initialPasskeys = await jsonRequest("/api/settings/passkeys");
+  assert.deepEqual(initialPasskeys.data, { items: [] }, "passkey management list initially empty");
+
+  const pubkeyKeys = await jsonRequest("/api/auth/pubkey/keys", { authenticated: false });
+  assert.equal(pubkeyKeys.response.status, 200, "anonymous initial PGP key resolution");
+  assert.equal(pubkeyKeys.data?.status, "ready", "inline smoke PGP key ready");
+  assert.deepEqual(
+    pubkeyKeys.data?.keys?.map((key) => key.fingerprint),
+    [pgpKey.fingerprint],
+    "resolved smoke PGP fingerprint",
+  );
+
+  const registrationBody = await createRegistration(passkeyCredential);
+  const registered = await jsonRequest("/api/auth/pubkey/register", {
+    method: "POST",
+    body: registrationBody,
+    authenticated: false,
+    headers: { origin: publicOrigin },
+  });
+  assert.equal(registered.response.status, 200, "anonymous credential-only PGP registration");
+  assert.deepEqual(registered.data, { registered: true, id: passkeyCredential.id }, "PGP registration response");
+  assert.equal(registered.response.headers.get("set-cookie"), null, "PGP registration does not create a session");
+
+  const durableStatus = await jsonRequest("/api/auth/passkey/status", { authenticated: false });
+  assert.deepEqual(
+    durableStatus.data,
+    { enabled: true },
+    "successful registration response follows durable credential visibility",
+  );
+  const durablePasskeys = await jsonRequest("/api/settings/passkeys");
+  assert.equal(durablePasskeys.response.status, 200, "registered passkey management list");
+  assert.equal(durablePasskeys.data?.items?.length, 1, "registered passkey persisted once");
+  const durablePasskey = durablePasskeys.data?.items?.[0];
+  assert.equal(durablePasskey?.id, passkeyCredential.id, "registered credential id persisted");
+  assert.equal(durablePasskey?.public_key, passkeyCredential.public_key, "registered COSE public key persisted");
+  assert.equal(durablePasskey?.name, null, "registered passkey has no invented name");
+  assert.deepEqual(durablePasskey?.metadata, registrationMetadata, "registration metadata persisted");
+  assert.equal(durablePasskey?.provider, null, "zero AAGUID does not require a provider lookup");
+  assert.equal(typeof durablePasskey?.createdAt, "string", "registered credential has a durable timestamp");
+
+  const replayedRegistration = await jsonRequest("/api/auth/pubkey/register", {
+    method: "POST",
+    body: registrationBody,
+  });
+  assert.equal(replayedRegistration.response.status, 200, "same PGP proof is an idempotent retry");
+  assert.deepEqual(replayedRegistration.data, { registered: true, id: passkeyCredential.id });
+  const replayedPasskeys = await jsonRequest("/api/settings/passkeys");
+  assert.deepEqual(replayedPasskeys.data, durablePasskeys.data, "idempotent retry leaves one unchanged record");
+
+  const conflictingRegistration = await jsonRequest("/api/auth/pubkey/register", {
+    method: "POST",
+    body: await createRegistration({ ...passkeyCredential, public_key: cosePublicKey(3) }),
+  });
+  assert.equal(conflictingRegistration.response.status, 409, "same credential id with another COSE key conflicts");
+  assert.deepEqual(conflictingRegistration.data, { error: "Conflict" }, "PGP registration conflict response");
+  const conflictPasskeys = await jsonRequest("/api/settings/passkeys");
+  assert.deepEqual(conflictPasskeys.data, durablePasskeys.data, "conflict does not replace credential or metadata");
 
   const initialTokenStatus = await jsonRequest("/api/settings/api-token");
   assert.deepEqual(initialTokenStatus.data, { configured: false }, "management token initially unconfigured");
@@ -480,7 +620,7 @@ try {
   assert.match(spa.response.headers.get("content-type") ?? "", /^text\/html\b/, "SPA login content type");
 
   console.log(
-    "Worker smoke passed: session, management token lifecycle, CRUD, local files, subscription revalidation, and SPA fallback",
+    "Worker smoke passed: durable PGP passkey registration, session, management token lifecycle, CRUD, local files, subscription revalidation, and SPA fallback",
   );
   await rm(logPath, { force: true });
 } catch (error) {

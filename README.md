@@ -35,7 +35,7 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 
 - Node.js `>=26`
 - pnpm
-- sibling checkout：`../arcux`，当前验证基线 `10e8019`
+- sibling checkout：`../arcux`，当前验证基线 `903f0a9`
 - Cloudflare 账号及 Wrangler 登录状态（远程部署时需要）
 
 `@acrux/core`、`@acrux/auth`、`@acrux/server`、`@acrux/ui` 通过相对 `link:` 使用 sibling 源码，不构建 `dist`。因此 v2relay 目前不能脱离该目录布局独立安装和构建；变更依赖前阅读 [ADR-0014](./docs/adr/0014-local-acrux-source-links.md)。
@@ -112,7 +112,7 @@ pnpm build
 pnpm test:worker
 ```
 
-`pnpm test:worker` 默认先构建，再启动真实 Worker 做本地 HTTP smoke。已有新构建时可用 `SKIP_BUILD=1 pnpm test:worker` 跳过重复构建。脚本使用独立临时 D1/KV 状态和只监听 `127.0.0.1` 的本地文件 fixture，不依赖现有本地数据库，也不访问远程 Cloudflare 资源。脚本自身不读取或打印 `.env` / `.dev.vars`，固定测试 Session secret 仅用于隔离 D1 和本地签名 Session；结束时清理进程和临时状态，失败时仅保留脱敏日志。
+`pnpm test:worker` 默认先构建，再启动真实 Worker 做本地 HTTP smoke，包括临时 OpenPGP key 验签、Passkey credential 与 metadata 持久化、幂等重试和冲突。已有新构建时可用 `SKIP_BUILD=1 pnpm test:worker` 跳过重复构建。脚本使用独立临时 D1/KV 状态和只监听 `127.0.0.1` 的本地文件 fixture，不依赖现有本地数据库，也不访问远程 Cloudflare 资源。脚本自身不读取或打印 `.env` / `.dev.vars`，固定测试 Session secret 仅用于隔离 D1 和本地签名 Session；OpenPGP 私钥只在隔离进程与父进程间通过管道传递，不写私钥文件。结束时清理进程和临时状态，失败时仅保留脱敏日志。
 
 `pnpm lint` 会执行 ESLint `--fix` 和 Prettier 写入，不是只读检查。
 
