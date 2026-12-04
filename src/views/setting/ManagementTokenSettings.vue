@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from "vue";
+import { computed, nextTick, ref, useId } from "vue";
 import { useAsyncState, useHonoApi } from "@acrux/core";
 import { ConfirmPopover, type ConfirmAction } from "@acrux/ui/actions";
 import { CopyBtn, Text } from "@acrux/ui/base";
@@ -17,8 +17,16 @@ const setManagementApiTokenEnabled = useHonoApi((enabled: boolean) =>
 );
 
 const oneTimeToken = ref<string | null>(null);
+const tokenAnnouncement = ref("");
 const secretId = `management-api-token-${useId()}`;
 const secretDescriptionId = `${secretId}-description`;
+const oneTimeTokenTitleId = `${secretId}-title`;
+
+const focusNewTokenExplanation = async (message: string) => {
+  await nextTick();
+  document.getElementById(oneTimeTokenTitleId)?.focus();
+  tokenAnnouncement.value = message;
+};
 
 const loadToken = async () => {
   oneTimeToken.value = null;
@@ -29,17 +37,24 @@ const [tokenStatus, loadStatus, reloadToken] = useAsyncState(loadToken, null, {
 });
 
 const [, createStatus, createToken] = useAsyncState(async () => {
-  oneTimeToken.value = null;
+  tokenAnnouncement.value = "";
   const result = await createManagementApiToken();
   const { token, ...status } = result;
+  if (typeof token !== "string" || token.length === 0) {
+    throw new Error("服务端未返回新的完整 API Token，此前显示的 Token 已保留。");
+  }
   tokenStatus.value = status;
   oneTimeToken.value = token;
+  await focusNewTokenExplanation("API Token 已生成，完整 Token 显示在下方。");
 }, undefined);
 
 const [, rotateStatus, rotateToken] = useAsyncState(async () => {
-  oneTimeToken.value = null;
+  tokenAnnouncement.value = "";
   const result = await rotateManagementApiToken();
   const { token, ...status } = result;
+  if (typeof token !== "string" || token.length === 0) {
+    throw new Error("服务端未返回新的完整 API Token，此前显示的 Token 与状态已保留。");
+  }
   tokenStatus.value = status;
   oneTimeToken.value = token;
 }, undefined);
@@ -66,6 +81,7 @@ const selectSecret = (event: FocusEvent) => {
 
 <template>
   <section class="grid gap-4" aria-labelledby="management-token-title">
+    <span role="status" aria-atomic="true" class="sr-only">{{ tokenAnnouncement }}</span>
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div class="grid min-w-0 gap-1">
         <Text id="management-token-title" variant="section">Management API Token</Text>
@@ -89,7 +105,12 @@ const selectSecret = (event: FocusEvent) => {
     </Notice>
 
     <Notice v-if="createStatus.error" tone="error" title="API Token 生成失败">
-      {{ errorText(createStatus.error) }}
+      {{ errorText(createStatus.error) }} 此前显示的完整 Token 未更改。
+    </Notice>
+
+    <Notice v-if="rotateStatus.error" tone="error" title="API Token 轮换结果未确认">
+      {{ errorText(rotateStatus.error) }}
+      此前显示的完整 Token 与状态已保留，但这不代表旧 Token 仍然有效。请先刷新状态核对，避免直接重复轮换。
     </Notice>
 
     <template v-if="tokenStatus">
@@ -123,10 +144,17 @@ const selectSecret = (event: FocusEvent) => {
       <section
         v-if="oneTimeToken"
         class="grid min-w-0 gap-3 border border-warning bg-warning/5 p-4"
-        aria-labelledby="one-time-token-title"
+        :aria-labelledby="oneTimeTokenTitleId"
       >
         <div class="grid gap-1">
-          <Text id="one-time-token-title" variant="section">完整 API Token 仅显示一次</Text>
+          <Text
+            :id="oneTimeTokenTitleId"
+            variant="section"
+            tabindex="-1"
+            class="focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            完整 API Token 仅显示一次
+          </Text>
           <p :id="secretDescriptionId" class="text-sm text-muted-foreground">
             请立即复制并保存到安全的凭据管理器。清除、刷新或离开此页面后无法再次查看。
           </p>
@@ -183,6 +211,7 @@ const selectSecret = (event: FocusEvent) => {
             cancel-label="取消轮换"
             side="bottom"
             align="start"
+            @removed="focusNewTokenExplanation('API Token 已轮换，新的完整 Token 显示在下方。')"
           >
             <template #trigger>
               <Button type="button" variant="secondary" :disabled="busy">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import type { InferResponseType } from "hono/client";
 import { useRouter } from "vue-router";
 import { useAsyncState, useHonoApi, type UseRemoval } from "@acrux/core";
@@ -37,6 +37,7 @@ const errorText = (caught: unknown): string => (caught instanceof Error ? caught
 const loadError = computed(() => errorText(listStatus.error));
 
 const adding = ref(false);
+const enrollmentSuccess = ref<string | null>(null);
 const enrollmentNameFailure = ref<{ id: string; message: string } | null>(null);
 const editingId = ref<string | null>(null);
 const nameDraft = ref("");
@@ -64,9 +65,16 @@ const removal = useConfirmPopover<PasskeyCredential>({
   onRemoved: refreshAfterMutation,
 });
 
+const focusAddPasskeyButton = async () => {
+  await nextTick();
+  document.getElementById("add-passkey-button")?.focus();
+};
+
 const handleEnrolled = async ({ id, name }: { id: string; name: string }) => {
   adding.value = false;
+  enrollmentSuccess.value = "服务端已确认添加新的 Passkey，可在凭据列表中管理。";
   enrollmentNameFailure.value = null;
+  await focusAddPasskeyButton();
   if (name) {
     try {
       await renamePasskey(id, name);
@@ -143,9 +151,17 @@ const enrollment = usePubKeyEnrollmentWorkflow({
   },
 });
 
-const startAdding = () => {
+const startAdding = async () => {
   enrollment.reset();
+  enrollmentSuccess.value = null;
   adding.value = true;
+  await nextTick();
+  document.getElementById("passkey-enrollment")?.focus();
+};
+
+const cancelAdding = async () => {
+  adding.value = false;
+  await focusAddPasskeyButton();
 };
 </script>
 
@@ -163,6 +179,7 @@ const startAdding = () => {
           {{ listStatus.loading ? "刷新中…" : "刷新列表" }}
         </Button>
         <Button
+          id="add-passkey-button"
           type="button"
           aria-controls="passkey-enrollment"
           :aria-expanded="adding"
@@ -184,6 +201,10 @@ const startAdding = () => {
       <template #actions>
         <Button type="button" variant="secondary" @click="reloadPasskeys">重试</Button>
       </template>
+    </Notice>
+
+    <Notice v-if="enrollmentSuccess" tone="success" title="Passkey 已添加">
+      {{ enrollmentSuccess }}
     </Notice>
 
     <Notice v-if="enrollmentNameFailure" tone="warning" title="Passkey 已登记，名称未保存">
@@ -219,14 +240,19 @@ const startAdding = () => {
       </li>
     </ul>
 
-    <div v-if="adding" id="passkey-enrollment" class="min-w-0">
+    <div
+      v-if="adding"
+      id="passkey-enrollment"
+      tabindex="-1"
+      class="min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4"
+    >
       <PubKeyEnrollment
         :workflow="enrollment"
         variant="inline"
         show-name
         title="添加 Passkey"
         description="创建新的 Passkey，并使用受信任的 GitHub GPG 私钥签名授权。私钥不会离开本机，服务端确认后才会添加凭据。"
-        @cancel="adding = false"
+        @cancel="cancelAdding"
       />
     </div>
   </section>
