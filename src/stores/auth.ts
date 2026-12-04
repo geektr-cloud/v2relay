@@ -63,12 +63,10 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function logout() {
-    try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error(`Logout failed with status ${response.status}`);
-    } finally {
-      authenticated.value = false;
-    }
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) throw new Error(`Logout failed with status ${response.status}`);
+    // HttpOnly cookie 只能由服务端清除；未确认成功时保留当前认证状态。
+    authenticated.value = false;
   }
 
   return {

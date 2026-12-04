@@ -4,7 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { PasskeyRequestError, sanitizeNext, supportsPasskeys } from "@acrux/auth";
 import { Notice } from "@acrux/ui/display";
 import { Button } from "@acrux/ui/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@acrux/ui/ui/card";
 import { Spinner } from "@acrux/ui/ui/spinner";
 import { useAuthStore } from "@/stores/auth";
 import { usePubKeyEnrollmentWorkflow } from "./pubkey-enrollment";
@@ -140,7 +140,7 @@ onMounted(() => {
     >
       <Card class="w-full max-w-sm">
         <CardHeader>
-          <CardTitle class="text-lg">无法检查登录方式</CardTitle>
+          <h1 class="text-lg font-medium">无法检查登录方式</h1>
           <CardDescription>尚未确认 Passkey 配置状态，请检查连接后重试。</CardDescription>
         </CardHeader>
         <CardContent>
@@ -152,7 +152,7 @@ onMounted(() => {
     <div v-else-if="auth.passkeyEnabled" class="flex min-h-svh items-center justify-center px-4 py-8">
       <Card class="w-full max-w-sm">
         <CardHeader>
-          <CardTitle class="text-lg">Passkey 登录</CardTitle>
+          <h1 class="text-lg font-medium">Passkey 登录</h1>
           <CardDescription>使用已登记的 Passkey 登录。</CardDescription>
         </CardHeader>
         <CardContent class="grid gap-4">

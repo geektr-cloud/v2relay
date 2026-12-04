@@ -2,6 +2,8 @@ import { type ClientResponse, hc } from "hono/client";
 import type { AppType } from "@server/index";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { HonoApiError } from "@acrux/core";
+import { useAuthStore } from "@/stores/auth";
+import router from "@/router";
 
 export const client = hc<AppType>("/");
 export type AppResponse<T> = Promise<ClientResponse<T, ContentfulStatusCode, "json">>;
@@ -10,7 +12,6 @@ let unauthorizedHandling: Promise<void> | undefined;
 
 export function handleUnauthorized(): Promise<void> {
   unauthorizedHandling ??= (async () => {
-    const [{ useAuthStore }, { default: router }] = await Promise.all([import("@/stores/auth"), import("@/router")]);
     useAuthStore().authenticated = false;
     const current = router.currentRoute.value;
     if (current.path !== "/login") {
