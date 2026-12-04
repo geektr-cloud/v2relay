@@ -21,8 +21,19 @@ export class TagMatcher {
   }
 
   async ready(): Promise<void> {
-    if (!this.loadPromise) this.loadPromise = this.load();
-    await this.loadPromise;
+    if (!this.loadPromise) {
+      const pending = this.load();
+      this.loadPromise = pending;
+      try {
+        await pending;
+      } finally {
+        // Every materialization gets fresh D1 tags. A failed load must also be
+        // retryable instead of leaving a rejected singleflight promise cached.
+        if (this.loadPromise === pending) this.loadPromise = null;
+      }
+    } else {
+      await this.loadPromise;
+    }
   }
 
   refresh(): void {
