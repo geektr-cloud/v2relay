@@ -615,6 +615,109 @@ try {
   assert.equal(newSubscription.response.status, 200, "new subscription token");
   assert.equal(newSubscription.text, subscription.text, "rotated subscription body");
 
+  const compileProvider = await jsonRequest("/api/providers", {
+    method: "POST",
+    body: { name: "Compile provider", url: "", syncTags: false },
+  });
+  assert.equal(compileProvider.response.status, 200, "compile Provider create");
+  const compileSubscription = await jsonRequest("/api/subscriptions", {
+    method: "POST",
+    body: {
+      providerId: compileProvider.data?.id,
+      name: "Compile subscription",
+      remark: "",
+      urls: [],
+      enabled: false,
+      price: 0,
+    },
+  });
+  assert.equal(compileSubscription.response.status, 200, "compile Subscription create");
+  const compileNode = await jsonRequest("/api/nodes", {
+    method: "POST",
+    body: {
+      subscriptionId: compileSubscription.data?.id,
+      name: "Smoke node",
+      protocol: "ss",
+      remark: "",
+      ip: "127.0.0.1",
+      priceRate: 1,
+      price: 0,
+      tags: [],
+      connInfo: { name: "Smoke node", type: "ss", server: "127.0.0.1", port: 8388 },
+    },
+  });
+  assert.equal(compileNode.response.status, 200, "compile Node create");
+  const compileNodeId = compileNode.data?.id;
+  assert.ok(typeof compileNodeId === "string", "compile Node id");
+
+  const compileRuleset = await jsonRequest("/api/rulesets", {
+    method: "POST",
+    body: { name: "Smoke ruleset", description: "", url: "", rules: "DOMAIN-SUFFIX,ruleset.example" },
+  });
+  assert.equal(compileRuleset.response.status, 200, "compile Ruleset create");
+  const compileRulesetId = compileRuleset.data?.id;
+  assert.ok(typeof compileRulesetId === "string", "compile Ruleset id");
+
+  const compileRoute = await jsonRequest("/api/routes", {
+    method: "POST",
+    body: {
+      name: "Smoke route",
+      overrideName: "Smoke egress",
+      outbound: "PROXY",
+      rulesets: [compileRulesetId],
+      rules: "SRC-IP-CIDR,192.168.0.0/16,no-resolve",
+      features: ["auto"],
+      filter: { type: "nodes", value: [compileNodeId] },
+    },
+  });
+  assert.equal(compileRoute.response.status, 200, "compile Route create");
+  const compileRouteId = compileRoute.data?.id;
+  assert.ok(typeof compileRouteId === "string", "compile Route id");
+
+  const updatedConfig = await jsonRequest("/api/app-configs", {
+    method: "PUT",
+    body: {
+      id: configId,
+      name: "Smoke config",
+      overrideName: "Smoke 配置",
+      template: "port: 7890\n",
+      config: { routes: [compileRouteId] },
+      nodeFilter: { type: "all" },
+      keepNoResolve: true,
+    },
+  });
+  assert.equal(updatedConfig.response.status, 200, "non-empty AppConfig update");
+  assert.deepEqual(updatedConfig.data?.config, { routes: [compileRouteId] }, "non-empty AppConfig routes");
+
+  const preview = await publicRequest(`/api/app-configs/${configId}/sub`, { headers: { cookie } });
+  assert.equal(preview.response.status, 200, "management AppConfig compile preview");
+  const compiled = await publicRequest(`/sub/${newToken}`);
+  assert.equal(compiled.response.status, 200, "non-empty public AppConfig compile");
+  assert.equal(compiled.text, preview.text, "management and public AppConfig compiler output");
+  assert.match(compiled.text, /name: Smoke node/, "compiled Node proxy");
+  assert.match(compiled.text, /name: Smoke egress-Auto/, "compiled Route proxy group");
+  assert.match(compiled.text, /RULE-SET,Smoke_egress-domain,Smoke egress/, "compiled Ruleset provider");
+  assert.match(compiled.text, /ruleset\.example/, "compiled Ruleset payload");
+  assert.match(compiled.text, /SRC-IP-CIDR,192\.168\.0\.0\/16,Smoke egress,no-resolve/, "compiled keepNoResolve rule");
+  assert.match(
+    compiled.response.headers.get("content-disposition") ?? "",
+    /filename\*=UTF-8''Smoke%20%E9%85%8D%E7%BD%AE/,
+    "compiled AppConfig displayName",
+  );
+
+  const compiledEtag = compiled.response.headers.get("etag");
+  assert.ok(compiledEtag, "compiled AppConfig ETag");
+  const compiledHead = await publicRequest(`/sub/${newToken}`, { method: "HEAD" });
+  assert.equal(compiledHead.response.status, 200, "compiled AppConfig HEAD");
+  assert.equal(compiledHead.text, "", "compiled AppConfig HEAD empty body");
+  assert.equal(compiledHead.response.headers.get("etag"), compiledEtag, "compiled AppConfig HEAD ETag");
+  const compiledNotModified = await publicRequest(`/sub/${newToken}`, {
+    headers: { "if-none-match": compiledEtag },
+  });
+  assert.equal(compiledNotModified.response.status, 304, "compiled AppConfig conditional GET");
+  assert.equal(compiledNotModified.text, "", "compiled AppConfig 304 empty body");
+  assert.equal(compiledNotModified.response.headers.get("etag"), compiledEtag, "compiled AppConfig 304 ETag");
+
   const spa = await publicRequest("/login");
   assert.equal(spa.response.status, 200, "SPA login route");
   assert.match(spa.response.headers.get("content-type") ?? "", /^text\/html\b/, "SPA login content type");

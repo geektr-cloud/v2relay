@@ -5,7 +5,7 @@ import { db } from "@server/db";
 import { appConfig } from "@server/schema";
 import * as mid from "@server/middlewares";
 import * as schema from "./schema";
-import { ClashConfigAdapter } from "./adapter/clash";
+import { publishAppConfig } from "./publish";
 
 async function assertUniqueName(name: string, excludeId?: string): Promise<void> {
   const where = excludeId ? and(eq(appConfig.name, name), ne(appConfig.id, excludeId)) : eq(appConfig.name, name);
@@ -46,14 +46,6 @@ export const appConfigRoutes = new Hono()
     const { id } = c.req.valid("param");
     const item = await db.select().from(appConfig).where(eq(appConfig.id, id)).get();
     if (!item) throw HttpErr(404, "AppConfig not found");
-    const displayName = item.overrideName || item.name;
-    const adapter = new ClashConfigAdapter(
-      item.template,
-      item.config,
-      item.nodeFilter,
-      displayName,
-      item.keepNoResolve,
-    );
-    return adapter.send();
+    return publishAppConfig(item);
   })
   .route("/", appConfigCrudRoutes);

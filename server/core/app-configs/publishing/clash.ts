@@ -1,0 +1,165 @@
+import YAML from "yaml";
+import { RuleCollection } from "@server/pkgs/rules";
+import { filterNodes } from "@server/core/nodes/node-filter";
+import type { Node } from "@server/core/nodes/schema";
+import type { AppConfig } from "../schema";
+import { RuleAggregator } from "./rule-aggregator";
+import { loadAppConfigSnapshot, type AppConfigSnapshotAdapter } from "./snapshot";
+
+/** Single Clash implementation behind the AppConfig publishing seam. */
+export class ClashAppConfigPublisher {
+  constructor(
+    private readonly appConfig: AppConfig,
+    private readonly snapshotAdapter: AppConfigSnapshotAdapter,
+    private readonly updateIntervalHours: number = 24,
+  ) {}
+
+  async build(): Promise<Record<string, unknown>> {
+    const base: Record<string, unknown> = this.appConfig.template ? (YAML.parse(this.appConfig.template) ?? {}) : {};
+
+    const routeIds = this.appConfig.config.routes ?? [];
+    const snapshot = await loadAppConfigSnapshot(this.snapshotAdapter, routeIds);
+
+    let allNodes = snapshot.nodes;
+    if (this.appConfig.nodeFilter && this.appConfig.nodeFilter.type !== "none") {
+      allNodes = filterNodes(allNodes, this.appConfig.nodeFilter);
+    }
+    allNodes = allNodes.sort((a, b) => `${a.subscriptionId}-${a.name}`.localeCompare(`${b.subscriptionId}-${b.name}`));
+
+    const proxies: unknown[] = [];
+    const seenProxy = new Set<string>();
+    const addProxy = (item: Node) => {
+      if (!item.connInfo || seenProxy.has(item.name)) return;
+      seenProxy.add(item.name);
+      proxies.push(item.connInfo);
+    };
+
+    const proxyGroups: unknown[] = [];
+
+    // 按 policy（目标）聚合 parsed 结果：同一目标的规则集 / 内联规则合并去重。
+    const baseProviders = (base["rule-providers"] as Record<string, unknown>) ?? {};
+    const aggregator = new RuleAggregator(Object.keys(baseProviders), !this.appConfig.keepNoResolve);
+
+    for (const id of routeIds) {
+      const item = snapshot.routes.get(id);
+      if (!item) continue;
+
+      const target = item.overrideName || item.name;
+      const policy = item.outbound === "PROXY" ? target : item.outbound;
+
+      if (item.outbound === "PROXY") {
+        const matched = filterNodes(allNodes, item.filter);
+        matched.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
+        const nodeNames: string[] = [];
+        for (const node of matched) {
+          addProxy(node);
+          nodeNames.push(node.name);
+        }
+
+        const features = new Set(item.features);
+        const members: string[] = [];
+
+        if (features.has("lb")) {
+          const lbName = `${target}-LB`;
+          proxyGroups.push({
+            name: lbName,
+            type: "load-balance",
+            proxies: nodeNames,
+            url: "https://www.gstatic.com/generate_204",
+            interval: 300,
+          });
+          members.push(lbName);
+        }
+        if (features.has("auto")) {
+          const autoName = `${target}-Auto`;
+          proxyGroups.push({
+            name: autoName,
+            type: "url-test",
+            proxies: nodeNames,
+            url: "https://www.gstatic.com/generate_204",
+            interval: 300,
+          });
+          members.push(autoName);
+        }
+        for (const name of nodeNames) members.push(name);
+        members.push("DIRECT", "REJECT");
+
+        proxyGroups.push({ name: target, type: "select", proxies: members });
+      }
+
+      // 取各规则集已存的 parsed 副本并聚合（不打上游；坏规则集跳过，不让整份订阅失败）。
+      const collections = await Promise.all(
+        item.rulesets.map(async (rulesetId) => {
+          const ruleset = snapshot.rulesets.get(rulesetId);
+          if (!ruleset) return null;
+          try {
+            return await this.snapshotAdapter.loadRulesetCollection(ruleset);
+          } catch {
+            return null;
+          }
+        }),
+      );
+      for (const collection of collections) if (collection) aggregator.aggCollection(policy, collection);
+
+      // 路由自身的内联规则同样并入该目标。
+      if (item.rules) aggregator.aggCollection(policy, RuleCollection.fromRuleList(item.rules));
+    }
+
+    const { rules, providers } = aggregator.finish();
+
+    if (!rules.some((item) => item.startsWith("MATCH"))) {
+      rules.push("MATCH,DIRECT");
+    }
+
+    const out: Record<string, unknown> = { ...base, proxies, "proxy-groups": proxyGroups, rules };
+    const mergedProviders = { ...baseProviders, ...providers };
+    if (Object.keys(mergedProviders).length) out["rule-providers"] = mergedProviders;
+    return out;
+  }
+
+  async serialize(): Promise<string> {
+    return YAML.stringify(await this.build());
+  }
+
+  async send(request?: Request): Promise<Response> {
+    const body = await this.serialize();
+
+    // Strong ETag over the rendered body so clients can revalidate cheaply.
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+    const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const etag = `"${hex}"`;
+
+    const headers: Record<string, string> = {
+      "content-type": "text/yaml; charset=utf-8",
+      "profile-update-interval": String(this.updateIntervalHours),
+      etag,
+    };
+    const displayName = this.appConfig.overrideName || this.appConfig.name;
+    if (displayName) {
+      // RFC 5987 encoded form so clients show non-ASCII names correctly.
+      const encoded = encodeURIComponent(displayName);
+      headers["content-disposition"] = `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`;
+    }
+
+    // Conditional request: ETag matches → 304, no body, same validators.
+    const ifNoneMatch = request?.headers.get("if-none-match");
+    if (ifNoneMatch && etagMatches(ifNoneMatch, etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+
+    // HEAD must mirror GET headers exactly but carry no body.
+    if (request?.method === "HEAD") {
+      return new Response(null, { headers });
+    }
+
+    return new Response(body, { headers });
+  }
+}
+
+// Matches an `If-None-Match` header value (comma-separated list, `*`, or weak
+// `W/` prefixed tags) against our strong ETag, ignoring the weak prefix.
+function etagMatches(ifNoneMatch: string, etag: string): boolean {
+  const strip = (tag: string) => tag.trim().replace(/^W\//, "");
+  const target = strip(etag);
+  return ifNoneMatch.split(",").some((tag) => tag.trim() === "*" || strip(tag) === target);
+}

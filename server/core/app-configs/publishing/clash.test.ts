@@ -1,0 +1,253 @@
+import { describe, expect, it } from "vitest";
+import type { AppConfig } from "../schema";
+import type { Node } from "@server/core/nodes/schema";
+import type { Route } from "@server/core/routes/schema";
+import type { Ruleset } from "@server/core/rulesets/schema";
+import { ClashAppConfigPublisher } from "./clash";
+import { MemoryAppConfigSnapshotAdapter, type MemoryAppConfigSnapshotData } from "./memory-snapshot";
+
+function config(routes: string[] = [], overrides: Partial<AppConfig> = {}): AppConfig {
+  return {
+    id: "config-id",
+    name: "Config",
+    overrideName: "",
+    apiToken: "token",
+    template: "",
+    config: { routes },
+    nodeFilter: { type: "none" },
+    keepNoResolve: false,
+    ...overrides,
+  };
+}
+
+function route(id: string, name: string, overrides: Partial<Route> = {}): Route {
+  return {
+    id,
+    name,
+    overrideName: "",
+    outbound: "DIRECT",
+    rulesets: [],
+    rules: "",
+    features: [],
+    filter: { type: "none" },
+    ...overrides,
+  };
+}
+
+function ruleset(id: string, rules: string): Ruleset {
+  return {
+    id,
+    name: id,
+    description: "",
+    url: "",
+    rules,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+}
+
+function node(name: string, tags: string[], price: number): Node {
+  return {
+    id: `node-${name}`,
+    subscriptionId: "subscription-id",
+    name,
+    protocol: "ss",
+    remark: "",
+    ip: "127.0.0.1",
+    priceRate: 1,
+    price,
+    tags,
+    connInfo: { name, type: "ss", server: "127.0.0.1", port: 8388 },
+  };
+}
+
+function publisher(data: MemoryAppConfigSnapshotData, appConfig: AppConfig) {
+  return new ClashAppConfigPublisher(appConfig, new MemoryAppConfigSnapshotAdapter(data));
+}
+
+describe("ClashAppConfigPublisher", () => {
+  it("restores multi-route order and skips missing routes, missing rulesets, and failed rulesets", async () => {
+    const first = route("route-first", "First", {
+      outbound: "REJECT",
+      rules: "DOMAIN,first.example",
+    });
+    const second = route("route-second", "Second", {
+      rulesets: ["ruleset-present", "ruleset-missing", "ruleset-failed"],
+      rules: "GEOIP,CN",
+    });
+    const output = await publisher(
+      {
+        routes: [second, first],
+        rulesets: [
+          ruleset("ruleset-present", "DOMAIN,present.example"),
+          ruleset("ruleset-failed", "DOMAIN,failed.example"),
+        ],
+        failingRulesets: ["ruleset-failed"],
+      },
+      config([first.id, "route-missing", second.id]),
+    ).build();
+
+    expect(output.rules).toEqual([
+      "RULE-SET,REJECT-domain,REJECT",
+      "RULE-SET,DIRECT-domain,DIRECT",
+      "GEOIP,CN,DIRECT",
+      "MATCH,DIRECT",
+    ]);
+    expect(output["rule-providers"]).toEqual({
+      "REJECT-domain": { type: "inline", behavior: "domain", payload: ["first.example"] },
+      "DIRECT-domain": { type: "inline", behavior: "domain", payload: ["present.example"] },
+    });
+  });
+
+  it("deduplicates repeated rulesets within a route", async () => {
+    const item = route("route-id", "Route", { rulesets: ["ruleset-id", "ruleset-id"] });
+    const output = await publisher(
+      { routes: [item], rulesets: [ruleset("ruleset-id", "DOMAIN,duplicate.example")] },
+      config([item.id]),
+    ).build();
+
+    expect(output["rule-providers"]).toEqual({
+      "DIRECT-domain": { type: "inline", behavior: "domain", payload: ["duplicate.example"] },
+    });
+  });
+
+  it("intersects global and route node filters and builds policy proxy groups in price order", async () => {
+    const expensive = node("Expensive", ["global", "route"], 20);
+    const cheap = node("Cheap", ["global", "route"], 1);
+    const globalOnly = node("GlobalOnly", ["global"], 0);
+    const routeOnly = node("RouteOnly", ["route"], 0);
+    const item = route("route-id", "Fallback", {
+      overrideName: "Premium",
+      outbound: "PROXY",
+      features: ["lb", "auto"],
+      filter: { type: "tag", value: "route" },
+      rules: "DOMAIN,proxy.example",
+    });
+    const output = await publisher(
+      { nodes: [expensive, globalOnly, routeOnly, cheap], routes: [item] },
+      config([item.id], { nodeFilter: { type: "tag", value: "global" } }),
+    ).build();
+
+    expect(output.proxies).toEqual([cheap.connInfo, expensive.connInfo]);
+    expect(output["proxy-groups"]).toEqual([
+      {
+        name: "Premium-LB",
+        type: "load-balance",
+        proxies: ["Cheap", "Expensive"],
+        url: "https://www.gstatic.com/generate_204",
+        interval: 300,
+      },
+      {
+        name: "Premium-Auto",
+        type: "url-test",
+        proxies: ["Cheap", "Expensive"],
+        url: "https://www.gstatic.com/generate_204",
+        interval: 300,
+      },
+      {
+        name: "Premium",
+        type: "select",
+        proxies: ["Premium-LB", "Premium-Auto", "Cheap", "Expensive", "DIRECT", "REJECT"],
+      },
+    ]);
+    expect(output.rules).toEqual(["RULE-SET,Premium-domain,Premium", "MATCH,DIRECT"]);
+  });
+
+  it("merges template rule-providers and reserves their names", async () => {
+    const item = route("route-id", "Route", { rules: "DOMAIN,generated.example" });
+    const output = await publisher(
+      { routes: [item] },
+      config([item.id], {
+        template: [
+          "allow-lan: true",
+          "rule-providers:",
+          "  DIRECT-domain:",
+          "    type: inline",
+          "    behavior: domain",
+          "    payload: [template.example]",
+          "  template-provider:",
+          "    type: http",
+          "    url: https://example.com/rules.yaml",
+        ].join("\n"),
+      }),
+    ).build();
+
+    expect(output["allow-lan"]).toBe(true);
+    expect(output["rule-providers"]).toEqual({
+      "DIRECT-domain": { type: "inline", behavior: "domain", payload: ["template.example"] },
+      "template-provider": { type: "http", url: "https://example.com/rules.yaml" },
+      "DIRECT-domain-2": { type: "inline", behavior: "domain", payload: ["generated.example"] },
+    });
+    expect(output.rules).toEqual(["RULE-SET,DIRECT-domain-2,DIRECT", "MATCH,DIRECT"]);
+  });
+
+  it.each([false, true])("applies keepNoResolve=%s to classical rules", async (keepNoResolve) => {
+    const item = route("route-id", "Route", { rules: "SRC-IP-CIDR,192.168.0.0/16,no-resolve" });
+    const output = await publisher({ routes: [item] }, config([item.id], { keepNoResolve })).build();
+
+    expect(output.rules).toEqual([
+      `SRC-IP-CIDR,192.168.0.0/16,DIRECT${keepNoResolve ? ",no-resolve" : ""}`,
+      "MATCH,DIRECT",
+    ]);
+  });
+
+  it("chunks more than 90 route and ruleset IDs while preserving configured order", async () => {
+    const routeIds = Array.from({ length: 92 }, (_, index) => `route-${String(index).padStart(3, "0")}`);
+    const rulesetIds = Array.from({ length: 91 }, (_, index) => `ruleset-${String(index).padStart(3, "0")}`);
+    const routes = routeIds.map((id, index) =>
+      route(id, `R${String(index).padStart(3, "0")}`, {
+        outbound: "PROXY",
+        rulesets: index === 0 ? rulesetIds : [],
+        rules: "MATCH",
+      }),
+    );
+    const rulesets = rulesetIds.map((id, index) => ruleset(id, `DOMAIN,r${String(index).padStart(3, "0")}.example`));
+    const snapshot = new MemoryAppConfigSnapshotAdapter({
+      routes: [...routes].reverse(),
+      rulesets: [...rulesets].reverse(),
+    });
+    const output = await new ClashAppConfigPublisher(config(routeIds), snapshot).build();
+
+    expect(snapshot.routeRequests).toEqual([routeIds.slice(0, 90), routeIds.slice(90)]);
+    expect(snapshot.rulesetRequests).toEqual([rulesetIds.slice(0, 90), rulesetIds.slice(90)]);
+    expect(output.rules).toEqual([
+      "RULE-SET,R000-domain,R000",
+      ...routeIds.map((_, index) => `MATCH,R${String(index).padStart(3, "0")}`),
+    ]);
+    expect(output["rule-providers"]).toEqual({
+      "R000-domain": {
+        type: "inline",
+        behavior: "domain",
+        payload: rulesetIds.map((_, index) => `r${String(index).padStart(3, "0")}.example`),
+      },
+    });
+  });
+
+  it("keeps displayName and GET, HEAD, and 304 response behavior on the publishing seam", async () => {
+    const item = config([], { overrideName: "配置 名称", template: "port: 7890" });
+    const publisher = new ClashAppConfigPublisher(item, new MemoryAppConfigSnapshotAdapter());
+    const get = await publisher.send();
+    const etag = get.headers.get("etag");
+    const expectedDisposition = `attachment; filename="${encodeURIComponent("配置 名称")}"; filename*=UTF-8''${encodeURIComponent("配置 名称")}`;
+
+    expect(get.status).toBe(200);
+    expect(await get.text()).toContain("port: 7890");
+    expect(get.headers.get("content-type")).toBe("text/yaml; charset=utf-8");
+    expect(get.headers.get("profile-update-interval")).toBe("24");
+    expect(get.headers.get("content-disposition")).toBe(expectedDisposition);
+    expect(etag).toMatch(/^"[a-f0-9]{64}"$/);
+
+    const head = await publisher.send(new Request("https://example.com/sub/token", { method: "HEAD" }));
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+    expect(head.headers.get("etag")).toBe(etag);
+    expect(head.headers.get("content-disposition")).toBe(expectedDisposition);
+
+    const notModified = await publisher.send(
+      new Request("https://example.com/sub/token", { headers: { "if-none-match": etag! } }),
+    );
+    expect(notModified.status).toBe(304);
+    expect(await notModified.text()).toBe("");
+    expect(notModified.headers.get("etag")).toBe(etag);
+  });
+});
