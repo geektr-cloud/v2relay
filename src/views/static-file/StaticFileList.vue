@@ -5,6 +5,7 @@ import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
 import { Link, Route } from "@acrux/ui/display";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { buildStaticFilePublicUrl } from "@server/core/static-files";
 
 const { useAll, useRemoval } = useStaticFileStore();
 const [items] = useAll();
@@ -15,7 +16,7 @@ const removal = useConfirmPopover({
   useRemoval,
 });
 
-const publicUrl = (name: string) => `${window.location.origin}/files/${name}`;
+const publicUrl = (name: string) => buildStaticFilePublicUrl(name, { origin: window.location.origin });
 </script>
 
 <template>

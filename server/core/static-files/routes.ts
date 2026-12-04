@@ -8,6 +8,7 @@ import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
 import { StaticFileManager } from "./static-file-manager";
+import { createPublicStaticFileBodyResponse } from "./public-response";
 
 async function assertUniqueName(name: string, excludeId?: string): Promise<void> {
   const where = excludeId ? and(eq(staticFile.name, name), ne(staticFile.id, excludeId)) : eq(staticFile.name, name);
@@ -63,7 +64,11 @@ const PUBLIC_PREFIX = "/files/";
 export const publicStaticFileRoutes = new Hono().get("*", async (c) => {
   if (!c.req.path.startsWith(PUBLIC_PREFIX)) throw HttpErr(404, "not found");
   let rest = c.req.path.slice(PUBLIC_PREFIX.length);
-  rest = decodeURIComponent(rest);
+  try {
+    rest = decodeURIComponent(rest);
+  } catch {
+    throw HttpErr(400, "Invalid percent encoding");
+  }
   let isSha256 = false;
   if (rest.endsWith("/sha256")) {
     rest = rest.slice(0, -"/sha256".length);
@@ -72,9 +77,14 @@ export const publicStaticFileRoutes = new Hono().get("*", async (c) => {
   if (!rest) throw HttpErr(404, "not found");
 
   // Public capability URLs historically accept either the resource name or its UUID.
-  const item = z.uuid().safeParse(rest).success
-    ? await db.select().from(staticFile).where(eq(staticFile.id, rest)).get()
-    : await db.select().from(staticFile).where(eq(staticFile.name, rest)).get();
+  // A UUID-shaped name remains usable when no row has that UUID as its ID.
+  let item: typeof staticFile.$inferSelect | undefined;
+  if (z.uuid().safeParse(rest).success) {
+    item = await db.select().from(staticFile).where(eq(staticFile.id, rest)).get();
+  }
+  if (!item) {
+    item = await db.select().from(staticFile).where(eq(staticFile.name, rest)).get();
+  }
   if (!item) throw HttpErr(404, "not found");
   const handle = new StaticFileManager(item);
   const { response, cacheStatus } = await handle.get();
@@ -82,5 +92,5 @@ export const publicStaticFileRoutes = new Hono().get("*", async (c) => {
   if (isSha256) {
     return new Response(cacheStatus.sha256, { headers: { "content-type": "text/plain; charset=utf-8" } });
   }
-  return new Response(response.body, { headers: response.headers });
+  return createPublicStaticFileBodyResponse(response);
 });

@@ -11,7 +11,7 @@ import { CopyTag, DataItem, DataView, DateFormatter as DateView, Link } from "@a
 import { Button } from "@acrux/ui/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { useAsyncState, useHonoApi } from "@acrux/core";
-import type { staticFile } from "@server/core/static-files";
+import { buildStaticFilePublicUrl, type staticFile } from "@server/core/static-files";
 import { client, throwIfUnauthorized } from "@/utils/api";
 
 const id = useRouteParams<string>("id");
@@ -21,8 +21,12 @@ const { update } = useFormModel(() => import("./StaticFileEditor.vue"));
 const [item, status, reload] = useItem(id);
 const removal = useRemoval(id);
 
-const publicUrl = computed(() => (item.value?.name ? `${location.origin}/files/${item.value.name}` : ""));
-const sha256Url = computed(() => (publicUrl.value ? `${publicUrl.value}/sha256` : ""));
+const publicUrl = computed(() =>
+  item.value?.name ? buildStaticFilePublicUrl(item.value.name, { origin: location.origin }) : "",
+);
+const sha256Url = computed(() =>
+  item.value?.name ? buildStaticFilePublicUrl(item.value.name, { origin: location.origin, sha256: true }) : "",
+);
 
 const getCacheStatus = useHonoApi((staticFileId: string) =>
   client.api["static-files"][":id"].status.$get({ param: { id: staticFileId } }),
