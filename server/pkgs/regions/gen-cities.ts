@@ -173,12 +173,15 @@ const main = async (): Promise<void> => {
 
   const rows = [...byGeonameId.values()]
     .filter((r) => r.nameZh !== null)
-    .map((r) => ({
-      country_iso2: r.country,
-      name: r.rawName,
-      alt_en: [...r.altEn].join("|"),
-      alt_zh: [...r.altZh].join("|"),
-    }))
+    .map((r) => {
+      const canonicalZh = r.nameZh!;
+      return {
+        country_iso2: r.country,
+        name: r.rawName,
+        alt_en: [...r.altEn].join("|"),
+        alt_zh: [canonicalZh, ...[...r.altZh].filter((alias) => alias !== canonicalZh)].join("|"),
+      };
+    })
     .sort((a, b) => a.country_iso2.localeCompare(b.country_iso2) || a.name.localeCompare(b.name));
 
   const csv = Papa.unparse(rows, { header: true, columns: ["country_iso2", "name", "alt_en", "alt_zh"] });
