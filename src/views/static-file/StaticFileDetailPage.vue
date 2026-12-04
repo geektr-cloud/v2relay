@@ -88,21 +88,21 @@ const onRemoved = () => {
     @retry="void reload()"
   >
     <template #actions>
-      <template v-if="item">
-        <IconBtn
-          :icon="Edit"
-          variant="secondary"
-          :aria-label="`编辑静态文件 ${item.name}`"
-          :title="`编辑静态文件 ${item.name}`"
-          @click="update(item.id)"
-        />
-        <RemovalButton
-          :ctx="removal"
-          :message="`确定删除静态文件 ${item.name}？不可恢复。`"
-          :trigger-label="`删除静态文件 ${item.name}`"
-          @removed="onRemoved"
-        />
-      </template>
+      <IconBtn
+        v-if="item"
+        :icon="Edit"
+        variant="secondary"
+        :aria-label="`编辑静态文件 ${item.name}`"
+        :title="`编辑静态文件 ${item.name}`"
+        @click="update(item.id)"
+      />
+      <RemovalButton
+        v-show="item"
+        :ctx="removal"
+        :message="`确定删除静态文件 ${item?.name}？不可恢复。`"
+        :trigger-label="`删除静态文件 ${item?.name}`"
+        @removed="onRemoved"
+      />
     </template>
 
     <template v-if="item">

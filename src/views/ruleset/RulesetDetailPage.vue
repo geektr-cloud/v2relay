@@ -37,21 +37,21 @@ const onRemoved = () => {
     @retry="void reload()"
   >
     <template #actions>
-      <template v-if="item">
-        <IconBtn
-          :icon="Edit"
-          variant="secondary"
-          :aria-label="`编辑规则集 ${item.name}`"
-          :title="`编辑规则集 ${item.name}`"
-          @click="update(item.id)"
-        />
-        <RemovalButton
-          :ctx="removal"
-          :message="`确定删除规则集 ${item.name}？不可恢复。`"
-          :trigger-label="`删除规则集 ${item.name}`"
-          @removed="onRemoved"
-        />
-      </template>
+      <IconBtn
+        v-if="item"
+        :icon="Edit"
+        variant="secondary"
+        :aria-label="`编辑规则集 ${item.name}`"
+        :title="`编辑规则集 ${item.name}`"
+        @click="update(item.id)"
+      />
+      <RemovalButton
+        v-show="item"
+        :ctx="removal"
+        :message="`确定删除规则集 ${item?.name}？不可恢复。`"
+        :trigger-label="`删除规则集 ${item?.name}`"
+        @removed="onRemoved"
+      />
     </template>
 
     <template v-if="item">

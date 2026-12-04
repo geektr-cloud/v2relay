@@ -35,15 +35,22 @@ const onRemoved = () => {
     @retry="void reload()"
   >
     <template #actions>
-      <template v-if="item">
-        <IconBtn :icon="Edit" variant="secondary" aria-label="编辑提供商" title="编辑提供商" @click="update(item.id)" />
-        <RemovalButton
-          :ctx="removal"
-          message="确定删除此提供商？不可恢复。"
-          trigger-label="删除提供商"
-          @removed="onRemoved"
-        />
-      </template>
+      <IconBtn
+        v-if="item"
+        :icon="Edit"
+        variant="secondary"
+        aria-label="编辑提供商"
+        title="编辑提供商"
+        @click="update(item.id)"
+      />
+      <!-- v-show 保持组件挂载，确保缓存移除详情项后仍能触发 removed 导航。 -->
+      <RemovalButton
+        v-show="item"
+        :ctx="removal"
+        message="确定删除此提供商？不可恢复。"
+        trigger-label="删除提供商"
+        @removed="onRemoved"
+      />
     </template>
 
     <template v-if="item">
