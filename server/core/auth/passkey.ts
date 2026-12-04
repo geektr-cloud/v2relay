@@ -4,8 +4,7 @@ import { createPasskeyCredentialStore, createPasskeyRoutes, type PasskeyCredenti
 import { allowsAnonymousRegistration, type PasskeyConfiguration } from "./passkey-credential";
 import { readPasskeyConfiguration } from "./passkey-storage";
 import { forwardAuthRequest } from "./forward";
-import { ADMIN_CAPABILITY } from "./identity";
-import { authPublicOrigin, getAuthSecret, getAuthSession, hasAdminSession } from "./session";
+import { ADMIN_CAPABILITY, authPublicOrigin, getAuthSecret, getAuthSession, hasAdminSession } from "./session";
 
 export const PASSKEY_MOUNT_PATH = "/api/auth/passkey";
 

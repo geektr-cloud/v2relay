@@ -21,6 +21,7 @@ const { buildPubKeyCredentialProofMessage } = await import(
 const state = await mkdtemp(join(tmpdir(), "v2relay-worker-smoke-"));
 const logPath = join(tmpdir(), `v2relay-worker-smoke-${process.pid}-${Date.now()}.log`);
 const testSessionSecret = "v2relay-local-session-secret-only";
+const adminCapability = "passkey:admin-capability";
 const publicOrigin = "https://example.com";
 const missingId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const fixtureBody = "v2relay local worker smoke\n";
@@ -238,8 +239,8 @@ async function publicRequest(path, options) {
   return { response, text };
 }
 
-function smokeSessionCookie() {
-  const value = "s1.passkey:admin-capability";
+function smokeSessionCookie(identity = adminCapability) {
+  const value = `s1.${identity}`;
   const signature = createHmac("sha256", testSessionSecret).update(value).digest("base64");
   return `__Host-acrux_session=${encodeURIComponent(`${value}.${signature}`)}`;
 }
@@ -330,9 +331,22 @@ try {
 
   cookie = smokeSessionCookie();
   sensitiveValues.add(cookie);
+  const nonCapabilityCookie = smokeSessionCookie(`${adminCapability}:extra`);
+  sensitiveValues.add(nonCapabilityCookie);
   const me = await jsonRequest("/api/auth/me", { authenticated: false, headers: { cookie } });
   assert.equal(me.response.status, 200, "local smoke session status");
   assert.deepEqual(me.data, { authenticated: true }, "local smoke admin capability");
+  const nonCapabilityMe = await jsonRequest("/api/auth/me", {
+    authenticated: false,
+    headers: { cookie: nonCapabilityCookie },
+  });
+  assert.equal(nonCapabilityMe.response.status, 200, "signed non-capability session status");
+  assert.deepEqual(nonCapabilityMe.data, { authenticated: false }, "only the exact capability is authenticated");
+  const crossOriginMe = await jsonRequest("/api/auth/me", {
+    authenticated: false,
+    headers: { cookie, origin: baseUrl },
+  });
+  assert.deepEqual(crossOriginMe.data, { authenticated: true }, "session status GET does not require Origin");
 
   const legacyLogin = await publicRequest("/api/auth/login", {
     method: "POST",
@@ -484,12 +498,138 @@ try {
     "automation bearer cannot register passkeys with a session fallback",
   );
 
-  const missingOrigin = await publicRequest("/api/providers", {
-    method: "POST",
-    headers: { cookie, "content-type": "application/json" },
-    body: JSON.stringify({ name: "Missing Origin", url: "", syncTags: false }),
+  const validBearerMe = await jsonRequest("/api/auth/me", {
+    authenticated: false,
+    headers: { cookie, authorization: `Bearer ${managementApiToken}` },
   });
-  assert.equal(missingOrigin.response.status, 403, "session write requires an explicit same-origin Origin");
+  assert.equal(validBearerMe.response.status, 200, "valid Bearer reaches the auth mount");
+  assert.deepEqual(validBearerMe.data, { authenticated: false }, "valid Bearer never falls back to Session");
+  const invalidBearerMe = await jsonRequest("/api/auth/me", {
+    authenticated: false,
+    headers: { cookie, authorization: `Bearer ${previousManagementToken}` },
+  });
+  assert.equal(invalidBearerMe.response.status, 401, "invalid Bearer is rejected before the auth mount exclusion");
+  const nonBearerAuthorizationMe = await jsonRequest("/api/auth/me", {
+    authenticated: false,
+    headers: { cookie, authorization: "Basic YWRtaW46cGFzc3dvcmQ=" },
+  });
+  assert.equal(nonBearerAuthorizationMe.response.status, 401, "any Authorization header selects the Bearer path");
+
+  for (const [label, headers, expectedStatus] of [
+    ["admin Session", { cookie, origin: publicOrigin }, 200],
+    ["admin Session without Origin", { cookie }, 403],
+    ["admin Session with request Origin", { cookie, origin: baseUrl }, 403],
+    ["admin Session with malformed Origin", { cookie, origin: "not a URL" }, 403],
+    ["non-capability Session", { cookie: nonCapabilityCookie, origin: publicOrigin }, 200],
+    ["non-capability Session with cross Origin", { cookie: nonCapabilityCookie, origin: baseUrl }, 403],
+    [
+      "valid Bearer with admin Session",
+      { cookie, origin: publicOrigin, authorization: `Bearer ${managementApiToken}` },
+      200,
+    ],
+    [
+      "invalid Bearer with admin Session",
+      { cookie, origin: publicOrigin, authorization: `Bearer ${previousManagementToken}` },
+      401,
+    ],
+  ]) {
+    const logout = await jsonRequest("/api/auth/logout", {
+      method: "POST",
+      authenticated: false,
+      headers,
+    });
+    assert.equal(logout.response.status, expectedStatus, `${label} logout`);
+    if (expectedStatus === 200) {
+      assert.deepEqual(logout.data, { ok: true }, `${label} logout response`);
+      assert.match(
+        logout.response.headers.get("set-cookie") ?? "",
+        /__Host-acrux_session=/,
+        `${label} logout clears cookie`,
+      );
+    }
+  }
+
+  const sessionRegistrationBody = await createRegistration(passkeyCredential);
+  for (const [label, headers, expectedStatus] of [
+    ["admin Session", { cookie, origin: publicOrigin }, 200],
+    ["admin Session without Origin", { cookie }, 200],
+    ["admin Session with request Origin", { cookie, origin: baseUrl }, 403],
+    ["admin Session with malformed Origin", { cookie, origin: "not a URL" }, 403],
+    ["non-capability Session", { cookie: nonCapabilityCookie, origin: publicOrigin }, 401],
+    ["non-capability Session with cross Origin", { cookie: nonCapabilityCookie, origin: baseUrl }, 401],
+    ["missing credentials", { origin: publicOrigin }, 401],
+    [
+      "valid Bearer with admin Session",
+      { cookie, origin: publicOrigin, authorization: `Bearer ${managementApiToken}` },
+      401,
+    ],
+    [
+      "invalid Bearer with admin Session",
+      { cookie, origin: publicOrigin, authorization: `Bearer ${previousManagementToken}` },
+      401,
+    ],
+  ]) {
+    const passkeyRegistration = await jsonRequest("/api/auth/passkey/register/options", {
+      method: "POST",
+      authenticated: false,
+      headers,
+    });
+    assert.equal(passkeyRegistration.response.status, expectedStatus, `${label} Passkey registration`);
+    if (expectedStatus === 200) {
+      assert.equal(typeof passkeyRegistration.data?.challenge, "string", `${label} Passkey registration options`);
+    }
+
+    const pgpRegistration = await jsonRequest("/api/auth/pubkey/register", {
+      method: "POST",
+      body: sessionRegistrationBody,
+      authenticated: false,
+      headers,
+    });
+    assert.equal(pgpRegistration.response.status, expectedStatus, `${label} PGP registration`);
+    if (expectedStatus === 200) {
+      assert.deepEqual(
+        pgpRegistration.data,
+        { registered: true, id: passkeyCredential.id },
+        `${label} PGP idempotent registration`,
+      );
+    }
+  }
+
+  for (const [label, headers, expectedStatus] of [
+    ["admin Session without Origin", { cookie }, 403],
+    ["admin Session with request Origin", { cookie, origin: baseUrl }, 403],
+    ["admin Session with malformed Origin", { cookie, origin: "not a URL" }, 403],
+    ["non-capability Session", { cookie: nonCapabilityCookie, origin: publicOrigin }, 401],
+    ["non-capability Session without Origin", { cookie: nonCapabilityCookie }, 401],
+    [
+      "invalid Bearer with admin Session",
+      { cookie, origin: publicOrigin, authorization: `Bearer ${previousManagementToken}` },
+      401,
+    ],
+  ]) {
+    const write = await jsonRequest("/api/providers", {
+      method: "POST",
+      body: { name: label, url: "", syncTags: false },
+      authenticated: false,
+      headers,
+    });
+    assert.equal(write.response.status, expectedStatus, `${label} business write`);
+  }
+
+  const bearerCreatedProvider = await jsonRequest("/api/providers", {
+    method: "POST",
+    body: { name: "Bearer Origin bypass", url: "", syncTags: false },
+    bearer: true,
+    headers: { cookie, origin: baseUrl },
+  });
+  assert.equal(bearerCreatedProvider.response.status, 200, "valid Bearer business write ignores Session and Origin");
+  const bearerProviderId = bearerCreatedProvider.data?.id;
+  assert.equal(typeof bearerProviderId, "string", "Bearer business write created a Provider");
+  const bearerDeletedProvider = await jsonRequest(`/api/providers/${bearerProviderId}`, {
+    method: "DELETE",
+    bearer: true,
+  });
+  assert.equal(bearerDeletedProvider.response.status, 200, "valid Bearer business write does not require Origin");
 
   for (const [entity, label] of [
     ["providers", "Provider"],

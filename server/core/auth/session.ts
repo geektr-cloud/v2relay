@@ -2,10 +2,10 @@ import { env } from "cloudflare:workers";
 import type { Context } from "hono";
 import { createAuthSession, type AuthSession } from "@acrux/auth/server";
 import { getSetting, insertSettingIfAbsent } from "@server/core/settings/service";
-import { isAdminIdentity } from "./identity";
 import { createRetainedSingleflight } from "./singleflight";
 
-export { ADMIN_CAPABILITY } from "./identity";
+/** 唯一可管理后台的 opaque identity；其他有效签名 Session 也不能继承该能力。 */
+export const ADMIN_CAPABILITY = "passkey:admin-capability";
 
 const AUTH_SESSION_SECRET_KEY = "auth_session_secret";
 const AUTH_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -38,10 +38,10 @@ export const getAuthSecret = (): Promise<string> => loadAuthSecret();
 export const getAuthSession = (): Promise<AuthSession> => loadAuthSession();
 
 export const hasAdminSession = async (c: Context): Promise<boolean> => {
-  // Any explicit Bearer selects the automation path; it never falls back to a browser Session.
+  // Any explicit Authorization selects the automation path; it never falls back to a browser Session.
   if (c.req.header("authorization") !== undefined) return false;
   const session = await getAuthSession();
-  return isAdminIdentity(await session.get(c));
+  return (await session.get(c)) === ADMIN_CAPABILITY;
 };
 
 /** 显式公开 origin；生产必须配置，本地缺失时由协议层回退请求 origin。 */
@@ -49,3 +49,14 @@ const configuredPublicOrigin = env.PUBLIC_ORIGIN || undefined;
 
 /** 规范化为 `URL.origin`（尾斜杠、默认端口归一）。 */
 export const authPublicOrigin = configuredPublicOrigin ? new URL(configuredPublicOrigin).origin : undefined;
+
+/** Session 写操作必须显式携带同源 Origin；缺失、非法与跨域值都拒绝。 */
+export const hasExplicitSameOrigin = (c: Context): boolean => {
+  const origin = c.req.header("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === (authPublicOrigin ?? new URL(c.req.url).origin);
+  } catch {
+    return false;
+  }
+};
