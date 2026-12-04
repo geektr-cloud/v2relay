@@ -1,23 +1,23 @@
 import { createRouter, createWebHistory } from "vue-router";
-import LoginPage from "../views/auth/LoginPage.vue";
-import SettingPage from "../views/setting/SettingPage.vue";
-import ProviderPage from "../views/provider/ProviderPage.vue";
-import ProviderDetailPage from "../views/provider/ProviderDetailPage.vue";
-import SubscriptionPage from "../views/subscription/SubscriptionPage.vue";
-import SubscriptionDetailPage from "../views/subscription/SubscriptionDetailPage.vue";
-import TagPage from "../views/tag/TagPage.vue";
-import TagDetailPage from "../views/tag/TagDetailPage.vue";
-import NodePage from "../views/node/NodePage.vue";
-import NodeDetailPage from "../views/node/NodeDetailPage.vue";
-import SystemNoticePage from "../views/system-notice/SystemNoticePage.vue";
-import RulesetPage from "../views/ruleset/RulesetPage.vue";
-import RulesetDetailPage from "../views/ruleset/RulesetDetailPage.vue";
-import AppConfigPage from "../views/app-config/AppConfigPage.vue";
-import AppConfigDetailPage from "../views/app-config/AppConfigDetailPage.vue";
-import RoutePage from "../views/route/RoutePage.vue";
-import RouteDetailPage from "../views/route/RouteDetailPage.vue";
-import StaticFilePage from "../views/static-file/StaticFilePage.vue";
-import StaticFileDetailPage from "../views/static-file/StaticFileDetailPage.vue";
+const LoginPage = () => import("../views/auth/LoginPage.vue");
+const SettingPage = () => import("../views/setting/SettingPage.vue");
+const ProviderPage = () => import("../views/provider/ProviderPage.vue");
+const ProviderDetailPage = () => import("../views/provider/ProviderDetailPage.vue");
+const SubscriptionPage = () => import("../views/subscription/SubscriptionPage.vue");
+const SubscriptionDetailPage = () => import("../views/subscription/SubscriptionDetailPage.vue");
+const TagPage = () => import("../views/tag/TagPage.vue");
+const TagDetailPage = () => import("../views/tag/TagDetailPage.vue");
+const NodePage = () => import("../views/node/NodePage.vue");
+const NodeDetailPage = () => import("../views/node/NodeDetailPage.vue");
+const SystemNoticePage = () => import("../views/system-notice/SystemNoticePage.vue");
+const RulesetPage = () => import("../views/ruleset/RulesetPage.vue");
+const RulesetDetailPage = () => import("../views/ruleset/RulesetDetailPage.vue");
+const AppConfigPage = () => import("../views/app-config/AppConfigPage.vue");
+const AppConfigDetailPage = () => import("../views/app-config/AppConfigDetailPage.vue");
+const RoutePage = () => import("../views/route/RoutePage.vue");
+const RouteDetailPage = () => import("../views/route/RouteDetailPage.vue");
+const StaticFilePage = () => import("../views/static-file/StaticFilePage.vue");
+const StaticFileDetailPage = () => import("../views/static-file/StaticFileDetailPage.vue");
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

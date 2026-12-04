@@ -31,6 +31,9 @@ export default defineConfig({
       allow: [searchForWorkspaceRoot(process.cwd()), acruxRoot],
     },
   },
+  build: {
+    manifest: true,
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

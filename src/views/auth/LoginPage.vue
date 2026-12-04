@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { PasskeyRequestError, sanitizeNext, supportsPasskeys } from "@acrux/auth";
 import { Notice } from "@acrux/ui/display";
@@ -7,8 +7,9 @@ import { Button } from "@acrux/ui/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { Spinner } from "@acrux/ui/ui/spinner";
 import { useAuthStore } from "@/stores/auth";
-import PubKeyEnrollment from "./PubKeyEnrollment.vue";
 import { usePubKeyEnrollmentWorkflow } from "./pubkey-enrollment";
+
+const PubKeyEnrollment = defineAsyncComponent(() => import("./PubKeyEnrollment.vue"));
 
 const route = useRoute();
 const router = useRouter();

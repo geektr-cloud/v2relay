@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import YAML from "yaml";
 import { useClipboard } from "@vueuse/core";
 import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
@@ -36,7 +35,10 @@ const copyAs = async (format: "url" | "clash" | "v2ray") => {
   if (format === "url") value = current.toUrl();
   if (format === "clash") {
     const clash = current.toClash();
-    if (clash) value = YAML.stringify(clash);
+    if (clash) {
+      const { stringify } = await import("yaml");
+      value = stringify(clash);
+    }
   }
   if (format === "v2ray") {
     const v2ray = current.toV2Ray();

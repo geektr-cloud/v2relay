@@ -12,8 +12,8 @@ import { Button } from "@acrux/ui/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { client, throwIfUnauthorized } from "@/utils/api";
 import { useAppConfigStore } from "@/stores/app-configs";
-import NodeFilter from "@/views/node/NodeFilter.vue";
-import RoutesConfig from "./RoutesConfig.vue";
+import NodeFilterSummary from "@/views/node/NodeFilterSummary.vue";
+import RoutesConfigSummary from "./RoutesConfigSummary.vue";
 import { appConfigClashImportUrl, appConfigSubscriptionUrl } from "./urls";
 
 const id = useRouteParams<string>("id");
@@ -170,7 +170,7 @@ const onRemoved = () => {
               <QrBtn :value="importUrl" small label="查看 Clash 导入链接二维码" modal-title="Clash 导入链接" />
             </DataItem>
             <DataItem label="节点筛选">
-              <NodeFilter :model-value="item.nodeFilter" :editable="false" />
+              <NodeFilterSummary :filter="item.nodeFilter" />
             </DataItem>
           </DataView>
         </CardContent>
@@ -190,7 +190,7 @@ const onRemoved = () => {
           <CardTitle class="text-base">配置</CardTitle>
         </CardHeader>
         <CardContent>
-          <RoutesConfig :model-value="item.config" :editable="false" />
+          <RoutesConfigSummary :model-value="item.config" />
         </CardContent>
       </Card>
 
