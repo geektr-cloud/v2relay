@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f2c58b77-b689-4cb3-869c-9cdc942d8214",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/candidate.json",
+  "output": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+  "specification": {
+    "sha256": "d017cec1d92ea6e3504b401a8efb52d05b2e75f1f9be42b9d2305006990daac2",
+    "bytes": 24033
+  },
+  "artifact": {
+    "sha256": "27d51c79bfadb13bdf7532df749855cacd96154ab43d60ea22a5168149a7b4fb",
+    "bytes": 1013074
+  }
+}

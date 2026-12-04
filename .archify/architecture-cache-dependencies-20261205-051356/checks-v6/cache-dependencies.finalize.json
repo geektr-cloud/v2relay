@@ -1,0 +1,1503 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-04T23:41:42.007Z",
+  "specification": {
+    "path": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/candidate.json",
+    "sha256": "d017cec1d92ea6e3504b401a8efb52d05b2e75f1f9be42b9d2305006990daac2",
+    "bytes": 24033
+  },
+  "artifact": {
+    "path": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+    "sha256": "27d51c79bfadb13bdf7532df749855cacd96154ab43d60ea22a5168149a7b4fb",
+    "bytes": 1013074
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/home/geektr/.local/share/mise/installs/node/26.14.0/bin/node",
+        "/home/geektr/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/candidate.json",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "d017cec1d92ea6e3504b401a8efb52d05b2e75f1f9be42b9d2305006990daac2",
+          "bytes": 24033
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1076,
+      "command": [
+        "/home/geektr/.local/share/mise/installs/node/26.14.0/bin/node",
+        "/home/geektr/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/candidate.json",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "f2c58b77-b689-4cb3-869c-9cdc942d8214",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/candidate.json",
+        "output": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+        "specification": {
+          "sha256": "d017cec1d92ea6e3504b401a8efb52d05b2e75f1f9be42b9d2305006990daac2",
+          "bytes": 24033
+        },
+        "artifact": {
+          "sha256": "27d51c79bfadb13bdf7532df749855cacd96154ab43d60ea22a5168149a7b4fb",
+          "bytes": 1013074
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "git@github.com:geektr-cloud/v2relay",
+          "revision": "294882746feacaef9eff5ba19e7455468180d400",
+          "references": 49,
+          "linkMode": "local-only"
+        },
+        "updateNotice": {
+          "embedded": true,
+          "installedVersion": "3.3.2",
+          "availableVersion": "3.3.4"
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 219,
+      "command": [
+        "/home/geektr/.local/share/mise/installs/node/26.14.0/bin/node",
+        "/home/geektr/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+        "artifact": {
+          "sha256": "27d51c79bfadb13bdf7532df749855cacd96154ab43d60ea22a5168149a7b4fb",
+          "bytes": 1013074
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 15,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 6.3,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6,
+            "maxBends": 4,
+            "routesOverSuggestedBends": 7,
+            "maxStretch": 1.444,
+            "routesOverSuggestedStretch": 1,
+            "minSegmentPx": 14,
+            "minInteriorSegmentPx": 32,
+            "shortSegmentCount": 2,
+            "shortEndpointSegmentCount": 2,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "from": "upstream",
+                  "to": "writer",
+                  "label": "",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "right": {
+                  "from": "upstream",
+                  "to": "staticfile",
+                  "label": "StaticFile cache miss / 过期回源",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "point": [
+                  317,
+                  93
+                ],
+                "sharedNode": "upstream"
+              },
+              {
+                "left": {
+                  "from": "upstream",
+                  "to": "staticfile",
+                  "label": "StaticFile cache miss / 过期回源",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "from": "writer",
+                  "to": "rawVersion",
+                  "label": "正文成功后生成新版本",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "point": [
+                  317,
+                  144
+                ]
+              },
+              {
+                "left": {
+                  "from": "upstream",
+                  "to": "staticfile",
+                  "label": "StaticFile cache miss / 过期回源",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "from": "rawVersion",
+                  "to": "rawR2",
+                  "label": "① await 新Blob → ② 推进游标",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "point": [
+                  317,
+                  273
+                ]
+              },
+              {
+                "left": {
+                  "from": "upstream",
+                  "to": "staticfile",
+                  "label": "StaticFile cache miss / 过期回源",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "from": "rawR2",
+                  "to": "parser",
+                  "label": "raw 内容",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  317,
+                  324
+                ]
+              },
+              {
+                "left": {
+                  "from": "writer",
+                  "to": "nodeD1",
+                  "label": "Subscription先提交D1",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "from": "rawCache",
+                  "to": "rawR2",
+                  "label": "",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "point": [
+                  604,
+                  280
+                ]
+              },
+              {
+                "left": {
+                  "from": "writer",
+                  "to": "nodeD1",
+                  "label": "Subscription先提交D1",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "from": "parsedCache",
+                  "to": "parsedR2",
+                  "label": "L1 miss → 查 L2；校验后回填",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "point": [
+                  604,
+                  724
+                ]
+              },
+              {
+                "left": {
+                  "from": "parsedCacher",
+                  "to": "compiler",
+                  "label": "已验证 Parsed Copy",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "right": {
+                  "from": "snapshot",
+                  "to": "compiler",
+                  "label": "仅miss读取全部Node并编译",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "point": [
+                  594,
+                  1611
+                ],
+                "sharedNode": "compiler"
+              },
+              {
+                "left": {
+                  "from": "parsedCacher",
+                  "to": "compiler",
+                  "label": "已验证 Parsed Copy",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "right": {
+                  "from": "fingerprint",
+                  "to": "publishCacher",
+                  "label": "",
+                  "collectionIndex": 19,
+                  "artifactIndex": 20
+                },
+                "point": [
+                  594,
+                  1173
+                ]
+              },
+              {
+                "left": {
+                  "from": "parsedCacher",
+                  "to": "compiler",
+                  "label": "已验证 Parsed Copy",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "right": {
+                  "from": "compiler",
+                  "to": "publishR2",
+                  "label": "复核代次不变后 await 写不可变产物",
+                  "collectionIndex": 23,
+                  "artifactIndex": 24
+                },
+                "point": [
+                  594,
+                  1547
+                ],
+                "sharedNode": "compiler"
+              },
+              {
+                "left": {
+                  "from": "parsedCacher",
+                  "to": "compiler",
+                  "label": "已验证 Parsed Copy",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "right": {
+                  "from": "publishCacher",
+                  "to": "client",
+                  "label": "GET正文 / HEAD无正文 / ETag 304",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "point": [
+                  594,
+                  1187
+                ]
+              },
+              {
+                "left": {
+                  "from": "parsedCacher",
+                  "to": "compiler",
+                  "label": "已验证 Parsed Copy",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "right": {
+                  "from": "lifecycle",
+                  "to": "publishR2",
+                  "label": "",
+                  "collectionIndex": 28,
+                  "artifactIndex": 29
+                },
+                "point": [
+                  594,
+                  1533
+                ]
+              },
+              {
+                "left": {
+                  "from": "snapshot",
+                  "to": "compiler",
+                  "label": "仅miss读取全部Node并编译",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "right": {
+                  "from": "compiler",
+                  "to": "publishR2",
+                  "label": "复核代次不变后 await 写不可变产物",
+                  "collectionIndex": 23,
+                  "artifactIndex": 24
+                },
+                "point": [
+                  586,
+                  1611
+                ],
+                "sharedNode": "compiler"
+              },
+              {
+                "left": {
+                  "from": "snapshot",
+                  "to": "compiler",
+                  "label": "仅miss读取全部Node并编译",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "right": {
+                  "from": "compiler",
+                  "to": "fingerprint",
+                  "label": "编译后复核；变化则丢弃或重试",
+                  "collectionIndex": 24,
+                  "artifactIndex": 25
+                },
+                "point": [
+                  304,
+                  1282
+                ],
+                "sharedNode": "compiler"
+              },
+              {
+                "left": {
+                  "from": "snapshot",
+                  "to": "compiler",
+                  "label": "仅miss读取全部Node并编译",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "right": {
+                  "from": "publishCacher",
+                  "to": "client",
+                  "label": "GET正文 / HEAD无正文 / ETag 304",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "point": [
+                  317,
+                  1455.7020410288674
+                ]
+              },
+              {
+                "left": {
+                  "from": "compiler",
+                  "to": "fingerprint",
+                  "label": "编译后复核；变化则丢弃或重试",
+                  "collectionIndex": 24,
+                  "artifactIndex": 25
+                },
+                "right": {
+                  "from": "publishCacher",
+                  "to": "client",
+                  "label": "GET正文 / HEAD无正文 / ETag 304",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "point": [
+                  304,
+                  1540
+                ]
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "from": "upstream",
+                  "to": "staticfile",
+                  "label": "StaticFile cache miss / 过期回源",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "bends": 4,
+                "stretch": 1.098
+              },
+              {
+                "relationship": {
+                  "from": "rawVersion",
+                  "to": "rawR2",
+                  "label": "① await 新Blob → ② 推进游标",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "bends": 3,
+                "stretch": 1.211
+              },
+              {
+                "relationship": {
+                  "from": "parsedVersion",
+                  "to": "parsedR2",
+                  "label": "写入独立 parsed key",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "bends": 3,
+                "stretch": 1.233
+              },
+              {
+                "relationship": {
+                  "from": "parsedCacher",
+                  "to": "compiler",
+                  "label": "已验证 Parsed Copy",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "bends": 4,
+                "stretch": 1.082,
+                "directCorridorBlockers": [
+                  {
+                    "id": "publishR2",
+                    "label": "L2 · R2 Published Artifact",
+                    "box": [
+                      610,
+                      1480,
+                      260,
+                      120
+                    ]
+                  },
+                  {
+                    "id": "publishCache",
+                    "label": "L1 · Cache API Published",
+                    "box": [
+                      610,
+                      1300,
+                      260,
+                      120
+                    ]
+                  },
+                  {
+                    "id": "publishCacher",
+                    "label": "cacher(publish) · read-through",
+                    "box": [
+                      610,
+                      1120,
+                      260,
+                      120
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "from": "snapshot",
+                  "to": "compiler",
+                  "label": "仅miss读取全部Node并编译",
+                  "collectionIndex": 17,
+                  "artifactIndex": 18
+                },
+                "bends": 4,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "from": "parsedVersion",
+                  "to": "fingerprint",
+                  "label": "每个Ruleset的Parsed内容哈希与有效期",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "bends": 3,
+                "stretch": 1.043
+              },
+              {
+                "relationship": {
+                  "from": "publishR2",
+                  "to": "compiler",
+                  "label": "仅 L2 miss 才编译",
+                  "collectionIndex": 22,
+                  "artifactIndex": 23
+                },
+                "bends": 2,
+                "stretch": 1.444
+              },
+              {
+                "relationship": {
+                  "from": "publishCacher",
+                  "to": "client",
+                  "label": "GET正文 / HEAD无正文 / ETag 304",
+                  "collectionIndex": 26,
+                  "artifactIndex": 27
+                },
+                "bends": 4,
+                "stretch": 1
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": null,
+            "requestedTargetMet": null,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "fingerprint"
+            },
+            "minimumSourceTextPx": 6,
+            "minimumProjectedTextPx": 6,
+            "semanticTextCount": 73
+          },
+          "issues": [
+            {
+              "severity": "info",
+              "code": "composition/label-arrowhead-mask",
+              "label": "L1 miss → 查 L2；校验后回填",
+              "labelRelationship": {
+                "from": "parsedCache",
+                "to": "parsedR2",
+                "label": "L1 miss → 查 L2；校验后回填",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "from": "parsedCache",
+                "to": "parsedR2",
+                "label": "L1 miss → 查 L2；校验后回填",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "labelRect": {
+                "x": 449.2,
+                "y": 704,
+                "width": 139.6,
+                "height": 14
+              },
+              "detail": "Label \"L1 miss → 查 L2；校验后回填\" covers an arrowhead of relationship \"parsedCache\" -> \"parsedR2\"."
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "f2c58b77-b689-4cb3-869c-9cdc942d8214"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 3084,
+      "command": [
+        "/home/geektr/.local/share/mise/installs/node/26.14.0/bin/node",
+        "/home/geektr/.agents/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+        "--json",
+        "--require-provenance",
+        "--out-dir",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/checks-v6"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "f2c58b77-b689-4cb3-869c-9cdc942d8214",
+        "artifact": {
+          "path": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+          "sha256": "27d51c79bfadb13bdf7532df749855cacd96154ab43d60ea22a5168149a7b4fb",
+          "bytes": 1013074
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "/home/geektr/.cache/ms-playwright/chromium-1055/chrome-linux/chrome"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 3450,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 2926,
+                "cardsPx": 356,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 3623,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 3065,
+                "cardsPx": 324,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 3623,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 3065,
+                "cardsPx": 324,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 3659,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1390,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 3022,
+                "cardsPx": 386,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 3450,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 2926,
+                "cardsPx": 356,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 3623,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 3065,
+                "cardsPx": 324,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 3623,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 3065,
+                "cardsPx": 324,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 3659,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1390,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 3022,
+                "cardsPx": 386,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 3450,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1376,
+              "diagramWidth": 1346,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 78,
+                "diagramChromePx": 78,
+                "svgPx": 2926,
+                "cardsPx": 356,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 3623,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 3065,
+                "cardsPx": 324,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 3623,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1410,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 86,
+                "diagramChromePx": 84,
+                "svgPx": 3065,
+                "cardsPx": 324,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 3659,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": null,
+              "readerOverflow": null,
+              "readerFit": "authored-height",
+              "diagramType": "architecture",
+              "documentScrollUnclipped": true,
+              "ok": true,
+              "readerWidth": 1440,
+              "diagramWidth": 1390,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 94,
+                "diagramChromePx": 94,
+                "svgPx": 3022,
+                "cardsPx": 386,
+                "viewBoxHeight": 2000
+              },
+              "viewBoxWidth": 920,
+              "minimumProjectedNodeTextPx": 6,
+              "minimumProjectedNonEdgeTextPx": 6,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "fingerprint"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "directory": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/checks-v6",
+          "receipt": "cache-dependencies.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/checks-v6/cache-dependencies.finalize.json",
+    "summaryReceipt": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/checks-v6/cache-dependencies.finalize-summary.json",
+    "browserCheckReceipt": "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/checks-v6/cache-dependencies.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "294882746feacaef9eff5ba19e7455468180d400",
+    "count": 49
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "/home/geektr/.local/share/mise/installs/node/26.14.0/bin/node",
+        "/home/geektr/.agents/skills/archify/bin/archify.mjs",
+        "start",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay",
+        "--ir",
+        "/home/geektr/projects/github.com/geektr-cloud/v2relay/.archify/architecture-cache-dependencies-20261205-051356/candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "finishedAt": "2026-12-04T23:41:46.532Z",
+  "durationMs": 4524,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.4",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "severity": "normal",
+    "summary": "Defaults Explainer to lightweight offer mode with opt-in proactive and opt-out on-demand, and links contributor card replies to archify.si.",
+    "checkedAt": "2026-12-04T21:48:14.853Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.2 → 3.3.4. A previous check at 2026-12-04T21:48:14.853Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+  }
+}

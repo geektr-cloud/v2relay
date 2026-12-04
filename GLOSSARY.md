@@ -16,6 +16,10 @@ _Avoid_: Provider、配置档案
 一个可独立筛选和输出的代理端点，通常由 **Subscription** 同步产生。
 _Avoid_: 订阅、代理组
 
+**NodeSet**:
+发布时作为整体参与 **AppConfig** 依赖指纹的全部 **Node** 集合；其 D1 代次随任意 Node 写入原子推进，不等于单个 Node 的稳定 UUID。
+_Avoid_: Node 版本、单个 Subscription
+
 **Tag**:
 通过名称和关键词匹配 **Node** 的用户定义标签。
 _Avoid_: 分组、地区
@@ -45,6 +49,14 @@ _Avoid_: 应用设置、Subscription
 **Parsed Copy**:
 **Ruleset** 经解析和归一化后形成的规则快照，供生成 **AppConfig** 时复用。
 _Avoid_: 原始规则、最终配置
+
+**Published Artifact**:
+由 **AppConfig**、有序 **Route**、**NodeSet** 代次及实际 **Parsed Copy** 内容哈希共同寻址的不可变 Clash YAML 与正文 SHA-256；R2 保存权威副本，Cache API 只作本地加速。
+_Avoid_: StaticFile、Subscription 原始快照
+
+**Cache Manifest**:
+外部资源在 R2 中的强一致当前指针，记录内容哈希、来源状态和绝对过期时间，并指向不可变正文对象；不是 Cache API 条目或 D1 业务行。
+_Avoid_: 缓存键、Published Artifact
 
 ## 分发与运维
 

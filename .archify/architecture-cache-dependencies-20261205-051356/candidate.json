@@ -1,0 +1,927 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "v2relay 缓存依赖关系",
+    "subtitle": "外部资源：cacher → Cache API → R2；不保留 isolate 结果；内部状态按完整依赖指纹零重编译",
+    "locale": "zh-CN",
+    "output": ".archify/architecture-cache-dependencies-20261205-051356/cache-dependencies.html",
+    "animation": "none",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "viewBox": [
+      920,
+      2000
+    ],
+    "repository": {
+      "url": "git@github.com:geektr-cloud/v2relay.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "294882746feacaef9eff5ba19e7455468180d400"
+    },
+    "views": [
+      {
+        "id": "externalRaw",
+        "label": "外部 Raw 读取链",
+        "focus": [
+          "upstream",
+          "writer",
+          "resourceD1",
+          "rawVersion",
+          "rawR2",
+          "rawCache",
+          "rawCacher"
+        ],
+        "note": "R2 是权威快照；Cache API 是本地易失层；版本化 key 避免全球旧缓存。"
+      },
+      {
+        "id": "parsedRuleset",
+        "label": "Ruleset Parsed Copy",
+        "focus": [
+          "rawR2",
+          "parser",
+          "parsedVersion",
+          "parsedR2",
+          "parsedCache",
+          "parsedCacher",
+          "compiler"
+        ],
+        "note": "parsed 使用独立命名空间，键覆盖 raw 内容哈希和解析器版本。"
+      },
+      {
+        "id": "appConfig",
+        "label": "AppConfig 零重编译",
+        "focus": [
+          "auth",
+          "client",
+          "snapshot",
+          "nodeD1",
+          "nodeSetVersion",
+          "parsedCacher",
+          "fingerprint",
+          "publishCacher",
+          "publishCache",
+          "publishR2",
+          "compiler"
+        ],
+        "note": "先鉴权再查缓存；命中只读依赖版本和产物，不重新编译。"
+      },
+      {
+        "id": "invalidation",
+        "label": "写后失效顺序",
+        "focus": [
+          "writer",
+          "resourceD1",
+          "rawVersion",
+          "rawR2",
+          "parsedVersion",
+          "parsedR2",
+          "nodeSetVersion",
+          "fingerprint",
+          "publishR2",
+          "lifecycle"
+        ],
+        "note": "先写新不可变对象，再推进权威游标；旧对象由 lifecycle 清理，不依赖 Cache API 全球删除。"
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [
+      30,
+      40
+    ],
+    "cols": 3,
+    "gapX": 30,
+    "gapY": 60,
+    "cellW": 260,
+    "cellH": 120
+  },
+  "components": [
+    {
+      "id": "upstream",
+      "type": "external",
+      "label": "上游 Subscription / Ruleset",
+      "sublabel": "有界回源 · 30 秒超时 · 失败保留旧快照",
+      "size": [
+        260,
+        120
+      ],
+      "row": 0,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/core/subscriptions/subscription-manager.ts",
+          "label": "Subscription 回源"
+        },
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "Ruleset 回源"
+        }
+      ]
+    },
+    {
+      "id": "writer",
+      "type": "backend",
+      "label": "同步 / 强制刷新 / 手工上传",
+      "sublabel": "同资源 singleflight；成功后才推进缓存版本",
+      "size": [
+        260,
+        120
+      ],
+      "row": 0,
+      "col": 1,
+      "sources": [
+        {
+          "path": "server/core/subscriptions/subscription-manager.ts",
+          "label": "Subscription 写入"
+        },
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "Ruleset 写入"
+        },
+        {
+          "path": "docs/adr/0007-resource-specific-kv-freshness.md",
+          "label": "独立新鲜度"
+        }
+      ]
+    },
+    {
+      "id": "resourceD1",
+      "type": "database",
+      "label": "D1 资源业务记录",
+      "sublabel": "配置与所有权；不能只用 updatedAt 代表远程正文版本",
+      "size": [
+        260,
+        120
+      ],
+      "row": 0,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/schema.ts",
+          "label": "资源行与updatedAt"
+        },
+        {
+          "path": "docs/adr/0007-resource-specific-kv-freshness.md",
+          "label": "当前缓存语义"
+        }
+      ]
+    },
+    {
+      "id": "rawVersion",
+      "type": "security",
+      "label": "Raw 版本游标",
+      "sublabel": "R2 current manifest：rawHash + cachedAt + 绝对expiresAt + 来源指纹",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 1,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/core/subscriptions/subscription-manager.ts",
+          "label": "现有快照元数据"
+        },
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "现有来源指纹"
+        }
+      ]
+    },
+    {
+      "id": "rawR2",
+      "type": "database",
+      "label": "L2 · R2 Raw Blob",
+      "sublabel": "权威持久快照；.gz不可变版本 key；等待写入完成",
+      "tag": "新增",
+      "emphasis": true,
+      "size": [
+        260,
+        120
+      ],
+      "row": 1,
+      "col": 1,
+      "sources": [
+        {
+          "path": "docs/adr/0007-resource-specific-kv-freshness.md",
+          "label": "替代KV的现行决策"
+        },
+        {
+          "path": "server/core/subscriptions/subscription-manager.ts",
+          "label": "Raw快照读取"
+        },
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "Raw规则读取"
+        }
+      ]
+    },
+    {
+      "id": "rawCache",
+      "type": "cloud",
+      "label": "L1 · Cache API Raw",
+      "sublabel": "数据中心本地；GET URL path 携带确定性哈希",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 1,
+      "col": 2,
+      "sources": [
+        {
+          "path": "docs/adr/0007-resource-specific-kv-freshness.md",
+          "label": "资源独立新鲜度"
+        }
+      ]
+    },
+    {
+      "id": "rawCacher",
+      "type": "backend",
+      "label": "cacher(raw) · read-through",
+      "sublabel": "仅 in-flight singleflight；完成值不留内存；失败立即逐出",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 2,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/core/subscriptions/subscription-manager.ts",
+          "label": "Raw消费入口"
+        },
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "Raw消费入口"
+        }
+      ]
+    },
+    {
+      "id": "nodeD1",
+      "type": "database",
+      "label": "D1 Node 物化",
+      "sublabel": "Subscription 先在原子 db.batch 整体替换，再发布缓存",
+      "size": [
+        260,
+        120
+      ],
+      "row": 4,
+      "col": 0,
+      "sources": [
+        {
+          "path": "docs/adr/0006-materialized-subscription-nodes.md",
+          "label": "Node原子替换"
+        },
+        {
+          "path": "server/core/subscriptions/subscription-manager.ts",
+          "label": "物化顺序"
+        }
+      ]
+    },
+    {
+      "id": "parser",
+      "type": "backend",
+      "label": "Ruleset Parser",
+      "sublabel": "仅 parsed 未命中时执行；解析、归一化、Schema 校验",
+      "size": [
+        260,
+        120
+      ],
+      "row": 2,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "Parsed Copy构建"
+        },
+        {
+          "path": "docs/adr/0009-parsed-rulesets-and-inline-providers.md",
+          "label": "有损转换语义"
+        }
+      ]
+    },
+    {
+      "id": "parsedVersion",
+      "type": "security",
+      "label": "Parsed 确定性键",
+      "sublabel": "sha256(parsed:v1 + id + rawHash + parsedContentHash + parserVersion)",
+      "tag": "新增；不是 raw 命名空间",
+      "size": [
+        260,
+        120
+      ],
+      "row": 3,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "sourceFingerprint"
+        },
+        {
+          "path": "docs/adr/0009-parsed-rulesets-and-inline-providers.md",
+          "label": "Parsed Copy"
+        }
+      ]
+    },
+    {
+      "id": "parsedR2",
+      "type": "database",
+      "label": "L2 · R2 Parsed Copy",
+      "sublabel": "gzip不可变副本 + current manifest；独立绝对expiresAt，不沿用raw时间",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 3,
+      "col": 1,
+      "sources": [
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "当前Parsed Copy"
+        },
+        {
+          "path": "docs/adr/0007-resource-specific-kv-freshness.md",
+          "label": "副本失效语义"
+        }
+      ]
+    },
+    {
+      "id": "parsedCache",
+      "type": "cloud",
+      "label": "L1 · Cache API Parsed",
+      "sublabel": "加速重复读取；淘汰或 miss 时回 R2，不充当权威存储",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 3,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "Parsed读取"
+        }
+      ]
+    },
+    {
+      "id": "parsedCacher",
+      "type": "backend",
+      "label": "cacher(parsed) · read-through",
+      "sublabel": "仅合并同 key 在途解析；不在 isolate 保留已验证对象",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 4,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/core/rulesets/ruleset-manager.ts",
+          "label": "Parsed Schema校验"
+        },
+        {
+          "path": "docs/adr/0009-parsed-rulesets-and-inline-providers.md",
+          "label": "Parsed Copy消费者"
+        }
+      ]
+    },
+    {
+      "id": "snapshot",
+      "type": "database",
+      "label": "D1 AppConfig 发布输入",
+      "sublabel": "AppConfig/Route/Ruleset小行每次读取；全部Node正文仅编译miss读取",
+      "size": [
+        260,
+        120
+      ],
+      "row": 6,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/core/app-configs/publishing/d1-snapshot.ts",
+          "label": "生产D1快照"
+        },
+        {
+          "path": "server/core/app-configs/publishing/snapshot.ts",
+          "label": "依赖聚合"
+        },
+        {
+          "path": "server/schema.ts",
+          "label": "现有行无完整版本字段"
+        }
+      ]
+    },
+    {
+      "id": "nodeSetVersion",
+      "type": "database",
+      "label": "D1 NodeSet 代次（新增）",
+      "sublabel": "Node CRUD/物化在同一D1写单元递增；命中无需读取全部Node",
+      "tag": "推荐初版最小版本改造",
+      "size": [
+        260,
+        120
+      ],
+      "row": 5,
+      "col": 1,
+      "sources": [
+        {
+          "path": "server/core/nodes/batch-update.ts",
+          "label": "Node原子整体替换"
+        },
+        {
+          "path": "server/core/nodes/routes.ts",
+          "label": "手工Node CRUD"
+        },
+        {
+          "path": "docs/adr/0006-materialized-subscription-nodes.md",
+          "label": "D1提交边界"
+        }
+      ]
+    },
+    {
+      "id": "fingerprint",
+      "type": "security",
+      "label": "AppConfig 完整依赖指纹",
+      "sublabel": "AppConfig/Route规范哈希 + NodeSet代次 + Parsed内容哈希 + compiler版本",
+      "tag": "新增；变更即换 key",
+      "emphasis": true,
+      "size": [
+        260,
+        120
+      ],
+      "row": 6,
+      "col": 1,
+      "sources": [
+        {
+          "path": "server/core/app-configs/publishing/snapshot.ts",
+          "label": "所有发布输入"
+        },
+        {
+          "path": "server/core/app-configs/publishing/clash.ts",
+          "label": "编译与序列化"
+        },
+        {
+          "path": "docs/adr/0012-clash-revalidation-protocol.md",
+          "label": "当前每次完整生成"
+        }
+      ]
+    },
+    {
+      "id": "compiler",
+      "type": "backend",
+      "label": "Clash Compiler（仅 miss）",
+      "sublabel": "Route展开 + 规则聚合 + YAML序列化 + 正文SHA-256",
+      "size": [
+        260,
+        120
+      ],
+      "row": 9,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/core/app-configs/publishing/clash.ts",
+          "label": "编译与ETag"
+        },
+        {
+          "path": "docs/adr/0012-clash-revalidation-protocol.md",
+          "label": "现行生成协议"
+        }
+      ]
+    },
+    {
+      "id": "publishR2",
+      "type": "database",
+      "label": "L2 · R2 Published Artifact",
+      "sublabel": "YAML bytes + SHA-256 ETag + 响应头；不可变指纹 key",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 8,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/core/app-configs/publishing/clash.ts",
+          "label": "发布表示与ETag"
+        },
+        {
+          "path": "docs/adr/0012-clash-revalidation-protocol.md",
+          "label": "GET/HEAD/304契约"
+        }
+      ]
+    },
+    {
+      "id": "publishCache",
+      "type": "cloud",
+      "label": "L1 · Cache API Published",
+      "sublabel": "完整Artifact值；公开与预览使用不同入口/命名空间",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 7,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/core/app-configs/publish.ts",
+          "label": "预览与公开统一入口"
+        },
+        {
+          "path": "server/core/app-configs/publishing/clash.ts",
+          "label": "公开响应"
+        }
+      ]
+    },
+    {
+      "id": "publishCacher",
+      "type": "backend",
+      "label": "cacher(publish) · read-through",
+      "sublabel": "仅合并同 key 在途编译；读取Artifact后每次新建Response",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 6,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/core/app-configs/publishing/clash.ts",
+          "label": "Response构造"
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Subscription Token / Admin 鉴权",
+      "sublabel": "必须先通过，再查询内部缓存；Token 不进入产物 key",
+      "emphasis": true,
+      "size": [
+        260,
+        120
+      ],
+      "row": 7,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/index.ts",
+          "label": "公开Token验证与路由"
+        },
+        {
+          "path": "server/core/app-configs/publish.ts",
+          "label": "管理预览入口"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Clash Client · GET / HEAD / 304",
+      "sublabel": "保持正文SHA-256强ETag和profile-update-interval协议",
+      "size": [
+        260,
+        120
+      ],
+      "row": 8,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/core/app-configs/publishing/clash.ts",
+          "label": "GET/HEAD/304"
+        },
+        {
+          "path": "docs/adr/0012-clash-revalidation-protocol.md",
+          "label": "外部协议"
+        }
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "type": "cloud",
+      "label": "AppConfig 旧产物回收",
+      "sublabel": "新hash写入后waitUntil清理同ID超过1小时的旧对象；失败只影响存储用量",
+      "tag": "新增",
+      "size": [
+        260,
+        120
+      ],
+      "row": 8,
+      "col": 1,
+      "sources": [
+        {
+          "path": "docs/adr/0007-resource-specific-kv-freshness.md",
+          "label": "新鲜度仍由应用负责"
+        }
+      ]
+    },
+    {
+      "id": "staticfile",
+      "type": "cloud",
+      "label": "StaticFile · 仅 Cache API",
+      "sublabel": "删除KV、不进R2；miss/淘汰/过期回源；保留SHA-256与安全下载头",
+      "size": [
+        260,
+        120
+      ],
+      "row": 2,
+      "col": 1,
+      "sources": [
+        {
+          "path": "server/core/static-files/static-file-manager.ts",
+          "label": "StaticFile快照"
+        },
+        {
+          "path": "docs/adr/0007-resource-specific-kv-freshness.md",
+          "label": "StaticFile新鲜度"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "外部资源：Raw 与 Parsed Copy",
+      "wraps": [
+        "upstream",
+        "writer",
+        "resourceD1",
+        "rawVersion",
+        "rawR2",
+        "rawCache",
+        "rawCacher",
+        "staticfile",
+        "nodeD1",
+        "parser",
+        "parsedVersion",
+        "parsedR2",
+        "parsedCache",
+        "parsedCacher"
+      ],
+      "pad": 24
+    },
+    {
+      "kind": "region",
+      "label": "内部状态：AppConfig 发布产物",
+      "wraps": [
+        "snapshot",
+        "nodeSetVersion",
+        "fingerprint",
+        "compiler",
+        "publishR2",
+        "publishCache",
+        "publishCacher",
+        "auth",
+        "client",
+        "lifecycle"
+      ],
+      "pad": 24
+    }
+  ],
+  "connections": [
+    {
+      "from": "upstream",
+      "to": "writer",
+      "route": "auto"
+    },
+    {
+      "from": "upstream",
+      "to": "staticfile",
+      "label": "StaticFile cache miss / 过期回源",
+      "route": "auto"
+    },
+    {
+      "from": "resourceD1",
+      "to": "writer",
+      "route": "auto"
+    },
+    {
+      "from": "writer",
+      "to": "nodeD1",
+      "label": "Subscription先提交D1",
+      "route": "auto"
+    },
+    {
+      "from": "writer",
+      "to": "rawVersion",
+      "label": "正文成功后生成新版本",
+      "route": "auto",
+      "emphasis": true
+    },
+    {
+      "from": "rawVersion",
+      "to": "rawR2",
+      "label": "① await 新Blob → ② 推进游标",
+      "route": "auto",
+      "emphasis": true
+    },
+    {
+      "from": "rawCacher",
+      "to": "rawCache",
+      "label": "cacher → 查 L1",
+      "route": "auto"
+    },
+    {
+      "from": "rawCache",
+      "to": "rawR2",
+      "route": "auto"
+    },
+    {
+      "from": "rawR2",
+      "to": "parser",
+      "label": "raw 内容",
+      "route": "auto"
+    },
+    {
+      "from": "parser",
+      "to": "parsedVersion",
+      "label": "rawHash + parserVersion",
+      "route": "auto"
+    },
+    {
+      "from": "parsedVersion",
+      "to": "parsedR2",
+      "label": "写入独立 parsed key",
+      "route": "auto",
+      "emphasis": true
+    },
+    {
+      "from": "parsedCacher",
+      "to": "parsedCache",
+      "label": "cacher → 查 L1",
+      "route": "auto"
+    },
+    {
+      "from": "parsedCache",
+      "to": "parsedR2",
+      "label": "L1 miss → 查 L2；校验后回填",
+      "route": "auto"
+    },
+    {
+      "from": "parsedCacher",
+      "to": "compiler",
+      "label": "已验证 Parsed Copy",
+      "route": "auto"
+    },
+    {
+      "from": "nodeD1",
+      "to": "nodeSetVersion",
+      "label": "同一D1 batch/触发器递增代次",
+      "route": "auto",
+      "emphasis": true
+    },
+    {
+      "from": "nodeSetVersion",
+      "to": "fingerprint",
+      "label": "一个全局NodeSet版本",
+      "route": "auto"
+    },
+    {
+      "from": "snapshot",
+      "to": "fingerprint",
+      "route": "auto"
+    },
+    {
+      "from": "snapshot",
+      "to": "compiler",
+      "label": "仅miss读取全部Node并编译",
+      "route": "auto"
+    },
+    {
+      "from": "parsedVersion",
+      "to": "fingerprint",
+      "label": "每个Ruleset的Parsed内容哈希与有效期",
+      "route": "auto",
+      "variant": "dashed"
+    },
+    {
+      "from": "fingerprint",
+      "to": "publishCacher",
+      "route": "auto"
+    },
+    {
+      "from": "publishCacher",
+      "to": "publishCache",
+      "label": "cacher → 查 L1",
+      "route": "auto"
+    },
+    {
+      "from": "publishCache",
+      "to": "publishR2",
+      "label": "L1 miss → 查 L2",
+      "route": "auto"
+    },
+    {
+      "from": "publishR2",
+      "to": "compiler",
+      "label": "仅 L2 miss 才编译",
+      "route": "auto",
+      "fromSide": "right",
+      "toSide": "right",
+      "emphasis": true
+    },
+    {
+      "from": "compiler",
+      "to": "publishR2",
+      "label": "复核代次不变后 await 写不可变产物",
+      "route": "auto",
+      "fromSide": "left",
+      "toSide": "left",
+      "emphasis": true
+    },
+    {
+      "from": "compiler",
+      "to": "fingerprint",
+      "label": "编译后复核；变化则丢弃或重试",
+      "route": "auto",
+      "variant": "dashed"
+    },
+    {
+      "from": "auth",
+      "to": "snapshot",
+      "label": "先鉴权，再读取依赖与计算指纹",
+      "route": "auto",
+      "emphasis": true
+    },
+    {
+      "from": "publishCacher",
+      "to": "client",
+      "label": "GET正文 / HEAD无正文 / ETag 304",
+      "route": "auto"
+    },
+    {
+      "from": "client",
+      "to": "auth",
+      "label": "/sub/:token 或管理预览",
+      "route": "auto"
+    },
+    {
+      "from": "lifecycle",
+      "to": "publishR2",
+      "route": "auto",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "统一 cacher 语义（已确认）",
+      "items": [
+        "hasher 只产生确定性版本键；Worker 中 fn 与返回值为 async。",
+        "不做完成值内存缓存；仅同 key in-flight singleflight，rejected Promise 立即逐出。",
+        "Cache/R2 保存不可变 bytes / JSON / Artifact；不跨请求复用 Response 或 body stream。",
+        "Cache API key 是内部 GET Request URL；哈希进入 path，不把裸 SHA-256 当 Request key。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "“零计算”的可验证边界",
+      "items": [
+        "Cache API 命中：鉴权与依赖指纹之后，无 R2 读取、规则解析、Route展开或YAML序列化。",
+        "R2 命中：允许读取、反序列化和构造新 Response，但不执行 Clash 编译。",
+        "仍需 Token 验证、D1 依赖读取、指纹哈希和 GET/HEAD/304 判断；不能牺牲失效正确性。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "新鲜度与一致性不变量",
+      "items": [
+        "Subscription 仍是无TTL稳定快照；手工/无URL快照必须迁移，不能靠回源重建。",
+        "Ruleset raw/Parsed各有独立绝对expiresAt；maxAge只是回源门槛，不等于对象寿命。",
+        "StaticFile 仅以Cache API保存，接受本地淘汰和版本不敏感；force绕过读缓存并回源。",
+        "Cache API只写剩余TTL；R2权威写入await；不可变key优先于delete。"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "AppConfig 正确性保护",
+      "items": [
+        "引用Ruleset在必要重建后仍缺失、损坏或不可用时，管理预览和公开/sub统一安全503，不交付或缓存降级YAML。",
+        "每次产物命中前都重新验证Parsed Copy，因此产物无需独立TTL；重新验证后内容相同可复用正文与ETag。",
+        "编译前后依赖指纹不一致则不发布；Node排序增加确定性ID tie-breaker。",
+        "ETag仍是最终YAML SHA-256；name/overrideName属于响应metadata，不必强迫重编正文。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "已确认的范围与迁移",
+      "items": [
+        "外部游标用R2 manifest；内部新增NodeSet代次，小行规范哈希，不建反向索引。",
+        "接受零重编译边界；不建设完成值LRU，只保留在途singleflight。",
+        "本地验证后运行手工脚本：Subscription/Ruleset迁入R2，StaticFile旧KV直接删除。",
+        "不实现生产双读回写；脚本按已知前缀allowlist操作，不清空整个KV namespace。"
+      ]
+    }
+  ]
+}
