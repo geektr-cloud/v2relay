@@ -18,9 +18,13 @@
 		}
 	],
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false
+		}
 	},
-	"upload_source_maps": false,
+	"upload_source_maps": true,
 	"vars": {
 		"PUBLIC_ORIGIN": "https://v2relay.geektr.cloud",
 		"INITIAL_PUBLIC_KEY": "github:geektheripper"
