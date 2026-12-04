@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type Equals, assert } from "tsafe";
 import type { staticFile as staticFileTable } from "@server/schema";
+import { trimmedHttpUrl } from "@server/utils/http-url-schema";
 
 const id = z.uuid();
 const name = z
@@ -14,7 +15,7 @@ const name = z
   .refine((s) => !s.endsWith("/sha256"), {
     message: "name cannot end with '/sha256'",
   });
-const url = z.string().trim().url();
+const url = trimmedHttpUrl;
 const expire = z.number().int().min(60);
 
 export const staticFile = z.object({ id, name, url, expire });

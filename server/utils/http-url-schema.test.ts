@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { provider } from "@server/core/providers/schema";
 import { ruleset } from "@server/core/rulesets/schema";
 import { subscription } from "@server/core/subscriptions/schema";
+import { staticFile } from "@server/core/static-files/schema";
 
 const urls = [
   ["provider", provider.shape.url],
   ["ruleset", ruleset.shape.url],
   ["subscription", subscription.shape.urls.element],
+  ["static file", staticFile.shape.url],
 ] as const;
 
 describe("client-safe upstream URL schemas", () => {

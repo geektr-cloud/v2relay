@@ -35,4 +35,28 @@ describe("public StaticFile body response", () => {
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("content-security-policy")).toBe("sandbox; default-src 'none'");
   });
+
+  it("returns a bodyless 304 with download isolation and the strong validator", async () => {
+    const original = new Response("geosite data\n", {
+      headers: {
+        "content-type": "application/octet-stream",
+        "content-length": "13",
+        etag: '"cached-etag"',
+        "cache-control": "public, max-age=60",
+      },
+    });
+    const request = new Request("https://example.com/files/geosite.dat", {
+      headers: { "if-none-match": '"another-etag", W/"cached-etag"' },
+    });
+
+    const response = createPublicStaticFileBodyResponse(original, request);
+
+    expect(response.status).toBe(304);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("etag")).toBe('"cached-etag"');
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(response.headers.get("content-length")).toBeNull();
+    expect(response.headers.get("content-disposition")).toBe("attachment");
+    expect(response.headers.get("content-security-policy")).toBe("sandbox; default-src 'none'");
+  });
 });

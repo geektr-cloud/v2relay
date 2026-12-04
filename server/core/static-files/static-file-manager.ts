@@ -1,8 +1,11 @@
 import { env } from "cloudflare:workers";
 import { HttpErr } from "@acrux/server";
+import { fetchBounded } from "@server/utils/bounded-fetch";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36";
+
+export const MAX_STATIC_FILE_BYTES = 32 * 1024 * 1024;
 
 export type StaticFileCacheStatus = {
   sourceUrl: string;
@@ -12,13 +15,30 @@ export type StaticFileCacheStatus = {
   sha256: string;
 };
 
+type RefreshResult = { response: Response; cacheStatus: StaticFileCacheStatus };
+type StaticFileSnapshot = { body: ArrayBuffer; cacheStatus: StaticFileCacheStatus };
+
 const kvKey = (id: string): string => `static-file:${id}`;
+
+const refreshes = new Map<string, Promise<StaticFileSnapshot>>();
 
 type StaticFileRef = { id: string; url: string; expire: number };
 
 async function sha256Hex(buf: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", buf);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function createRefreshResult(snapshot: StaticFileSnapshot): RefreshResult {
+  const { body, cacheStatus } = snapshot;
+  const response = new Response(body, {
+    headers: {
+      "content-type": cacheStatus.contentType,
+      "content-length": String(cacheStatus.size),
+      etag: `"${cacheStatus.sha256}"`,
+    },
+  });
+  return { response, cacheStatus };
 }
 
 export class StaticFileManager {
@@ -32,9 +52,7 @@ export class StaticFileManager {
     this.expire = ref.expire;
   }
 
-  async get(
-    options: { forceReload?: boolean } = {},
-  ): Promise<{ response: Response; cacheStatus: StaticFileCacheStatus }> {
+  async get(options: { forceReload?: boolean } = {}): Promise<RefreshResult> {
     if (!options.forceReload) {
       const cached = await this.readCached();
       if (cached) return cached;
@@ -42,30 +60,36 @@ export class StaticFileManager {
 
     if (!this.url) throw HttpErr(400, "StaticFile has no url");
 
-    const upstream = await this.fetchUpstream();
-    return this.write(upstream.body, upstream.contentType);
+    return this.refresh();
   }
 
-  private async readCached(): Promise<{ response: Response; cacheStatus: StaticFileCacheStatus } | null> {
+  private async refresh(): Promise<RefreshResult> {
+    const existing = refreshes.get(this.id);
+    if (existing) return createRefreshResult(await existing);
+
+    const pending = (async () => {
+      const upstream = await this.fetchUpstream();
+      return this.write(upstream.body, upstream.contentType);
+    })();
+    refreshes.set(this.id, pending);
+
+    try {
+      return createRefreshResult(await pending);
+    } finally {
+      if (refreshes.get(this.id) === pending) refreshes.delete(this.id);
+    }
+  }
+
+  private async readCached(): Promise<RefreshResult | null> {
     const { value, metadata } = await env.kv.getWithMetadata<StaticFileCacheStatus>(kvKey(this.id), {
       type: "arrayBuffer",
     });
     if (!value || !metadata) return null;
-
-    const response = new Response(value, {
-      headers: {
-        "content-type": metadata.contentType,
-        "content-length": String(metadata.size),
-      },
-    });
-    return { response, cacheStatus: metadata };
+    return createRefreshResult({ body: value, cacheStatus: metadata });
   }
 
-  private async write(
-    body: ArrayBuffer,
-    contentType: string,
-  ): Promise<{ response: Response; cacheStatus: StaticFileCacheStatus }> {
-    const status: StaticFileCacheStatus = {
+  private async write(body: ArrayBuffer, contentType: string): Promise<StaticFileSnapshot> {
+    const cacheStatus: StaticFileCacheStatus = {
       sourceUrl: this.url,
       size: body.byteLength,
       cachedAt: new Date().toISOString(),
@@ -73,15 +97,8 @@ export class StaticFileManager {
       sha256: await sha256Hex(body),
     };
 
-    await env.kv.put(kvKey(this.id), body, { metadata: status, expirationTtl: this.expire });
-
-    const response = new Response(body, {
-      headers: {
-        "content-type": contentType,
-        "content-length": String(body.byteLength),
-      },
-    });
-    return { response, cacheStatus: status };
+    await env.kv.put(kvKey(this.id), body, { metadata: cacheStatus, expirationTtl: this.expire });
+    return { body, cacheStatus };
   }
 
   private async fetchUpstream(): Promise<{ body: ArrayBuffer; contentType: string }> {
@@ -90,10 +107,9 @@ export class StaticFileManager {
       url = `${env.GITHUB_PROXY}${url}`;
     }
 
-    const res = await fetch(url, { headers: { "user-agent": USER_AGENT } });
-    if (!res.ok) throw HttpErr(502, `Upstream returned ${res.status}`);
-    const body = await res.arrayBuffer();
-    const contentType = res.headers.get("content-type") ?? "application/octet-stream";
-    return { body, contentType };
+    return fetchBounded(url, {
+      maxBytes: MAX_STATIC_FILE_BYTES,
+      headers: { "user-agent": USER_AGENT },
+    });
   }
 }
