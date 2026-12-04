@@ -126,14 +126,14 @@ const onRemoved = () => {
             <DataItem label="名称">{{ item.name }}</DataItem>
             <DataItem v-if="item.overrideName" label="展示名称">{{ item.overrideName }}</DataItem>
             <DataItem label="保留 no-resolve">{{ item.keepNoResolve ? "是" : "否" }}</DataItem>
-            <DataItem label="API Token">
-              <CopyTag v-if="item.apiToken" :value="item.apiToken" copy-label="复制 API Token" />
+            <DataItem label="订阅 Token">
+              <CopyTag v-if="item.apiToken" :value="item.apiToken" copy-label="复制订阅 Token" />
               <span v-else class="text-muted-foreground text-xs">未生成，点击轮换</span>
               <VSeparator />
               <ConfirmPopover
                 message="轮换后旧订阅链接立即失效，确认轮换？"
                 :ctx="rotateAction"
-                confirm-label="确认轮换 API Token"
+                confirm-label="确认轮换订阅 Token"
                 cancel-label="取消轮换"
                 side="bottom"
                 align="end"
@@ -142,8 +142,8 @@ const onRemoved = () => {
                   <IconBtn
                     size="icon-xs"
                     :disabled="rotateStatus.loading"
-                    aria-label="轮换 API Token"
-                    title="轮换 API Token"
+                    aria-label="轮换订阅 Token"
+                    title="轮换订阅 Token"
                   >
                     <RefreshCw
                       aria-hidden="true"
@@ -156,7 +156,7 @@ const onRemoved = () => {
             </DataItem>
             <DataItem label="订阅链接">
               <CopyTag v-if="subUrl" :value="subUrl" copy-label="复制订阅链接" />
-              <span v-else class="text-muted-foreground text-xs">需先轮换生成 API Token</span>
+              <span v-else class="text-muted-foreground text-xs">需先轮换生成订阅 Token</span>
               <template v-if="subUrl">
                 <VSeparator />
                 <QrBtn :value="subUrl" small label="查看订阅链接二维码" modal-title="订阅链接" />

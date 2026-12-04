@@ -67,7 +67,7 @@ const tableCaptionId = `${useId()}-app-config-table-caption`;
             <CopyBtn
               :value="subUrl(row.apiToken)"
               :label="`复制配置 ${row.name} 的订阅链接`"
-              :title="row.apiToken ? `复制配置 ${row.name} 的订阅链接` : '需先在详情页轮换生成 API Token'"
+              :title="row.apiToken ? `复制配置 ${row.name} 的订阅链接` : '需先在详情页轮换生成订阅 Token'"
             />
             <QrBtn
               :value="subUrl(row.apiToken)"
@@ -79,7 +79,7 @@ const tableCaptionId = `${useId()}-app-config-table-caption`;
             <CopyBtn
               :value="importUrl(row)"
               :label="`复制配置 ${row.name} 的 Clash 导入链接`"
-              :title="row.apiToken ? `复制配置 ${row.name} 的 Clash 导入链接` : '需先轮换生成 API Token'"
+              :title="row.apiToken ? `复制配置 ${row.name} 的 Clash 导入链接` : '需先轮换生成订阅 Token'"
             />
             <QrBtn
               :value="importUrl(row)"
