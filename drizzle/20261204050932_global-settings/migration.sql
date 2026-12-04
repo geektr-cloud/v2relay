@@ -1,0 +1,6 @@
+CREATE TABLE `Setting` (
+	`key` text PRIMARY KEY,
+	`value` text DEFAULT '' NOT NULL,
+	`createdAt` text DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	`updatedAt` text DEFAULT CURRENT_TIMESTAMP NOT NULL
+);

@@ -8,7 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
 const acruxRoot = fileURLToPath(new URL("../arcux", import.meta.url));
-const acruxSourceRoots = ["acrux", "acrux-server", "acrux-ui"].map((name) =>
+const acruxSourceRoots = ["acrux", "acrux-auth", "acrux-server", "acrux-ui"].map((name) =>
   fileURLToPath(new URL(`../arcux/packages/${name}/src`, import.meta.url)),
 );
 

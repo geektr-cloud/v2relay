@@ -18,6 +18,7 @@ const navItems = [
   { to: "/static-files", label: "文件", routes: ["static-files", "static-file-detail"] },
   { to: "/tags", label: "标签", routes: ["tags", "tag-detail"] },
   { to: "/system-notices", label: "通知", routes: ["system-notices"] },
+  { to: "/settings", label: "设置", routes: ["settings"] },
 ] as const;
 const isActive = (names: readonly string[]) => typeof route.name === "string" && names.includes(route.name);
 const navLinkClass = (active: boolean) =>
@@ -27,8 +28,11 @@ const navLinkClass = (active: boolean) =>
   ].join(" ");
 
 const onLogout = async () => {
-  await auth.logout();
-  router.push("/login");
+  try {
+    await auth.logout();
+  } finally {
+    await router.push("/login");
+  }
 };
 </script>
 

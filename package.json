@@ -14,9 +14,10 @@
     "test:worker": "node scripts/worker-smoke.mjs",
     "lint": "eslint --fix ./src ./server && prettier --write ./src ./server",
     "deploy": "pnpm run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types --env-file .dev.vars.example"
   },
   "dependencies": {
+    "@acrux/auth": "link:../arcux/packages/acrux-auth",
     "@acrux/core": "link:../arcux/packages/acrux",
     "@acrux/server": "link:../arcux/packages/acrux-server",
     "@acrux/ui": "link:../arcux/packages/acrux-ui",

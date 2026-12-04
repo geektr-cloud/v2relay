@@ -1,0 +1,51 @@
+import { env } from "cloudflare:workers";
+import type { Context } from "hono";
+import { createAuthSession, type AuthSession } from "@acrux/auth/server";
+import { getSetting, insertSettingIfAbsent } from "@server/core/settings/service";
+import { isAdminIdentity } from "./identity";
+import { createRetainedSingleflight } from "./singleflight";
+
+export { ADMIN_CAPABILITY } from "./identity";
+
+const AUTH_SESSION_SECRET_KEY = "auth_session_secret";
+const AUTH_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+
+const randomSecret = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/**
+ * 首个请求生成随机 32 字节密钥并 insert-only；并发请求随后都 select 同一权威值。
+ * 不依赖 env，也不经过公开 settings API。两语句无需 batch：后写者会读到赢家。
+ */
+const resolveAuthSecret = async (): Promise<string> => {
+  await insertSettingIfAbsent(AUTH_SESSION_SECRET_KEY, randomSecret());
+  const secret = await getSetting(AUTH_SESSION_SECRET_KEY);
+  if (!secret) throw new Error("Auth session secret is unavailable");
+  return secret;
+};
+
+const loadAuthSecret = createRetainedSingleflight(resolveAuthSecret);
+const loadAuthSession = createRetainedSingleflight(async () =>
+  createAuthSession({
+    secret: await getAuthSecret(),
+    maxAge: AUTH_SESSION_MAX_AGE_SECONDS,
+  }),
+);
+
+/** per-isolate 缓存；singleflight 在失败后清缓存，让后续请求可以重试 D1。 */
+export const getAuthSecret = (): Promise<string> => loadAuthSecret();
+
+export const getAuthSession = (): Promise<AuthSession> => loadAuthSession();
+
+export const hasAdminSession = async (c: Context): Promise<boolean> => {
+  // Any explicit Bearer selects the automation path; it never falls back to a browser Session.
+  if (c.req.header("authorization") !== undefined) return false;
+  const session = await getAuthSession();
+  return isAdminIdentity(await session.get(c));
+};
+
+/** 显式公开 origin；生产必须配置，本地缺失时由协议层回退请求 origin。 */
+const configuredPublicOrigin = env.PUBLIC_ORIGIN || undefined;
+
+/** 规范化为 `URL.origin`（尾斜杠、默认端口归一）。 */
+export const authPublicOrigin = configuredPublicOrigin ? new URL(configuredPublicOrigin).origin : undefined;

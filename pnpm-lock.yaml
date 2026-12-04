@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@acrux/auth':
+        specifier: link:../arcux/packages/acrux-auth
+        version: link:../arcux/packages/acrux-auth
       '@acrux/core':
         specifier: link:../arcux/packages/acrux
         version: link:../arcux/packages/acrux

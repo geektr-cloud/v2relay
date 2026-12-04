@@ -21,6 +21,10 @@
 		"enabled": true
 	},
 	"upload_source_maps": false,
+	"vars": {
+		"PUBLIC_ORIGIN": "https://v2relay.geektr.cloud",
+		"INITIAL_PUBLIC_KEY": "github:geektheripper"
+	},
 	"compatibility_flags": [
 		"nodejs_compat"
 	],

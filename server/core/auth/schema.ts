@@ -1,8 +1,2 @@
-import { z } from "zod";
-
-export const login = {
-  body: z.object({
-    username: z.string().min(1),
-    password: z.string().min(1),
-  }),
-};
+/** client-safe opaque identity；签名与 Session 校验只在 Worker 内完成。 */
+export const ADMIN_CAPABILITY = "passkey:admin-capability";

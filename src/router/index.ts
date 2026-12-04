@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import LoginPage from "../views/auth/LoginPage.vue";
+import SettingPage from "../views/setting/SettingPage.vue";
 import ProviderPage from "../views/provider/ProviderPage.vue";
 import ProviderDetailPage from "../views/provider/ProviderDetailPage.vue";
 import SubscriptionPage from "../views/subscription/SubscriptionPage.vue";
@@ -26,6 +27,11 @@ const router = createRouter({
       name: "login",
       component: LoginPage,
       meta: { public: true },
+    },
+    {
+      path: "/settings",
+      name: "settings",
+      component: SettingPage,
     },
     {
       path: "/",

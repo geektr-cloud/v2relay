@@ -8,6 +8,7 @@
 
 /* sibling source 包中的组件类需要显式纳入扫描。 */
 @source "../../../arcux/packages/acrux-ui/src";
+@source "../../../arcux/packages/acrux-auth/src";
 
 @layer base {
   input[type="number"]::-webkit-outer-spin-button,

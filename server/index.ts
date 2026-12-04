@@ -11,16 +11,21 @@ import { rulesetRoutes } from "@server/core/rulesets/routes";
 import { appConfigRoutes } from "@server/core/app-configs/routes";
 import { routeRoutes } from "@server/core/routes/routes";
 import { authRoutes } from "@server/core/auth/routes";
+import { managementApiTokenRoutes } from "@server/core/management-token/routes";
+import { passkeyManagementRoutes } from "@server/core/settings/passkey-routes";
 import { staticFileRoutes, publicStaticFileRoutes } from "@server/core/static-files/routes";
 import { ClashConfigAdapter } from "@server/core/app-configs/adapter/clash";
 import { db } from "@server/db";
 import { appConfig } from "@server/schema";
-import { requireAuth } from "@server/middlewares/auth";
+import { requireAuth, requirePasskeySession } from "@server/middlewares/auth";
 import { ErrorHandler, HttpErr } from "@acrux/server";
 
 export const app = new Hono()
   .use("/api/*", requireAuth)
+  .use("/api/settings/*", requirePasskeySession)
   .route("/api/auth", authRoutes)
+  .route("/api/settings/api-token", managementApiTokenRoutes)
+  .route("/api/settings", passkeyManagementRoutes)
   .route("/api/providers", providerRoutes)
   .route("/api/subscriptions", subscriptionRoutes)
   .route("/api/tags", tagRoutes)

@@ -56,6 +56,17 @@ const createdAt = () =>
 
 const updatedAt = () => isoTimestamp("updatedAt").notNull().$defaultFn(isoNow).$onUpdate(isoNow);
 
+export const setting = sqliteTable("Setting", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull().default(""),
+  createdAt: createdAt(),
+  updatedAt: isoTimestamp("updatedAt")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`)
+    .$defaultFn(isoNow)
+    .$onUpdate(isoNow),
+});
+
 export const provider = sqliteTable(
   "Provider",
   {
