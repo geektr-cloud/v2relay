@@ -109,6 +109,7 @@ describe("ClashAppConfigPublisher", () => {
     expect(warn).toHaveBeenCalledWith("app-config.ruleset.skipped", {
       rulesetId: "ruleset-failed",
       reason: "unavailable",
+      cause: "refresh-failed",
     });
   });
 
@@ -164,6 +165,55 @@ describe("ClashAppConfigPublisher", () => {
       },
     ]);
     expect(output.rules).toEqual(["RULE-SET,Premium-domain,Premium", "MATCH,DIRECT"]);
+  });
+
+  it("uses Node.name, skips invalid or duplicate proxies, and excludes them from groups", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const canonical = {
+      ...node("Canonical", [], 1),
+      connInfo: { name: "stale-name", type: "ss", server: "cheap.example", port: 8388 },
+    };
+    const duplicate = {
+      ...node("Canonical", [], 2),
+      id: "duplicate-node",
+      connInfo: { name: "duplicate-secret-name", type: "ss", server: "expensive.example", port: 8389 },
+    };
+    const invalidArray = { ...node("ArrayNode", [], 3), connInfo: ["secret-node-url"] };
+    const invalidNull = { ...node("NullNode", [], 4), connInfo: null };
+    const invalidName = { ...node("   ", [], 5), id: "blank-name-node" };
+    const other = node("Other", [], 6);
+    const item = route("route-id", "Proxy", { outbound: "PROXY", filter: { type: "all" } });
+
+    const output = await publisher(
+      { nodes: [duplicate, invalidArray, other, invalidNull, canonical, invalidName], routes: [item] },
+      config([item.id]),
+    ).build();
+
+    expect(output.proxies).toEqual([
+      { name: "Canonical", type: "ss", server: "cheap.example", port: 8388 },
+      other.connInfo,
+    ]);
+    expect(output["proxy-groups"]).toEqual([
+      { name: "Proxy", type: "select", proxies: ["Canonical", "Other", "DIRECT", "REJECT"] },
+    ]);
+    expect(warn).toHaveBeenCalledWith("app-config.proxy.skipped", {
+      nodeId: "duplicate-node",
+      subscriptionId: "subscription-id",
+      reason: "duplicate-output-name",
+    });
+    expect(warn).toHaveBeenCalledWith("app-config.proxy.skipped", {
+      nodeId: "node-ArrayNode",
+      subscriptionId: "subscription-id",
+      reason: "invalid-conn-info",
+    });
+    expect(warn).toHaveBeenCalledWith("app-config.proxy.skipped", {
+      nodeId: "blank-name-node",
+      subscriptionId: "subscription-id",
+      reason: "invalid-output-name",
+    });
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).not.toContain("duplicate-secret-name");
+    expect(logged).not.toContain("secret-node-url");
   });
 
   it("merges template rule-providers and reserves their names", async () => {

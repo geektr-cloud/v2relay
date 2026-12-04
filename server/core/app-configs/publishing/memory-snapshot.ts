@@ -40,7 +40,7 @@ export class MemoryAppConfigSnapshotAdapter implements AppConfigSnapshotAdapter 
 
   async loadRulesetCollection(item: Ruleset): Promise<RulesetCollectionResult> {
     if (this.failingRulesets.has(item.id)) {
-      return { ok: false, diagnostic: { rulesetId: item.id, reason: "unavailable" } };
+      return { ok: false, diagnostic: { rulesetId: item.id, reason: "unavailable", cause: "refresh-failed" } };
     }
     return { ok: true, collection: RuleCollection.fromRuleList(item.rules) };
   }

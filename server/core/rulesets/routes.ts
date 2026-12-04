@@ -6,7 +6,7 @@ import { ruleset } from "@server/schema";
 import * as mid from "@server/middlewares";
 import { zValidator } from "@hono/zod-validator";
 import * as schema from "./schema";
-import { RulesetManager } from "./ruleset-manager";
+import { rulesetErrorDiagnostic, RulesetManager } from "./ruleset-manager";
 
 async function assertUniqueName(name: string, excludeId?: string): Promise<void> {
   const where = excludeId ? and(eq(ruleset.name, name), ne(ruleset.id, excludeId)) : eq(ruleset.name, name);
@@ -67,12 +67,12 @@ export const rulesetRoutes = new Hono()
         try {
           const { parsedStatus } = await new RulesetManager(item).getParsed({ maxAge });
           return { id: item.id, name: item.name, ok: true as const, counts: parsedStatus.counts };
-        } catch (e) {
+        } catch (error) {
           return {
             id: item.id,
             name: item.name,
             ok: false as const,
-            error: e instanceof Error ? e.message : String(e),
+            error: rulesetErrorDiagnostic(error),
           };
         }
       }),

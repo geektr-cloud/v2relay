@@ -1,6 +1,7 @@
 import type { Node } from "@server/core/nodes/schema";
 import type { Route } from "@server/core/routes/schema";
 import type { Ruleset } from "@server/core/rulesets/schema";
+import type { RulesetFailureCause } from "@server/core/rulesets/ruleset-manager";
 import type { RuleCollection } from "@server/pkgs/rules";
 
 // Keep each IN query below D1's 100-bound-parameter limit.
@@ -8,7 +9,14 @@ const IN_QUERY_CHUNK_SIZE = 90;
 
 export type RulesetCollectionResult =
   | { ok: true; collection: RuleCollection }
-  | { ok: false; diagnostic: { rulesetId: string; reason: "unavailable" | "corrupt-parsed-copy" } };
+  | {
+      ok: false;
+      diagnostic: {
+        rulesetId: string;
+        reason: "unavailable" | "corrupt-parsed-copy";
+        cause: RulesetFailureCause | "refresh-failed";
+      };
+    };
 
 /** Internal storage seam. Routes only see the AppConfig publisher. */
 export interface AppConfigSnapshotAdapter {

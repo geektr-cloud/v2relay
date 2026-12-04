@@ -28,10 +28,24 @@ export class ClashAppConfigPublisher {
 
     const proxies: unknown[] = [];
     const seenProxy = new Set<string>();
-    const addProxy = (item: Node) => {
-      if (!item.connInfo || seenProxy.has(item.name)) return;
+    const addProxy = (item: Node): string | null => {
+      if (!isPlainObject(item.connInfo)) {
+        warnSkippedProxy(item, "invalid-conn-info");
+        return null;
+      }
+      if (typeof item.name !== "string" || !item.name.trim()) {
+        warnSkippedProxy(item, "invalid-output-name");
+        return null;
+      }
+      if (seenProxy.has(item.name)) {
+        warnSkippedProxy(item, "duplicate-output-name");
+        return null;
+      }
+
       seenProxy.add(item.name);
-      proxies.push(item.connInfo);
+      // Node.name is authoritative even when stored connInfo has a stale name.
+      proxies.push({ ...item.connInfo, name: item.name });
+      return item.name;
     };
 
     const proxyGroups: unknown[] = [];
@@ -52,8 +66,8 @@ export class ClashAppConfigPublisher {
         matched.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
         const nodeNames: string[] = [];
         for (const node of matched) {
-          addProxy(node);
-          nodeNames.push(node.name);
+          const outputName = addProxy(node);
+          if (outputName) nodeNames.push(outputName);
         }
 
         const features = new Set(item.features);
@@ -160,7 +174,24 @@ export class ClashAppConfigPublisher {
   }
 }
 
-function warnSkippedRuleset(diagnostic: { rulesetId: string; reason: string }): void {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object") return false;
+  const prototype = Object.getPrototypeOf(value) as object | null;
+  return prototype === Object.prototype || prototype === null;
+}
+
+function warnSkippedProxy(
+  item: Node,
+  reason: "invalid-conn-info" | "invalid-output-name" | "duplicate-output-name",
+): void {
+  console.warn("app-config.proxy.skipped", {
+    nodeId: item.id,
+    subscriptionId: item.subscriptionId,
+    reason,
+  });
+}
+
+function warnSkippedRuleset(diagnostic: { rulesetId: string; reason: string; cause?: string }): void {
   console.warn("app-config.ruleset.skipped", diagnostic);
 }
 
