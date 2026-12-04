@@ -45,7 +45,7 @@ SPA 可以从 client-safe barrel 值导入 Schema；不得把 `@server/db`、`@s
 ## 前端
 
 - 集合和表单逻辑复用 `@acrux/core`，store 模式参考 `src/stores/nodes.ts`，不要恢复 `src/lib/acrux` 副本或 shim，也不要绕过共享校验和 Hono RPC 封装另建平行的数据层。cached 集合必须显式设置 `maxAge`，当前管理集合使用 `Infinity`。
-- SPA 只值导入 client-safe 的 `@acrux/core`；`@acrux/server` 仅供 Worker，`@acrux/ui` 的源码由宿主 Tailwind `@source` 扫描。当前不引入 `@acrux/auth`。
+- SPA 只值导入 client-safe 的 `@acrux/core` 与 `@acrux/auth`；`@acrux/server` 和 `@acrux/auth/server` 仅供 Worker，`@acrux/ui` 与使用的 Acrux Auth 源码由宿主 Tailwind `@source` 扫描。
 - 标签选择使用 `useAllTagsStore`，同时覆盖注册 Tag 与 Node 上的隐式标签。
 - UI 从 `@acrux/ui/base`、`display`、`fields`、`page`、`actions` 和 `@acrux/ui/ui/<primitive>` 导入，不保留本地通用组件或基础原语副本。`src/views/` 中只保留领域组件；路由与实际参数以 `src/router/index.ts` 为准。
 - 401 统一复用 `src/utils/api.ts` 的共享 handler：`useHonoApi` 由启动时的 interceptor 接入，`rpc()` 和 raw fetch 分别使用共享封装；非 JSON 或文本响应不要交给 JSON helper。
@@ -53,6 +53,7 @@ SPA 可以从 client-safe barrel 值导入 Schema；不得把 `@server/db`、`@s
 ## 关键不变量
 
 - 公开 `/sub` 和 `/files` 路由必须位于 SPA fallback 之前；管理 API 与公开分发凭据保持隔离。
+- Passkey Session、Management API Token 与 Subscription Token 是三种独立凭据。自动化 Bearer 不得管理自身、Passkey 或安全 Setting，失效 Bearer 不得回退到 Session；不恢复 `API_TOKEN` 或用户名密码登录。
 - 订阅同步先在原子 D1 `db.batch` 中整体替换 Node，再写 KV。每条 SQL 不超过 100 个绑定参数；空数组不生成空 INSERT。整体替换会覆盖节点上的本地修改；修改该流程前阅读 [ADR-0006](./docs/adr/0006-materialized-subscription-nodes.md)。
 - 多语句 D1 写入使用 `db.batch`，不使用交互式事务；外部 KV/fetch 不放进 batch。
 - 订阅、规则和静态文件的缓存新鲜度不同，不要统一 TTL 或刷新参数；修改前阅读 [ADR-0007](./docs/adr/0007-resource-specific-kv-freshness.md)。

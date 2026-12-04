@@ -32,9 +32,11 @@ status: accepted
    pnpm wrangler d1 execute v2relay --remote --command "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL); INSERT OR IGNORE INTO d1_migrations (name) VALUES ('20261203103341_baseline/migration.sql');"
    ```
 
-4. 最后确认无待应用迁移，才可恢复常规部署：
+4. 确认 baseline 不再待应用；后续增量出现在待应用列表中是预期行为。按常规流程应用后续迁移，最后确认无待应用迁移，才可恢复常规部署：
 
    ```sh
+   pnpm wrangler d1 migrations list v2relay --remote
+   pnpm wrangler d1 migrations apply v2relay --remote
    pnpm wrangler d1 migrations list v2relay --remote
    ```
 

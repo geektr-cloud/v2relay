@@ -11,6 +11,7 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 - 使用标签、协议、名称、订阅来源等条件筛选节点。
 - 聚合远程或内联规则集，按目标策略生成 Clash 配置。
 - 使用 KV 缓存订阅、规则和静态文件，并支持订阅 Token 轮换。
+- 使用 GitHub OpenPGP 证明登记 Passkey，并提供可轮换、可启停的管理 API Token。
 - 提供独立的 [v2relay-mihomo](./tools/mihomo/README.md) 工具，轮询并热加载配置。
 
 当前 AppConfig 只生成完整 Clash 配置；单节点的 V2Ray 输出能力不等于支持完整 V2Ray 订阅。
@@ -20,7 +21,7 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 | 部分               | 职责                                            |
 | ------------------ | ----------------------------------------------- |
 | `server/`          | Cloudflare Worker、Hono API、领域逻辑和配置生成 |
-| `server/schema.ts` | 九张 D1/SQLite 表的 Drizzle 定义                |
+| `server/schema.ts` | 十张 D1/SQLite 表的 Drizzle 定义                |
 | `src/`             | Vue 3 SPA，通过 Hono `AppType` 使用端到端类型   |
 | `drizzle/`         | 版本化迁移 SQL 与 snapshot                      |
 | `tools/mihomo/`    | 独立 Go module，不属于 Worker 构建              |
@@ -34,26 +35,28 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 
 - Node.js `>=26`
 - pnpm
-- sibling checkout：`../arcux`，当前验证基线 `5fdf87c`
+- sibling checkout：`../arcux`，当前验证基线 `41142d5`
 - Cloudflare 账号及 Wrangler 登录状态（远程部署时需要）
 
-`@acrux/core`、`@acrux/server`、`@acrux/ui` 通过相对 `link:` 使用 sibling 源码，不构建 `dist`。因此 v2relay 目前不能脱离该目录布局独立安装和构建；变更依赖前阅读 [ADR-0014](./docs/adr/0014-local-acrux-source-links.md)。
+`@acrux/core`、`@acrux/auth`、`@acrux/server`、`@acrux/ui` 通过相对 `link:` 使用 sibling 源码，不构建 `dist`。因此 v2relay 目前不能脱离该目录布局独立安装和构建；变更依赖前阅读 [ADR-0014](./docs/adr/0014-local-acrux-source-links.md)。
 
-SPA 从 `@acrux/core` 获取集合、校验与 Hono RPC 能力，从 `@acrux/ui/base`、`display`、`fields`、`page`、`actions` 获取应用组件，从 `@acrux/ui/ui/<primitive>` 获取基础原语。Worker 使用 `@acrux/server`；SPA 不得值导入它或 Worker routes。领域页面与组件保留在 `src/views/`，不维护 Acrux 通用副本或 re-export shim。管理 CRUD 约定与例外见 [ADR-0015](./docs/adr/0015-acrux-management-crud.md)。
+SPA 从 `@acrux/core` 获取集合、校验与 Hono RPC 能力，从 `@acrux/auth` 获取 Passkey 与 PGP 客户端协议，从 `@acrux/ui/base`、`display`、`fields`、`page`、`actions` 获取应用组件，从 `@acrux/ui/ui/<primitive>` 获取基础原语。Worker 使用 `@acrux/server` 和 `@acrux/auth/server`；SPA 不得值导入 `@acrux/server` 或 Worker routes。领域页面与组件保留在 `src/views/`，不维护 Acrux 通用副本或 re-export shim。管理 CRUD 约定与例外见 [ADR-0015](./docs/adr/0015-acrux-management-crud.md)。
 
 需要修改共享实现时，在 `../arcux` 内修改并独立提交，按该仓库规范运行受影响包的 lint、type-check 和现有测试；v2relay 只通过本地源码链接消费。`vite.config.ts` 允许并监听 sibling 源码且去重 Hono 等共享运行时，`src/assets/main.css` 通过 `@source` 扫描 Acrux UI。
 
 ### 配置
 
-- 在 `.dev.vars` 中设置本地 Worker 的 `API_TOKEN`；生产环境使用 `pnpm wrangler secret put API_TOKEN`。
-- `GITHUB_PROXY` 是 Ruleset 和 StaticFile 拉取时可用的可选代理配置。
-- D1、KV 和 ASSETS 绑定以 `wrangler.jsonc` 为准。
+- 本地可复制 `.dev.vars.example` 为 `.dev.vars`，按需修改 `PUBLIC_ORIGIN` 和可选的 `GITHUB_PROXY`。
+- `PUBLIC_ORIGIN` 决定 WebAuthn RP ID 与同源检查；生产值是 `https://v2relay.geektr.cloud`。
+- `INITIAL_PUBLIC_KEY=github:geektheripper` 是 Passkey 登记的 OpenPGP 公钥来源，不是 GitHub OAuth 配置。
+- D1、KV 和 ASSETS 绑定以 `wrangler.jsonc` 为准。管理 Session secret 自动保存在 D1 内部 Setting 中，不需要环境变量。
 
 不要把 `.env`、`.dev.vars` 或真实 Token 提交到仓库。
 
 ### 初始化并启动
 
 ```sh
+cp .dev.vars.example .dev.vars
 pnpm --dir ../arcux install
 pnpm install --strict-peer-dependencies
 pnpm peers check
@@ -84,9 +87,11 @@ pnpm wrangler d1 migrations apply v2relay --local
    pnpm wrangler d1 execute v2relay --remote --command "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL); INSERT OR IGNORE INTO d1_migrations (name) VALUES ('20261203103341_baseline/migration.sql');"
    ```
 
-4. 确认账本接管完成，必须看到无待应用迁移：
+4. 确认 baseline 不再待应用。当前 `global-settings` 等后续增量仍应正常出现在待应用列表中；按常规流程应用它们，再确认无待应用迁移：
 
    ```sh
+   pnpm wrangler d1 migrations list v2relay --remote
+   pnpm wrangler d1 migrations apply v2relay --remote
    pnpm wrangler d1 migrations list v2relay --remote
    ```
 
@@ -107,7 +112,7 @@ pnpm build
 pnpm test:worker
 ```
 
-`pnpm test:worker` 默认先构建，再启动真实 Worker 做本地 HTTP smoke。已有新构建时可用 `SKIP_BUILD=1 pnpm test:worker` 跳过重复构建。脚本使用独立临时 D1/KV 状态和只监听 `127.0.0.1` 的本地文件 fixture，不依赖现有本地数据库，也不访问远程 Cloudflare 资源。脚本自身不读取或打印 `.env` / `.dev.vars`，固定测试密码仅通过 Wrangler `--var` 注入；结束时清理进程和临时状态，失败时仅保留脱敏日志。
+`pnpm test:worker` 默认先构建，再启动真实 Worker 做本地 HTTP smoke。已有新构建时可用 `SKIP_BUILD=1 pnpm test:worker` 跳过重复构建。脚本使用独立临时 D1/KV 状态和只监听 `127.0.0.1` 的本地文件 fixture，不依赖现有本地数据库，也不访问远程 Cloudflare 资源。脚本自身不读取或打印 `.env` / `.dev.vars`，固定测试 Session secret 仅用于隔离 D1 和本地签名 Session；结束时清理进程和临时状态，失败时仅保留脱敏日志。
 
 `pnpm lint` 会执行 ESLint `--fix` 和 Prettier 写入，不是只读检查。
 
@@ -120,9 +125,10 @@ pnpm deploy
 
 ## 访问与安全
 
-- 后台当前是单管理员模式，用户名为 `root`，密码使用 `API_TOKEN`。
-- 除 `/api/auth/*` 外，管理 API 需要签名 Cookie。
-- `GET /sub/:token` 使用 AppConfig 独立的订阅 Token，不暴露管理员密码；轮换 Token 后旧 URL 失效。
+- 后台没有用户、账户或共享登录密码。Passkey 用于浏览器管理登录，首次和后续登记都需要 `github:geektheripper` 所发布 OpenPGP 公钥对应的私钥证明。
+- 自动化请求使用 `Authorization: Bearer <management-api-token>`。设置页可以生成、轮换和启停单个管理 API Token；完整 Token 只在生成或轮换时显示一次。
+- 管理 API Token 可调用业务管理 API，但不能管理自身、Passkey 或安全 Setting；这些操作需要有效 Passkey Session。
+- `GET /sub/:token` 使用 AppConfig 独立的订阅 Token，不暴露管理凭据；轮换 Token 后旧 URL 失效。
 - `GET /files/*` 和 `GET /files/*/sha256` 无需后台登录，只凭文件 ID 或名称访问。StaticFile 不应存放私密内容。
 - 订阅 Token 会出现在 URL、二维码和客户端配置中，应按可分享的访问凭据管理。
 
@@ -132,7 +138,3 @@ pnpm deploy
 - [GLOSSARY.md](./GLOSSARY.md)：项目领域术语。
 - [docs/adr/](./docs/adr/)：架构决策记录。
 - [v2relay-mihomo](./tools/mihomo/README.md)：配套工具的安装、运行与发布说明。
-
-## TODO
-
-- [ ] 将后台管理员登录迁移到 Passkey；尚未实施，不改变公开订阅 Token 模型。

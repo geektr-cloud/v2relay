@@ -56,9 +56,13 @@ _Avoid_: ASSETS、私密文件
 属于 **AppConfig** 的可轮换公开访问凭据，与管理员凭据相互独立。
 _Avoid_: API_TOKEN、管理员 Token
 
-**Admin Credential**:
-后台单管理员登录和签名会话使用的共享密钥。
-_Avoid_: Subscription Token、公开 Token
+**Management API Token**:
+后台唯一的可轮换、可启停自动化访问凭据，与管理浏览器会话和 **Subscription Token** 相互独立。
+_Avoid_: API_TOKEN、登录密码、Subscription Token
+
+**Passkey**:
+经 `github:geektheripper` 所发布 OpenPGP 公钥的持有证明授权登记，用于后台管理登录的公钥凭据；不对应用户、账户或用户名。
+_Avoid_: root、GitHub OAuth、管理密码、Subscription Token
 
 **SystemNotice**:
 系统为同步、解析或其他需要管理员关注的问题产生的记录。
