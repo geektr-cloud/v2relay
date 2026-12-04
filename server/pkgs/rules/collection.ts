@@ -58,7 +58,8 @@ export class RuleCollection {
       return c;
     }
     if (!doc || typeof doc !== "object") return c;
-    const groups = doc as Partial<RuleSetGroups>;
+    const groups = doc as Partial<RuleSetGroups> & { match?: unknown };
+    c.match = groups.match === true;
     for (const type of TYPES) {
       const arr = groups[type];
       if (!Array.isArray(arr)) continue;
@@ -111,9 +112,9 @@ export class RuleCollection {
     };
   }
 
-  /** 序列化成 rule-providers 副本（`{classical,domain,ipcidr}` JSON）。 */
+  /** 序列化副本；MATCH 也进入内容哈希，保证 miss/hit 编译结果一致。 */
   toJSON(): string {
-    return JSON.stringify(this.toGroups());
+    return JSON.stringify({ ...this.toGroups(), match: this.hasMatch });
   }
 
   /** 序列化回传统规则行文本（template 形式，不含 policy），换行分隔；顺序 classical→domain→ipcidr。 */

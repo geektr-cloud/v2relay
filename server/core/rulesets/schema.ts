@@ -71,5 +71,7 @@ export const parsedRules = z.object({
   classical: z.array(z.string()),
   domain: z.array(z.string()),
   ipcidr: z.array(z.string()),
+  // v1 copies omit this flag and are rejected by the current parser version.
+  match: z.boolean().optional().default(false),
 });
 export type ParsedRules = z.infer<typeof parsedRules>;

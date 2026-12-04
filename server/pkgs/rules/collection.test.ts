@@ -64,6 +64,7 @@ describe("toJSON / fromJson roundtrip", () => {
       classical: [],
       domain: ["+.x.com"],
       ipcidr: ["10.0.0.0/8"],
+      match: false,
     });
   });
 
@@ -83,6 +84,13 @@ describe("toJSON / fromJson roundtrip", () => {
       "IP-CIDR,127.0.0.0/8",
       "IP-CIDR,2620:0:2d0:200::7/32",
     ]);
+  });
+
+  it("preserves MATCH through the JSON roundtrip", () => {
+    const original = RuleCollection.fromRuleList("DOMAIN,a.com\nMATCH,auto");
+    const rebuilt = RuleCollection.fromJson(original.toJSON());
+    expect(rebuilt.hasMatch).toBe(true);
+    expect(rebuilt.toJSON()).toBe(original.toJSON());
   });
 
   it("ignores malformed json", () => {

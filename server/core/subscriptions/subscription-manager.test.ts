@@ -1,27 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Node } from "@server/core/nodes/schema";
 import type { Protocol } from "@server/pkgs/protocols";
-import type { AggregatedSubscription } from "./schema";
+import type { AggregatedSubscription, SubscriptionCacheStatus } from "./schema";
 import type { NodesHook, ProtocalHook } from "./provider-hooks/types";
+import { CACHE_MANIFEST_VERSION, cacheKeys, sha256Hex } from "@server/cache";
 import { MAX_SUBSCRIPTION_BYTES, SubscriptionManager } from "./subscription-manager";
 
 const local = vi.hoisted(() => {
-  type Entry = { value: ArrayBuffer; metadata?: unknown };
+  type Entry = { value: ArrayBuffer | string };
   const entries = new Map<string, Entry>();
+  const cacheEntries = new Map<string, Response>();
   const pending: Promise<unknown>[] = [];
-  const getWithMetadata = vi.fn<
-    (
-      key: string,
-      options: { type: string },
-    ) => Promise<{
-      value: ArrayBuffer | null;
-      metadata: unknown | null;
-    }>
-  >();
-  const put =
-    vi.fn<
-      (key: string, value: ArrayBuffer, options: { metadata?: unknown; expirationTtl?: number }) => Promise<void>
-    >();
+  const get = vi.fn(async (key: string) => {
+    const entry = entries.get(key);
+    if (!entry) return null;
+    return {
+      text: async () => (typeof entry.value === "string" ? entry.value : new TextDecoder().decode(entry.value)),
+      arrayBuffer: async () =>
+        typeof entry.value === "string" ? (new TextEncoder().encode(entry.value).buffer as ArrayBuffer) : entry.value,
+    };
+  });
+  const put = vi.fn(async (key: string, value: ArrayBuffer | string) => {
+    entries.set(key, { value });
+  });
+  const cacheMatch = vi.fn(async (request: Request) => cacheEntries.get(request.url)?.clone());
+  const cachePut = vi.fn(async (request: Request, response: Response) => {
+    cacheEntries.set(request.url, response.clone());
+  });
   const waitUntil = vi.fn<(promise: Promise<unknown>) => void>();
   const batchUpdate = vi.fn<(subscriptionId: string, nodes: Node[]) => Promise<void>>();
   const createNotices = vi.fn<(notices: Set<string>) => Promise<void>>();
@@ -32,9 +37,12 @@ const local = vi.hoisted(() => {
     vi.fn<(name: string) => { name: string; rewriteProtocols?: ProtocalHook; rewriteNodes?: NodesHook } | undefined>();
   return {
     entries,
+    cacheEntries,
     pending,
-    getWithMetadata,
+    get,
     put,
+    cacheMatch,
+    cachePut,
     waitUntil,
     batchUpdate,
     createNotices,
@@ -46,9 +54,13 @@ const local = vi.hoisted(() => {
 });
 
 vi.mock("cloudflare:workers", () => ({
-  env: { kv: { getWithMetadata: local.getWithMetadata, put: local.put } },
+  env: {
+    PUBLIC_ORIGIN: "https://v2relay.test",
+    blobs: { get: local.get, put: local.put },
+  },
   waitUntil: local.waitUntil,
 }));
+vi.stubGlobal("caches", { default: { match: local.cacheMatch, put: local.cachePut } });
 vi.mock("@server/core/nodes/batch-update", () => ({ batchUpdate: local.batchUpdate }));
 vi.mock("../system-notices/create-notices", () => ({ createNotices: local.createNotices }));
 vi.mock("@server/utils/dns-resolve", () => ({ dnsResolve: local.dnsResolve }));
@@ -61,7 +73,16 @@ vi.stubGlobal("fetch", fetchMock);
 const subscriptionId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const providerId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const upstreamUrl = "https://example.com/subscription.yaml";
-const kvKey = `subscription:${subscriptionId}`;
+const manifestKey = cacheKeys.subscription.manifest(subscriptionId);
+
+async function seedCached(bodyText: string, cacheStatus: SubscriptionCacheStatus): Promise<void> {
+  const body = new TextEncoder().encode(bodyText).buffer as ArrayBuffer;
+  const contentHash = await sha256Hex(body);
+  local.entries.set(cacheKeys.subscription.blob(contentHash), { value: body });
+  local.entries.set(manifestKey, {
+    value: JSON.stringify({ version: CACHE_MANIFEST_VERSION, contentHash, cacheStatus, expiresAt: null }),
+  });
+}
 
 function subscription(overrides: { urls?: string[]; syncTags?: boolean } = {}): AggregatedSubscription {
   return {
@@ -90,14 +111,14 @@ proxies:
 
 beforeEach(() => {
   local.entries.clear();
+  local.cacheEntries.clear();
   local.pending.length = 0;
 
-  local.getWithMetadata.mockReset().mockImplementation(async (key) => {
-    const entry = local.entries.get(key);
-    return entry ? { value: entry.value, metadata: entry.metadata ?? null } : { value: null, metadata: null };
-  });
-  local.put.mockReset().mockImplementation(async (key, value, options) => {
-    local.entries.set(key, { value, ...options });
+  local.get.mockClear();
+  local.put.mockClear();
+  local.cacheMatch.mockReset().mockImplementation(async (request) => local.cacheEntries.get(request.url)?.clone());
+  local.cachePut.mockReset().mockImplementation(async (request, response) => {
+    local.cacheEntries.set(request.url, response.clone());
   });
   local.waitUntil.mockReset().mockImplementation((promise) => {
     local.pending.push(promise);
@@ -204,20 +225,27 @@ proxy-groups:
       ]),
     );
     expect(local.waitUntil).toHaveBeenCalledTimes(2);
-    expect(local.put).toHaveBeenCalledTimes(2);
+    expect(local.put).toHaveBeenCalledTimes(4);
   });
 
-  it("does not overwrite KV when the D1 replacement fails", async () => {
-    const oldBody = new TextEncoder().encode("old cached body").buffer as ArrayBuffer;
-    const oldMetadata = { sourceUrl: "old", size: oldBody.byteLength, cachedAt: "old", contentType: "text/plain" };
-    local.entries.set(kvKey, { value: oldBody, metadata: oldMetadata });
+  it("does not overwrite R2 when the D1 replacement fails", async () => {
+    const oldBody = "old cached body";
+    const oldMetadata = {
+      sourceUrl: "old",
+      size: new TextEncoder().encode(oldBody).byteLength,
+      cachedAt: "2026-12-03T00:00:00.000Z",
+      contentType: "text/plain",
+    };
+    await seedCached(oldBody, oldMetadata);
+    const oldEntries = new Map(local.entries);
+    local.put.mockClear();
     local.batchUpdate.mockRejectedValueOnce(new Error("D1 failed"));
 
     const manager = new SubscriptionManager(subscription());
     await expect(manager.put(singleNodeYaml, "application/yaml")).rejects.toThrow("D1 failed");
 
     expect(local.put).not.toHaveBeenCalled();
-    expect(local.entries.get(kvKey)).toEqual({ value: oldBody, metadata: oldMetadata });
+    expect(local.entries).toEqual(oldEntries);
   });
 
   it("keeps unrecognized content diagnostics at the materialization boundary", async () => {
@@ -231,10 +259,10 @@ proxy-groups:
       new Set([`subscription ${subscriptionId}: reason=unrecognized-content-type`]),
     );
     expect(local.waitUntil).toHaveBeenCalledOnce();
-    expect(local.put).toHaveBeenCalledOnce();
+    expect(local.put).toHaveBeenCalledTimes(2);
   });
 
-  it("uses the same D1-before-KV write path for remote get", async () => {
+  it("uses the same D1-before-R2 write path for remote get", async () => {
     fetchMock.mockResolvedValue(new Response(singleNodeYaml, { status: 200 }));
 
     const manager = new SubscriptionManager(subscription());
@@ -242,10 +270,13 @@ proxy-groups:
 
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(local.batchUpdate).toHaveBeenCalledOnce();
-    expect(local.put).toHaveBeenCalledOnce();
+    expect(local.put).toHaveBeenCalledTimes(2);
     expect(local.batchUpdate.mock.invocationCallOrder[0]).toBeLessThan(local.put.mock.invocationCallOrder[0]!);
     expect(result.cacheStatus).toMatchObject({ sourceUrl: upstreamUrl, contentType: "application/yaml" });
-    expect(local.entries.get(kvKey)?.metadata).toEqual(result.cacheStatus);
+    const storedManifest = JSON.parse(String(local.entries.get(manifestKey)?.value));
+    expect(storedManifest.cacheStatus).toEqual(result.cacheStatus);
+    expect(storedManifest.expiresAt).toBeNull();
+    expect(result.response.headers.get("etag")).toBeNull();
   });
 
   it("deduplicates final deterministic IDs globally and preserves the first surviving node", async () => {
@@ -299,7 +330,7 @@ proxies:
     expect(nodes?.[0]?.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("rejects manual content over 16MiB before D1 or KV writes", async () => {
+  it("rejects manual content over 16MiB before D1 or R2 writes", async () => {
     const manager = new SubscriptionManager(subscription());
 
     await expect(manager.put(new ArrayBuffer(MAX_SUBSCRIPTION_BYTES + 1), "application/yaml")).rejects.toThrow(
@@ -325,13 +356,17 @@ proxies:
     const second = manager.get();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     resolveFetch?.(new Response(singleNodeYaml));
-    await Promise.all([first, second]);
+    const results = await Promise.all([first, second]);
+    expect(await Promise.all(results.map((result) => result.response.text()))).toEqual([
+      singleNodeYaml,
+      singleNodeYaml,
+    ]);
     expect(local.batchUpdate).toHaveBeenCalledOnce();
-    expect(local.put).toHaveBeenCalledOnce();
+    expect(local.put).toHaveBeenCalledTimes(2);
 
     fetchMock.mockResolvedValueOnce(new Response("secret failure body", { status: 503 }));
     await expect(manager.get({ forceReload: true })).rejects.toThrow("All subscription URLs failed");
-    expect(local.put).toHaveBeenCalledOnce();
+    expect(local.put).toHaveBeenCalledTimes(2);
     expect(errorLog).toHaveBeenCalledWith("subscription.upstream.failed", {
       subscriptionId,
       urlIndex: 0,
@@ -342,7 +377,7 @@ proxies:
     fetchMock.mockResolvedValueOnce(new Response(singleNodeYaml));
     await manager.get({ forceReload: true });
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(local.put).toHaveBeenCalledTimes(2);
+    expect(local.put).toHaveBeenCalledTimes(4);
   });
 
   it("cancels an oversized streaming upstream and keeps sensitive URL and errors out of logs", async () => {
@@ -399,5 +434,29 @@ proxies:
       category: "timeout",
     });
     expect(JSON.stringify(errorLog.mock.calls)).not.toContain("sensitive abort detail");
+  });
+
+  it("preserves manual snapshots without URLs and falls back to R2 when Cache API fails", async () => {
+    const body = "manual snapshot";
+    await seedCached(body, {
+      sourceUrl: "manual:upload",
+      size: new TextEncoder().encode(body).byteLength,
+      cachedAt: "2026-12-03T00:00:00.000Z",
+      contentType: "text/plain; charset=utf-8",
+    });
+    local.cacheMatch.mockRejectedValueOnce(new Error("cache unavailable"));
+    local.cachePut.mockRejectedValueOnce(new Error("cache read only"));
+    const manager = new SubscriptionManager(subscription({ urls: [] }));
+
+    const first = await manager.get();
+    const second = await manager.get();
+
+    expect(await first.response.text()).toBe(body);
+    expect(await second.response.text()).toBe(body);
+    expect(first.response.headers.get("etag")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(local.get).toHaveBeenCalledWith(cacheKeys.subscription.blob(await sha256Hex(body)));
+    await Promise.all(local.pending);
+    await expect(manager.get({ forceReload: true })).rejects.toThrow("Subscription has no urls; sync disabled");
   });
 });

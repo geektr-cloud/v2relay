@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { HttpErr } from "@acrux/server";
+import { cacher, internalCacheRequest, matchInternalCache, putInternalCache, sha256Hex } from "@server/cache";
 import { fetchBounded } from "@server/utils/bounded-fetch";
 
 const USER_AGENT =
@@ -17,17 +18,13 @@ export type StaticFileCacheStatus = {
 
 type RefreshResult = { response: Response; cacheStatus: StaticFileCacheStatus };
 type StaticFileSnapshot = { body: ArrayBuffer; cacheStatus: StaticFileCacheStatus };
-
-const kvKey = (id: string): string => `static-file:${id}`;
-
-const refreshes = new Map<string, Promise<StaticFileSnapshot>>();
-
 type StaticFileRef = { id: string; url: string; expire: number };
+type InternalStaticFileMetadata = { cacheStatus: StaticFileCacheStatus; expiresAt: string };
 
-async function sha256Hex(buf: ArrayBuffer): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", buf);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
+const refreshStaticFiles = cacher<{ id: string; load: () => Promise<StaticFileSnapshot> }, StaticFileSnapshot>(
+  (options) => options.id,
+  (options) => options.load(),
+);
 
 function createRefreshResult(snapshot: StaticFileSnapshot): RefreshResult {
   const { body, cacheStatus } = snapshot;
@@ -63,41 +60,70 @@ export class StaticFileManager {
     return this.refresh();
   }
 
+  private async cacheRequest(): Promise<Request> {
+    return internalCacheRequest("static-file", await sha256Hex(this.id));
+  }
+
   private async refresh(): Promise<RefreshResult> {
-    const existing = refreshes.get(this.id);
-    if (existing) return createRefreshResult(await existing);
-
-    const pending = (async () => {
-      const upstream = await this.fetchUpstream();
-      return this.write(upstream.body, upstream.contentType);
-    })();
-    refreshes.set(this.id, pending);
-
-    try {
-      return createRefreshResult(await pending);
-    } finally {
-      if (refreshes.get(this.id) === pending) refreshes.delete(this.id);
-    }
+    const snapshot = await refreshStaticFiles({
+      id: this.id,
+      load: async () => {
+        const upstream = await this.fetchUpstream();
+        return this.write(upstream.body, upstream.contentType);
+      },
+    });
+    return createRefreshResult(snapshot);
   }
 
   private async readCached(): Promise<RefreshResult | null> {
-    const { value, metadata } = await env.kv.getWithMetadata<StaticFileCacheStatus>(kvKey(this.id), {
-      type: "arrayBuffer",
-    });
-    if (!value || !metadata) return null;
-    return createRefreshResult({ body: value, cacheStatus: metadata });
+    const cached = await matchInternalCache(await this.cacheRequest());
+    if (!cached) return null;
+
+    try {
+      const metadata = JSON.parse(
+        decodeURIComponent(cached.headers.get("x-v2relay-static-file-cache") ?? "null"),
+      ) as InternalStaticFileMetadata | null;
+      if (
+        !metadata ||
+        !Number.isFinite(Date.parse(metadata.expiresAt)) ||
+        Date.parse(metadata.expiresAt) <= Date.now() ||
+        cached.headers.get("x-v2relay-content-hash") !== metadata.cacheStatus.sha256
+      ) {
+        return null;
+      }
+      const body = await cached.arrayBuffer();
+      return createRefreshResult({ body, cacheStatus: metadata.cacheStatus });
+    } catch {
+      return null;
+    }
   }
 
   private async write(body: ArrayBuffer, contentType: string): Promise<StaticFileSnapshot> {
+    const cachedAt = new Date().toISOString();
     const cacheStatus: StaticFileCacheStatus = {
       sourceUrl: this.url,
       size: body.byteLength,
-      cachedAt: new Date().toISOString(),
+      cachedAt,
       contentType,
       sha256: await sha256Hex(body),
     };
+    const metadata: InternalStaticFileMetadata = {
+      cacheStatus,
+      expiresAt: new Date(Date.parse(cachedAt) + this.expire * 1000).toISOString(),
+    };
+    const cachedResponse = new Response(body, {
+      headers: {
+        "content-type": contentType,
+        "content-length": String(body.byteLength),
+        "cache-control": `public, max-age=${this.expire}`,
+        etag: `"${cacheStatus.sha256}"`,
+        "x-v2relay-content-hash": cacheStatus.sha256,
+        "x-v2relay-static-file-cache": encodeURIComponent(JSON.stringify(metadata)),
+      },
+    });
 
-    await env.kv.put(kvKey(this.id), body, { metadata: cacheStatus, expirationTtl: this.expire });
+    // StaticFile has no R2/KV fallback. A failed overwrite must not suppress the fresh body.
+    await putInternalCache(await this.cacheRequest(), cachedResponse);
     return { body, cacheStatus };
   }
 

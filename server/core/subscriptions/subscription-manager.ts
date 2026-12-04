@@ -1,6 +1,16 @@
-import { env, waitUntil } from "cloudflare:workers";
+import { waitUntil } from "cloudflare:workers";
 import { NIL, v5 as uuidv5 } from "uuid";
 import { HttpErr } from "@acrux/server";
+import {
+  CACHE_MANIFEST_VERSION,
+  cacher,
+  cacheKeys,
+  readCacheManifest,
+  readVersionedCacheBody,
+  sha256Hex,
+  writeVersionedCache,
+  type VersionedCacheManifest,
+} from "@server/cache";
 import { isStructuredContentType, sniffContentType } from "@server/utils/sniff-content-type";
 import { fetchBounded, upstreamErrorCategory, UpstreamError } from "@server/utils/bounded-fetch";
 import { fromNodelist, fromYaml, type Protocol } from "@server/pkgs/protocols";
@@ -38,10 +48,26 @@ const IGNORED_IPS = new Set([
   "180.76.76.76",
 ]);
 
-const kvKey = (id: string): string => `subscription:${id}`;
-
+type SubscriptionManifest = VersionedCacheManifest<SubscriptionCacheStatus>;
+type SubscriptionSnapshot = { body: ArrayBuffer; cacheStatus: SubscriptionCacheStatus };
 type RefreshResult = { response: Response; cacheStatus: SubscriptionCacheStatus };
-const refreshes = new Map<string, Promise<RefreshResult>>();
+
+const refreshSubscriptions = cacher<{ key: string; load: () => Promise<SubscriptionSnapshot> }, SubscriptionSnapshot>(
+  (options) => options.key,
+  (options) => options.load(),
+);
+
+function createRefreshResult(snapshot: SubscriptionSnapshot): RefreshResult {
+  const { body, cacheStatus } = snapshot;
+  const response = new Response(body, {
+    status: 200,
+    headers: {
+      "content-type": cacheStatus.contentType,
+      "content-length": String(cacheStatus.size),
+    },
+  });
+  return { response, cacheStatus };
+}
 
 export class SubscriptionManager {
   readonly id: string;
@@ -72,21 +98,15 @@ export class SubscriptionManager {
   }
 
   private async refresh(): Promise<RefreshResult> {
-    const existing = refreshes.get(this.id);
-    if (existing) return existing;
-
-    const pending = (async () => {
-      const upstream = await this.fetchFirstWorking();
-      if (!upstream) throw HttpErr(500, "All subscription URLs failed or returned unrecognized content");
-      return this.write(upstream.body, upstream.contentType, upstream.url);
-    })();
-    refreshes.set(this.id, pending);
-
-    try {
-      return await pending;
-    } finally {
-      if (refreshes.get(this.id) === pending) refreshes.delete(this.id);
-    }
+    const snapshot = await refreshSubscriptions({
+      key: JSON.stringify({ id: this.id, urls: this.urls }),
+      load: async () => {
+        const upstream = await this.fetchFirstWorking();
+        if (!upstream) throw HttpErr(500, "All subscription URLs failed or returned unrecognized content");
+        return this.write(upstream.body, upstream.contentType, upstream.url);
+      },
+    });
+    return createRefreshResult(snapshot);
   }
 
   /**
@@ -97,51 +117,52 @@ export class SubscriptionManager {
     if (buffer.byteLength > MAX_SUBSCRIPTION_BYTES) {
       throw HttpErr(413, `Subscription content exceeds ${MAX_SUBSCRIPTION_BYTES} bytes`);
     }
-    return this.write(buffer, contentType, "manual:upload");
+    return createRefreshResult(await this.write(buffer, contentType, "manual:upload"));
   }
 
   private async readCached(): Promise<RefreshResult | null> {
-    const { value, metadata } = await env.kv.getWithMetadata<SubscriptionCacheStatus>(kvKey(this.id), {
-      type: "arrayBuffer",
+    const manifest = await readCacheManifest<SubscriptionManifest>(cacheKeys.subscription.manifest(this.id));
+    if (manifest?.version !== CACHE_MANIFEST_VERSION) return null;
+    const body = await readVersionedCacheBody({
+      namespace: "subscription",
+      blobKey: cacheKeys.subscription.blob(manifest.contentHash),
+      contentType: manifest.cacheStatus.contentType,
+      manifest,
     });
-    if (!value || !metadata) return null;
-
-    const response = new Response(value, {
-      status: 200,
-      headers: {
-        "content-type": metadata.contentType,
-        "content-length": String(metadata.size),
-      },
-    });
-    return { response, cacheStatus: metadata };
+    return body ? createRefreshResult({ body, cacheStatus: manifest.cacheStatus }) : null;
   }
 
-  private async write(body: ArrayBuffer, contentType: string, sourceUrl: string): Promise<RefreshResult> {
+  private async write(body: ArrayBuffer, contentType: string, sourceUrl: string): Promise<SubscriptionSnapshot> {
     await this.syncNodes(body, contentType);
 
-    const newStatus: SubscriptionCacheStatus = {
+    const cacheStatus: SubscriptionCacheStatus = {
       sourceUrl,
       size: body.byteLength,
       cachedAt: new Date().toISOString(),
       contentType,
     };
-
-    await env.kv.put(kvKey(this.id), body, { metadata: newStatus });
-
-    const response = new Response(body, {
-      status: 200,
-      headers: {
-        "content-type": contentType,
-        "content-length": String(body.byteLength),
-      },
+    const contentHash = await sha256Hex(body);
+    const manifest: SubscriptionManifest = {
+      version: CACHE_MANIFEST_VERSION,
+      contentHash,
+      cacheStatus,
+      expiresAt: null,
+    };
+    await writeVersionedCache({
+      body,
+      contentType,
+      manifestKey: cacheKeys.subscription.manifest(this.id),
+      blobKey: cacheKeys.subscription.blob(contentHash),
+      manifest,
     });
-    return { response, cacheStatus: newStatus };
+
+    return { body, cacheStatus };
   }
 
   /**
    * 按 content-type 从原始内容中提取协议节点，并整体替换该订阅在 Node 表里的记录。
    * 只处理 yaml / nodelist；json 与其他类型不动 Node 表。
-   * 调用 batchUpdate 在 KV 写入之前完成，DB 写失败时整体抛错、KV 不会被覆盖。
+   * 调用 batchUpdate 在 R2 写入之前完成，DB 写失败时整体抛错、R2 不会被覆盖。
    */
   private async syncNodes(body: ArrayBuffer, contentType: string): Promise<void> {
     const hook = getProviderHooks(this.sub.provider.name);
