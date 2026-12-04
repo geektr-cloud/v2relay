@@ -5,6 +5,8 @@ import type { Node } from "@server/core/nodes/schema";
 import type { AppConfig } from "../schema";
 import { RuleAggregator } from "./rule-aggregator";
 import { loadAppConfigSnapshot, type AppConfigSnapshotAdapter } from "./snapshot";
+import { throwRulesetUnavailable } from "./dependencies";
+import { createAppConfigResponse } from "./response";
 
 /** Single Clash implementation behind the AppConfig publishing seam. */
 export class ClashAppConfigPublisher {
@@ -24,7 +26,10 @@ export class ClashAppConfigPublisher {
     if (this.appConfig.nodeFilter && this.appConfig.nodeFilter.type !== "none") {
       allNodes = filterNodes(allNodes, this.appConfig.nodeFilter);
     }
-    allNodes = allNodes.sort((a, b) => `${a.subscriptionId}-${a.name}`.localeCompare(`${b.subscriptionId}-${b.name}`));
+    allNodes = allNodes.sort(
+      (a, b) =>
+        `${a.subscriptionId}-${a.name}`.localeCompare(`${b.subscriptionId}-${b.name}`) || a.id.localeCompare(b.id),
+    );
 
     const proxies: unknown[] = [];
     const seenProxy = new Set<string>();
@@ -63,7 +68,7 @@ export class ClashAppConfigPublisher {
 
       if (item.outbound === "PROXY") {
         const matched = filterNodes(allNodes, item.filter);
-        matched.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
+        matched.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
         const nodeNames: string[] = [];
         for (const node of matched) {
           const outputName = addProxy(node);
@@ -101,19 +106,13 @@ export class ClashAppConfigPublisher {
         proxyGroups.push({ name: target, type: "select", proxies: members });
       }
 
-      // 取各规则集已存的 parsed 副本并聚合（miss 时回源；坏规则集跳过并诊断，不让整份订阅失败）。
+      // 普通 parsed miss 会尝试重建；仍不可用时整份发布返回安全 503，避免长期缺规则。
       const collections = await Promise.all(
         item.rulesets.map(async (rulesetId) => {
           const ruleset = snapshot.rulesets.get(rulesetId);
-          if (!ruleset) {
-            warnSkippedRuleset({ rulesetId, reason: "missing-d1-reference" });
-            return null;
-          }
+          if (!ruleset) throwRulesetUnavailable({ rulesetId, reason: "missing-d1-reference" });
           const result = await this.snapshotAdapter.loadRulesetCollection(ruleset);
-          if (!result.ok) {
-            warnSkippedRuleset(result.diagnostic);
-            return null;
-          }
+          if (!result.ok) throwRulesetUnavailable(result.diagnostic);
           return result.collection;
         }),
       );
@@ -140,37 +139,15 @@ export class ClashAppConfigPublisher {
   }
 
   async send(request?: Request): Promise<Response> {
-    const body = await this.serialize();
-
-    // Strong ETag over the rendered body so clients can revalidate cheaply.
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
-    const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    const etag = `"${hex}"`;
-
-    const headers: Record<string, string> = {
-      "content-type": "text/yaml; charset=utf-8",
-      "profile-update-interval": String(this.updateIntervalHours),
-      etag,
-    };
-    const displayName = this.appConfig.overrideName || this.appConfig.name;
-    if (displayName) {
-      // RFC 5987 encoded form so clients show non-ASCII names correctly.
-      const encoded = encodeURIComponent(displayName);
-      headers["content-disposition"] = `attachment; filename="${encoded}"; filename*=UTF-8''${encoded}`;
-    }
-
-    // Conditional request: ETag matches → 304, no body, same validators.
-    const ifNoneMatch = request?.headers.get("if-none-match");
-    if (ifNoneMatch && etagMatches(ifNoneMatch, etag)) {
-      return new Response(null, { status: 304, headers });
-    }
-
-    // HEAD must mirror GET headers exactly but carry no body.
-    if (request?.method === "HEAD") {
-      return new Response(null, { headers });
-    }
-
-    return new Response(body, { headers });
+    const body = new TextEncoder().encode(await this.serialize());
+    const digest = await crypto.subtle.digest("SHA-256", body);
+    const sha256 = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    return createAppConfigResponse(
+      this.appConfig,
+      { body: body.buffer as ArrayBuffer, sha256 },
+      request,
+      this.updateIntervalHours,
+    );
   }
 }
 
@@ -189,16 +166,4 @@ function warnSkippedProxy(
     subscriptionId: item.subscriptionId,
     reason,
   });
-}
-
-function warnSkippedRuleset(diagnostic: { rulesetId: string; reason: string; cause?: string }): void {
-  console.warn("app-config.ruleset.skipped", diagnostic);
-}
-
-// Matches an `If-None-Match` header value (comma-separated list, `*`, or weak
-// `W/` prefixed tags) against our strong ETag, ignoring the weak prefix.
-function etagMatches(ifNoneMatch: string, etag: string): boolean {
-  const strip = (tag: string) => tag.trim().replace(/^W\//, "");
-  const target = strip(etag);
-  return ifNoneMatch.split(",").some((tag) => tag.trim() === "*" || strip(tag) === target);
 }

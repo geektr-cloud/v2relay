@@ -100,7 +100,7 @@ function run(command, args) {
     });
     child.once("error", rejectRun);
     child.once("exit", (code, signal) => {
-      if (code === 0) resolveRun();
+      if (code === 0) resolveRun(output);
       else rejectRun(new Error(`${command} ${args.join(" ")} exited ${code ?? signal}`));
     });
   });
@@ -302,6 +302,20 @@ let fixture;
 try {
   if (process.env.SKIP_BUILD !== "1") await run("pnpm", ["build"]);
   await run("pnpm", ["wrangler", "d1", "migrations", "apply", "v2relay", "--local", "--persist-to", state, "--force"]);
+  const triggerOutput = await run("pnpm", [
+    "wrangler",
+    "d1",
+    "execute",
+    "v2relay",
+    "--local",
+    "--persist-to",
+    state,
+    "--command",
+    "SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'NodeSetVersion_%'",
+  ]);
+  for (const name of ["NodeSetVersion_node_insert", "NodeSetVersion_node_update", "NodeSetVersion_node_delete"]) {
+    assert.ok(triggerOutput.includes(name), `NodeSet trigger ${name} exists in migrated D1`);
+  }
   await run("pnpm", [
     "wrangler",
     "d1",
@@ -1137,6 +1151,40 @@ try {
   assert.equal(compiledNotModified.response.status, 304, "compiled AppConfig conditional GET");
   assert.equal(compiledNotModified.text, "", "compiled AppConfig 304 empty body");
   assert.equal(compiledNotModified.response.headers.get("etag"), compiledEtag, "compiled AppConfig 304 ETag");
+
+  const cachedCompiled = await publicRequest(`/sub/${newToken}`);
+  assert.equal(cachedCompiled.response.status, 200, "compiled AppConfig cache hit");
+  assert.equal(cachedCompiled.text, compiled.text, "compiled AppConfig cache hit body");
+  assert.equal(cachedCompiled.response.headers.get("etag"), compiledEtag, "compiled AppConfig cache hit ETag");
+
+  const renamedNode = await jsonRequest(`/api/nodes/${compileNodeId}`, {
+    method: "PUT",
+    body: {
+      subscriptionId: compileSubscription.data?.id,
+      name: "Smoke node renamed",
+      protocol: "ss",
+      remark: "NodeSet invalidation",
+      ip: "127.0.0.1",
+      priceRate: 1,
+      price: 0,
+      tags: [],
+      connInfo: { name: "Smoke node renamed", type: "ss", server: "127.0.0.1", port: 8388 },
+    },
+  });
+  assert.equal(renamedNode.response.status, 200, "compile Node rename");
+  const recompiled = await publicRequest(`/sub/${newToken}`);
+  assert.equal(recompiled.response.status, 200, "NodeSet change republishes AppConfig");
+  assert.match(recompiled.text, /name: Smoke node renamed/, "NodeSet change invalidates old YAML");
+  assert.notEqual(recompiled.response.headers.get("etag"), compiledEtag, "NodeSet change invalidates old ETag");
+
+  const deletedRuleset = await jsonRequest(`/api/rulesets/${compileRulesetId}`, { method: "DELETE" });
+  assert.equal(deletedRuleset.response.status, 200, "referenced Ruleset delete");
+  const unavailable = await publicRequest(`/sub/${newToken}`, {
+    headers: { "if-none-match": recompiled.response.headers.get("etag") ?? "" },
+  });
+  assert.equal(unavailable.response.status, 503, "missing Ruleset fails public publication instead of 304");
+  const unavailablePreview = await publicRequest(`/api/app-configs/${configId}/sub`, { headers: { cookie } });
+  assert.equal(unavailablePreview.response.status, 503, "missing Ruleset fails management preview");
 
   const indexPage = await publicRequest("/");
   assert.equal(indexPage.response.status, 200, "static index status");

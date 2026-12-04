@@ -70,24 +70,19 @@ describe("ClashAppConfigPublisher", () => {
     vi.restoreAllMocks();
   });
 
-  it("restores multi-route order and diagnoses missing and failed rulesets without stopping compilation", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("restores multi-route order and skips missing route references", async () => {
     const first = route("route-first", "First", {
       outbound: "REJECT",
       rules: "DOMAIN,first.example",
     });
     const second = route("route-second", "Second", {
-      rulesets: ["ruleset-present", "ruleset-missing", "ruleset-failed"],
+      rulesets: ["ruleset-present"],
       rules: "GEOIP,CN",
     });
     const output = await publisher(
       {
         routes: [second, first],
-        rulesets: [
-          ruleset("ruleset-present", "DOMAIN,present.example"),
-          ruleset("ruleset-failed", "DOMAIN,failed.example"),
-        ],
-        failingRulesets: ["ruleset-failed"],
+        rulesets: [ruleset("ruleset-present", "DOMAIN,present.example")],
       },
       config([first.id, "route-missing", second.id]),
     ).build();
@@ -102,15 +97,30 @@ describe("ClashAppConfigPublisher", () => {
       "REJECT-domain": { type: "inline", behavior: "domain", payload: ["first.example"] },
       "DIRECT-domain": { type: "inline", behavior: "domain", payload: ["present.example"] },
     });
-    expect(warn).toHaveBeenCalledWith("app-config.ruleset.skipped", {
-      rulesetId: "ruleset-missing",
-      reason: "missing-d1-reference",
-    });
-    expect(warn).toHaveBeenCalledWith("app-config.ruleset.skipped", {
-      rulesetId: "ruleset-failed",
-      reason: "unavailable",
-      cause: "refresh-failed",
-    });
+  });
+
+  it.each(["ruleset-missing", "ruleset-failed"])("returns a safe 503 for %s", async (failure) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = route("route-id", "Route", { rulesets: ["ruleset-present", failure] });
+    const pending = publisher(
+      {
+        routes: [item],
+        rulesets: [
+          ruleset("ruleset-present", "DOMAIN,present.example"),
+          ruleset("ruleset-failed", "DOMAIN,failed.example"),
+        ],
+        failingRulesets: ["ruleset-failed"],
+      },
+      config([item.id]),
+    ).build();
+
+    await expect(pending).rejects.toMatchObject({ status: 503, message: "AppConfig ruleset dependencies unavailable" });
+    expect(warn).toHaveBeenCalledWith(
+      "app-config.ruleset.unavailable",
+      failure === "ruleset-missing"
+        ? { rulesetId: failure, reason: "missing-d1-reference" }
+        : { rulesetId: failure, reason: "unavailable", cause: "refresh-failed" },
+    );
   });
 
   it("deduplicates repeated rulesets within a route", async () => {

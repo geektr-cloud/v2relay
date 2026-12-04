@@ -21,3 +21,4 @@ Provider、Subscription、Tag、Node、Ruleset、AppConfig、Route 和 StaticFil
 - `status`、`content`、订阅同步、Ruleset parsed、Route preview、Token 轮换，以及公开 `/sub/:token`、`/files/*` 等不是标准 CRUD。它们继续按各自输入、响应、缓存和副作用实现；SystemNotice 的读取/删除与认证路由也不补造完整 CRUD。
 - SPA 通过 `POST /api/subscriptions/:id/sync`（`forceReload` 缺省为 `false`）、`POST /api/rulesets/:id/refresh` 和 `POST /api/static-files/:id/refresh` 执行同步或强制刷新。旧 GET 为 Bearer 自动化保持兼容；Session 调用可能物化 Node 或强制刷新的旧 GET 时同样要求显式同源 Origin，不能利用 `GET` 绕过写策略。
 - 例外端点仍复用共享参数校验、`HttpErr` 与错误协议。标准 CRUD 不吞并 KV、远程 fetch、配置渲染或公开 capability URL 的领域语义。
+- 服务端发布代次不能依赖 CRUD after-hook 的事后删除。NodeSet 版本由 D1 触发器与业务写原子推进；Ruleset 的 Raw/Parsed 版本由对应 Manager 维护，订阅物化继续复用同一 Node 写单元。SPA 的 `maxAge: Infinity` 与服务端发布缓存是独立语义。

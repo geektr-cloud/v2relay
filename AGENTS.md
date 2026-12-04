@@ -27,7 +27,7 @@ v2relay 是单个 Cloudflare Worker 中的 Vue 3 SPA、Hono API 与公开分发�
 - `worker-configuration.d.ts` 只能通过 `wrangler types` 更新；Drizzle snapshot 不手改。
 - `drizzle/` 中的 SQL 与 snapshot 全部提交 Git，常规工作流不使用 push/pull。
 - 完整 baseline 只直接应用于空数据库。已有数据库首次接入时，核对结构后将 baseline 记录为已应用，绝不能重复执行 CREATE TABLE。
-- SQLite 修改列默认值时，按“新表 → 复制并转换数据 → 替换表 → 重建索引”处理，不得丢数据。
+- SQLite 修改列默认值时，按“新表 → 复制并转换数据 → 替换表 → 重建索引”处理，不得丢数据。重建 `Node` 表时还必须重建 `NodeSetVersion_node_insert`、`NodeSetVersion_node_update`、`NodeSetVersion_node_delete` 三个触发器，并用本地 D1 查询 `sqlite_master` 及实际写入验证 NodeSet 代次；Drizzle snapshot 不跟踪触发器。
 - 类似枚举的列仍是 `string`；使用 `z.string().refine(...)` 和单独导出的常量，避免 `z.enum(...)` 破坏类型断言。新代码使用 `z.uuid()`。
 
 ## 模块边界

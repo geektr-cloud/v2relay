@@ -139,6 +139,13 @@ export const node = sqliteTable(
   ],
 );
 
+// One statement-level cursor for the complete Node set. SQLite triggers keep
+// it in the same D1 write unit as manual CRUD and subscription materialization.
+export const nodeSetState = sqliteTable("NodeSetState", {
+  id: integer("id").primaryKey().notNull().default(1),
+  version: integer("version").notNull().default(0),
+});
+
 export const systemNotice = sqliteTable(
   "SystemNotice",
   {

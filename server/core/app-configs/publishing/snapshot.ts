@@ -5,10 +5,14 @@ import type { RulesetFailureCause } from "@server/core/rulesets/ruleset-manager"
 import type { RuleCollection } from "@server/pkgs/rules";
 
 // Keep each IN query below D1's 100-bound-parameter limit.
-const IN_QUERY_CHUNK_SIZE = 90;
+export const IN_QUERY_CHUNK_SIZE = 90;
 
 export type RulesetCollectionResult =
-  | { ok: true; collection: RuleCollection }
+  | {
+      ok: true;
+      collection: RuleCollection;
+      version: { contentHash: string; expiresAt: string | null };
+    }
   | {
       ok: false;
       diagnostic: {
@@ -17,6 +21,10 @@ export type RulesetCollectionResult =
         cause: RulesetFailureCause | "refresh-failed";
       };
     };
+
+export type RulesetVersionResult =
+  | { ok: true; version: Extract<RulesetCollectionResult, { ok: true }>["version"] }
+  | Extract<RulesetCollectionResult, { ok: false }>;
 
 /** Internal storage seam. Routes only see the AppConfig publisher. */
 export interface AppConfigSnapshotAdapter {
