@@ -7,7 +7,7 @@ import { batchUpdate } from "@server/core/nodes/batch-update";
 import type { Node } from "@server/core/nodes/schema";
 import type { JsonValue } from "@server/schema";
 import { dnsResolve } from "@server/utils/dns-resolve";
-import { createNotice, createNotices } from "../system-notices/create-notices";
+import { createNotices } from "../system-notices/create-notices";
 import { tagMatcher } from "../tags/tag-matcher";
 import type { AggregatedSubscription, SubscriptionCacheStatus } from "./schema";
 import { getProviderHooks } from "./provider-hooks";
@@ -131,18 +131,22 @@ export class SubscriptionManager {
     const hook = getProviderHooks(this.sub.provider.name);
 
     const ct = contentType.toLowerCase();
+    const diagnostics = new Set<string>();
     let protocols: Protocol[];
     let groupToProxy: Map<string, Set<string>> = new Map();
 
     if (ct.includes("nodelist")) {
-      protocols = fromNodelist(new TextDecoder().decode(body));
+      const result = fromNodelist(new TextDecoder().decode(body));
+      protocols = result.protocols;
+      for (const diagnostic of result.diagnostics) diagnostics.add(diagnostic);
     } else if (ct.includes("yaml") || ct.includes("yml")) {
       const result = fromYaml(new TextDecoder().decode(body));
       protocols = result.protocols;
       groupToProxy = result.groupToProxy;
+      for (const diagnostic of result.diagnostics) diagnostics.add(diagnostic);
     } else {
-      const message = `subscription ${this.id}: unrecognized content type: ${ct}`;
-      waitUntil(createNotice(message).catch((error) => console.error("Failed to write system notice", error)));
+      diagnostics.add(`subscription ${this.id}: unrecognized content type: ${ct}`);
+      this.scheduleNotices(diagnostics);
       return;
     }
 
@@ -150,12 +154,10 @@ export class SubscriptionManager {
 
     const nodeNameToTags = new Map<string, Set<string>>();
     if (this.syncTags) {
-      const notices: Set<string> = new Set();
-
       for (const [groupName, nodeNames] of groupToProxy) {
         const tags = tagMatcher.match(groupName);
         if (tags.length === 0) {
-          notices.add(`subscription ${this.id}: unrecognized group: ${groupName}`);
+          diagnostics.add(`subscription ${this.id}: unrecognized group: ${groupName}`);
           continue;
         }
 
@@ -165,11 +167,9 @@ export class SubscriptionManager {
           nodeNameToTags.set(nodeName, set);
         }
       }
-
-      if (notices.size > 0) {
-        waitUntil(createNotices(notices).catch((error) => console.error("Failed to write system notices", error)));
-      }
     }
+
+    this.scheduleNotices(diagnostics);
 
     if (hook?.rewriteProtocols) protocols = hook.rewriteProtocols(this.sub, protocols);
 
@@ -214,6 +214,11 @@ export class SubscriptionManager {
     if (hook?.rewriteNodes) nodes = hook.rewriteNodes(this.sub, nodes);
 
     await batchUpdate(this.id, nodes);
+  }
+
+  private scheduleNotices(diagnostics: Set<string>): void {
+    if (diagnostics.size === 0) return;
+    waitUntil(createNotices(diagnostics).catch((error) => console.error("Failed to write system notices", error)));
   }
 
   private async fetchFirstWorking(): Promise<{ url: string; body: ArrayBuffer; contentType: string } | null> {

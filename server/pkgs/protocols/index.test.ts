@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { base64UrlEncode } from "./base64";
 import {
   AnyTls,
@@ -14,9 +14,6 @@ import {
   VLess,
   VMess,
 } from "./index";
-
-vi.mock("cloudflare:workers", () => ({ waitUntil: vi.fn() }));
-vi.mock("@server/core/system-notices/create-notices", () => ({ createNotices: vi.fn().mockResolvedValue(undefined) }));
 
 const sampleVmessUrl = `vmess://${base64UrlEncode(
   JSON.stringify({
@@ -146,33 +143,46 @@ describe("parseClash + clash round-trip", () => {
 describe("fromNodelist", () => {
   it("parses multi-line subscription with mixed protocols", () => {
     const content = [sampleSsUrl, sampleVlessUrl, sampleVmessUrl, sampleAnytlsUrl, sampleSsrUrl].join("\n");
-    const nodes = fromNodelist(content);
-    expect(nodes).toHaveLength(5);
-    expect(nodes[0]).toBeInstanceOf(Shadowsocks);
-    expect(nodes[1]).toBeInstanceOf(VLess);
-    expect(nodes[2]).toBeInstanceOf(VMess);
-    expect(nodes[3]).toBeInstanceOf(AnyTls);
-    expect(nodes[4]).toBeInstanceOf(ShadowsocksR);
+    const { protocols, diagnostics } = fromNodelist(content);
+    expect(protocols).toHaveLength(5);
+    expect(protocols[0]).toBeInstanceOf(Shadowsocks);
+    expect(protocols[1]).toBeInstanceOf(VLess);
+    expect(protocols[2]).toBeInstanceOf(VMess);
+    expect(protocols[3]).toBeInstanceOf(AnyTls);
+    expect(protocols[4]).toBeInstanceOf(ShadowsocksR);
+    expect(diagnostics).toEqual(new Set());
   });
 
-  it("tolerates CRLF, blank lines, comments, and unknown schemes", () => {
+  it("tolerates CRLF, blank lines and comments while diagnosing unknown schemes", () => {
     const content = ["# header comment", "", sampleSsUrl, "\r", "trojan://unknown@host:443", "  ", sampleVlessUrl].join(
       "\r\n",
     );
-    const nodes = fromNodelist(content);
-    expect(nodes).toHaveLength(2);
-    expect(nodes[0]).toBeInstanceOf(Shadowsocks);
-    expect(nodes[1]).toBeInstanceOf(VLess);
+    const { protocols, diagnostics } = fromNodelist(content);
+    expect(protocols).toHaveLength(2);
+    expect(protocols[0]).toBeInstanceOf(Shadowsocks);
+    expect(protocols[1]).toBeInstanceOf(VLess);
+    expect(diagnostics).toEqual(
+      new Set(['Failed to parse nodelist entry: url="trojan://unknown@host:443"; reason=unknown protocol']),
+    );
   });
 
-  it("skips lines whose payload throws during parsing", () => {
-    const content = [sampleSsUrl, "ss://garbage-without-userinfo", sampleVlessUrl].join("\n");
-    expect(fromNodelist(content)).toHaveLength(2);
+  it("skips lines whose payload throws and returns the entry and reason", () => {
+    const invalid = "ss://garbage-without-userinfo";
+    const content = [sampleSsUrl, invalid, sampleVlessUrl].join("\n");
+    const { protocols, diagnostics } = fromNodelist(content);
+    expect(protocols).toHaveLength(2);
+    expect(diagnostics.size).toBe(1);
+    expect([...diagnostics][0]).toMatch(
+      new RegExp(`^Failed to parse nodelist entry: url="${invalid}"; reason=invalid shadowsocks legacy payload:`),
+    );
   });
 
-  it("returns empty array for blank input", () => {
-    expect(fromNodelist("")).toEqual([]);
-    expect(fromNodelist("\n\n\n")).toEqual([]);
+  it("returns empty results for blank input", () => {
+    for (const input of ["", "\n\n\n"]) {
+      const { protocols, diagnostics } = fromNodelist(input);
+      expect(protocols).toEqual([]);
+      expect(diagnostics).toEqual(new Set());
+    }
   });
 });
 
@@ -273,9 +283,10 @@ proxies:
     cipher: aes-256-gcm
     password: pw
 `;
-    const { protocols } = fromYaml(yaml);
+    const { protocols, diagnostics } = fromYaml(yaml);
     expect(protocols).toHaveLength(1);
     expect(protocols[0]).toBeInstanceOf(Shadowsocks);
+    expect(diagnostics).toEqual(new Set(['Failed to parse proxy: type="trojan"; reason=unsupported protocol type']));
   });
 
   it("returns empty result when proxies field is missing", () => {
@@ -287,17 +298,20 @@ proxies:
     expect(b.groupToProxy.size).toBe(0);
   });
 
-  it("returns empty result for invalid YAML", () => {
+  it("returns an empty protocol result and a reason for invalid YAML", () => {
     // 不闭合的引号 → YAML parser 抛错
-    const { protocols, groupToProxy: groups } = fromYaml('proxies: ["unterminated');
+    const { protocols, diagnostics, groupToProxy: groups } = fromYaml('proxies: ["unterminated');
     expect(protocols).toEqual([]);
     expect(groups.size).toBe(0);
+    expect(diagnostics.size).toBe(1);
+    expect([...diagnostics][0]).toMatch(/^Failed to parse YAML: reason=.+/);
   });
 
   it("returns empty result for empty / null input", () => {
     for (const input of ["", "null", "[]"]) {
-      const { protocols, groupToProxy: groups } = fromYaml(input);
+      const { protocols, diagnostics, groupToProxy: groups } = fromYaml(input);
       expect(protocols).toEqual([]);
+      expect(diagnostics).toEqual(new Set());
       expect(groups.size).toBe(0);
     }
   });

@@ -1,5 +1,4 @@
 import YAML from "yaml";
-import { waitUntil } from "cloudflare:workers";
 
 import { AnyTls } from "./anytls";
 import { Shadowsocks } from "./shadowsocks";
@@ -7,7 +6,6 @@ import { ShadowsocksR } from "./ssr";
 import type { Protocol, ProtocolStatic } from "./types";
 import { VLess } from "./vless";
 import { VMess } from "./vmess";
-import { createNotices } from "@server/core/system-notices/create-notices";
 
 export { AnyTls } from "./anytls";
 export { Shadowsocks } from "./shadowsocks";
@@ -59,28 +57,50 @@ export const parseClash = (object: unknown): Protocol | null => {
   return P ? P.fromClash(object) : null;
 };
 
+const errorReason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+const formatEntry = (entry: unknown): string => {
+  try {
+    return JSON.stringify(entry) ?? String(entry);
+  } catch {
+    return String(entry);
+  }
+};
+
+/** 批量协议解析结果；诊断包含无法解析的条目及原因。 */
+export interface ProtocolParseResult {
+  protocols: Protocol[];
+  diagnostics: Set<string>;
+}
+
 /**
  * 解析 v2rayN / nodelist 风格的纯文本订阅：按行拆分，逐行 {@link parseUrl}。
- * 空行、注释行（以 `#` 开头）、未知前缀以及解析失败的行都会被静默跳过——
+ * 空行和注释行（以 `#` 开头）会被忽略；未知前缀以及解析失败的行会跳过并返回诊断，
  * 一条坏节点不应让整条订阅作废。
  */
-export const fromNodelist = (content: string): Protocol[] => {
-  const out: Protocol[] = [];
+export const fromNodelist = (content: string): ProtocolParseResult => {
+  const result: ProtocolParseResult = { protocols: [], diagnostics: new Set() };
   for (const raw of content.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
     try {
       const node = parseUrl(line);
-      if (node) out.push(node);
-    } catch {
-      // 单条解析失败不影响其他节点
+      if (node) {
+        result.protocols.push(node);
+      } else {
+        result.diagnostics.add(`Failed to parse nodelist entry: url=${JSON.stringify(line)}; reason=unknown protocol`);
+      }
+    } catch (error) {
+      result.diagnostics.add(
+        `Failed to parse nodelist entry: url=${JSON.stringify(line)}; reason=${errorReason(error)}`,
+      );
     }
   }
-  return out;
+  return result;
 };
 
 /** {@link fromYaml} 的返回值 */
-export interface ClashYamlParseResult {
+export interface ClashYamlParseResult extends ProtocolParseResult {
   /** 已成功解析的 clash `proxies` 节点 */
   protocols: Protocol[];
   /**
@@ -96,24 +116,23 @@ export interface ClashYamlParseResult {
  * - `proxy-groups` 中 `type: select` 的分组逐个展开 `proxies` 列表，
  *   得到 `groupToProxy: Map<groupName, Set<itemName>>`。
  *
- * 缺失或非数组的字段会被静默忽略；YAML 解析失败时返回空结果。
+ * 缺失或非数组的字段会被静默忽略；YAML 解析失败时返回空协议结果及诊断。
  * 单个节点 / 分组构造失败不会中断其他条目。
  */
 export const fromYaml = (content: string): ClashYamlParseResult => {
-  const empty: ClashYamlParseResult = { protocols: [], groupToProxy: new Map() };
+  const result: ClashYamlParseResult = { protocols: [], diagnostics: new Set(), groupToProxy: new Map() };
 
   let doc: unknown;
   try {
     doc = YAML.parse(content);
-  } catch {
-    return empty;
+  } catch (error) {
+    result.diagnostics.add(`Failed to parse YAML: reason=${errorReason(error)}`);
+    return result;
   }
-  if (!doc || typeof doc !== "object") return empty;
+  if (!doc || typeof doc !== "object") return result;
 
   const protocols: Protocol[] = [];
   const proxies = (doc as { proxies?: unknown }).proxies;
-
-  const notices: Set<string> = new Set();
 
   if (Array.isArray(proxies)) {
     for (const item of proxies) {
@@ -122,16 +141,15 @@ export const fromYaml = (content: string): ClashYamlParseResult => {
         if (node) {
           protocols.push(node);
         } else {
-          if (item?.type) notices.add(`Failed to parse proxy: type=${JSON.stringify(item?.type)}`);
+          const type = item && typeof item === "object" ? (item as Record<string, unknown>)["type"] : undefined;
+          const entry = type === undefined ? `json=${formatEntry(item)}` : `type=${formatEntry(type)}`;
+          const reason = type === undefined ? "unsupported proxy entry" : "unsupported protocol type";
+          result.diagnostics.add(`Failed to parse proxy: ${entry}; reason=${reason}`);
         }
-      } catch {
-        notices.add(`Failed to parse proxy: json=${JSON.stringify(item)}`);
+      } catch (error) {
+        result.diagnostics.add(`Failed to parse proxy: json=${formatEntry(item)}; reason=${errorReason(error)}`);
       }
     }
-  }
-
-  if (notices.size > 0) {
-    waitUntil(createNotices(notices).catch((error) => console.error("Failed to write system notices", error)));
   }
 
   const groupToProxy = new Map<string, Set<string>>();
@@ -150,5 +168,7 @@ export const fromYaml = (content: string): ClashYamlParseResult => {
     }
   }
 
-  return { protocols, groupToProxy };
+  result.protocols = protocols;
+  result.groupToProxy = groupToProxy;
+  return result;
 };
