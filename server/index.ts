@@ -18,9 +18,11 @@ import { publishAppConfig } from "@server/core/app-configs/publish";
 import { db } from "@server/db";
 import { appConfig } from "@server/schema";
 import { requireAuth, requirePasskeySession } from "@server/middlewares/auth";
+import { baselineSecurity } from "@server/middlewares/security";
 import { ErrorHandler, HttpErr } from "@acrux/server";
 
 export const app = new Hono()
+  .use("*", baselineSecurity)
   .use("/api/*", requireAuth)
   .use("/api/settings/*", requirePasskeySession)
   .route("/api/auth", authRoutes)
@@ -47,6 +49,23 @@ export const app = new Hono()
 export type AppType = typeof app;
 
 app.onError(ErrorHandler);
-app.get("/*", () => env.ASSETS.fetch("http://localhost/index.html"));
+
+const rejectUnknownRoute = () => {
+  throw HttpErr(404, "not found");
+};
+// Reserved service paths must never fall through to the SPA HTML document.
+app.all("/api", rejectUnknownRoute);
+app.all("/api/*", rejectUnknownRoute);
+app.all("/sub", rejectUnknownRoute);
+app.all("/sub/*", rejectUnknownRoute);
+app.all("/files", rejectUnknownRoute);
+app.all("/files/*", rejectUnknownRoute);
+app.all("/assets/*", rejectUnknownRoute);
+
+app.get("/*", async () => {
+  const response = await env.ASSETS.fetch("http://localhost/index.html");
+  // ASSETS responses can have immutable headers; the Worker baseline needs a mutable copy.
+  return new Response(response.body, response);
+});
 
 export default app;
