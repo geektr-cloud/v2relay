@@ -4,7 +4,7 @@ import { useFileDialog } from "@vueuse/core";
 import { Download, Eye, EyeOff, RefreshCw, Upload } from "@lucide/vue";
 import { useAsyncState, useHonoApi } from "@acrux/core";
 import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
-import { CodeBlock, CopyTag, DateFormatter as DateView, Notice } from "@acrux/ui/display";
+import { AsyncError, CodeBlock, CopyTag, DateFormatter as DateView, Notice } from "@acrux/ui/display";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { subscription } from "@server/core/subscriptions";
 import { sniffContentType } from "@server/utils/sniff-content-type";
@@ -12,19 +12,27 @@ import { client, throwIfUnauthorized } from "@/utils/api";
 import { useNodeStore } from "@/stores/nodes";
 import { useSystemNoticeStore } from "@/stores/system-notices";
 import { useAllTagsStore } from "@/stores/tags";
+import { collectDerivedStateFailures, type DerivedStateFailure } from "./subscription-derived-state";
 
 const props = withDefaults(defineProps<{ id: string; hasUrls?: boolean }>(), { hasUrls: true });
 const showContent = ref(false);
 const contentId = `${useId()}-content`;
 
-const [, , reloadNodes] = useNodeStore().useAll();
+const [, nodesStatus, reloadNodes] = useNodeStore().useAll();
 const allTags = useAllTagsStore();
-const [, , reloadSystemNotices] = useSystemNoticeStore().useAll();
+const [, systemNoticesStatus, reloadSystemNotices] = useSystemNoticeStore().useAll();
+const derivedStateFailures = ref<DerivedStateFailure[]>([]);
 
 const refreshDerivedState = async () => {
+  derivedStateFailures.value = [];
   const results = await Promise.allSettled([reloadNodes(), allTags.load(true), reloadSystemNotices()]);
-  for (const result of results) {
-    if (result.status === "rejected") console.error("Failed to refresh subscription-derived state", result.reason);
+  derivedStateFailures.value = collectDerivedStateFailures([
+    { label: "节点列表", error: nodesStatus.error, result: results[0] },
+    { label: "标签", error: allTags.error, result: results[1] },
+    { label: "系统通知", error: systemNoticesStatus.error, result: results[2] },
+  ]);
+  for (const failure of derivedStateFailures.value) {
+    console.error(`Failed to refresh subscription-derived state: ${failure.label}`, failure.error);
   }
 };
 
@@ -95,6 +103,7 @@ watch(showContent, (value) => {
 
 const doForceReload = async () => {
   forceReload.value = true;
+  derivedStateFailures.value = [];
   let succeeded = false;
   try {
     await reload();
@@ -104,7 +113,8 @@ const doForceReload = async () => {
   } finally {
     forceReload.value = false;
   }
-  await Promise.allSettled(succeeded ? [reloadCacheStatus(), refreshDerivedState()] : [reloadCacheStatus()]);
+  await reloadCacheStatus();
+  if (succeeded) await refreshDerivedState();
 };
 
 // ── manual upload ─────────────────────────────────────────────────────────────
@@ -118,7 +128,11 @@ const extFromContentType = (contentType: string): string => {
   return "txt";
 };
 
-const uploadStatus = ref<{ loading: boolean; error: unknown }>({ loading: false, error: null });
+const uploadStatus = ref<{ loading: boolean; error: unknown; success: boolean }>({
+  loading: false,
+  error: null,
+  success: false,
+});
 
 const { open: openFileDialog, onChange: onFilesChange } = useFileDialog({
   multiple: false,
@@ -130,15 +144,20 @@ onFilesChange(async (files) => {
   if (!file) return;
 
   if (file.size === 0) {
-    uploadStatus.value = { loading: false, error: new Error("文件为空") };
+    uploadStatus.value = { loading: false, error: new Error("文件为空"), success: false };
     return;
   }
   if (file.size > MAX_BYTES) {
-    uploadStatus.value = { loading: false, error: new Error(`文件超过 ${MAX_BYTES / 1024 / 1024} MiB 限制`) };
+    uploadStatus.value = {
+      loading: false,
+      error: new Error(`文件超过 ${MAX_BYTES / 1024 / 1024} MiB 限制`),
+      success: false,
+    };
     return;
   }
 
-  uploadStatus.value = { loading: true, error: null };
+  derivedStateFailures.value = [];
+  uploadStatus.value = { loading: true, error: null, success: false };
   try {
     const { type, content } = await sniffContentType(file, file.name);
     const res = await fetch(`/api/subscriptions/${encodeURIComponent(props.id)}/content`, {
@@ -161,10 +180,10 @@ onFilesChange(async (files) => {
     await refreshDerivedState();
     if (showContent.value) await reload();
   } catch (error) {
-    uploadStatus.value = { loading: false, error };
+    uploadStatus.value = { loading: false, error, success: false };
     return;
   }
-  uploadStatus.value = { loading: false, error: null };
+  uploadStatus.value = { loading: false, error: null, success: true };
 });
 
 const display = computed(() => {
@@ -257,7 +276,7 @@ const doDownload = async () => {
       </CardAction>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
-      <p v-if="cacheStatusStatus.loading" class="text-sm text-muted-foreground">加载缓存信息...</p>
+      <p v-if="cacheStatusStatus.loading" class="text-sm text-muted-foreground" role="status">加载缓存信息...</p>
       <Notice v-else-if="cacheStatusStatus.error" tone="error" title="加载缓存信息失败">
         {{ errorMessage(cacheStatusStatus.error) }}
       </Notice>
@@ -275,15 +294,39 @@ const doDownload = async () => {
         <DateView :value="cacheStatus.cachedAt" format="distance" />
       </div>
 
-      <Notice v-if="uploadStatus.error" tone="error" title="上传订阅内容失败">
+      <p v-if="uploadStatus.loading" class="text-sm text-muted-foreground" role="status" aria-atomic="true">
+        正在上传订阅内容并刷新派生状态…
+      </p>
+      <Notice v-else-if="uploadStatus.error" tone="error" role="status" aria-atomic="true" title="上传订阅内容失败">
         {{ errorMessage(uploadStatus.error) }}
+      </Notice>
+      <Notice v-else-if="uploadStatus.success" tone="success" role="status" aria-atomic="true" title="上传订阅内容成功">
+        订阅内容已保存。
+      </Notice>
+
+      <Notice
+        v-if="derivedStateFailures.length > 0"
+        tone="warning"
+        aria-atomic="true"
+        title="内容成功、部分派生状态失败"
+      >
+        订阅内容已成功更新，但部分派生状态可能不是最新结果。
+        <ul class="mt-1 list-disc ps-5">
+          <li v-for="failure in derivedStateFailures" :key="failure.label">
+            {{ failure.label }}：{{ errorMessage(failure.error) }}
+          </li>
+        </ul>
       </Notice>
 
       <div v-if="showContent" :id="contentId">
-        <p v-if="status.loading" class="text-sm text-muted-foreground">加载中...</p>
-        <Notice v-else-if="status.error" tone="error" title="加载订阅内容失败">
-          {{ errorMessage(status.error) }}
-        </Notice>
+        <p v-if="status.loading" class="text-sm text-muted-foreground" role="status">加载中...</p>
+        <AsyncError
+          v-else-if="status.error"
+          :error="status.error"
+          title="加载订阅内容失败"
+          retry-label="重新加载内容"
+          @retry="void reload()"
+        />
         <div v-else-if="isNodelist" class="flex max-h-[60vh] flex-col gap-2 overflow-auto">
           <CopyTag v-for="(line, index) in nodelistLines" :key="index" :value="line" />
         </div>
