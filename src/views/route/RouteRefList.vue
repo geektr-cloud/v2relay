@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useDragAndDrop } from "@formkit/drag-and-drop/vue";
-import { GripVertical, Plus, Trash2 } from "@lucide/vue";
+import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "@lucide/vue";
 import { Button } from "@acrux/ui/ui/button";
 import { Input } from "@acrux/ui/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@acrux/ui/ui/popover";
 import { Badge } from "@acrux/ui/ui/badge";
 import { useRouteStore } from "@/stores/routes";
+import { moveRouteRef, type RouteRefMoveDirection } from "./route-ref-list";
 
 const props = withDefaults(defineProps<{ modelValue: string[]; editable?: boolean }>(), { editable: true });
 const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
@@ -15,8 +16,22 @@ const { useAll } = useRouteStore();
 const [routes] = useAll();
 const routeById = computed(() => new Map(routes.value.map((r) => [r.id, r])));
 
+const positionAnnouncement = ref("");
+const routeLabel = (id: string) => routeById.value.get(id)?.name || id;
+const announcePosition = async (id: string, position: number, total: number, previousPosition: number) => {
+  const direction = position < previousPosition ? "上移" : "下移";
+  positionAnnouncement.value = "";
+  await nextTick();
+  positionAnnouncement.value = `${routeLabel(id)} 已${direction}，现在第 ${position + 1} 位，共 ${total} 项。`;
+};
+
 const [parent, values] = useDragAndDrop<string>([...props.modelValue], {
   dragHandle: ".drag-handle",
+  onSort: ({ previousPosition, position, values: sorted }) => {
+    if (previousPosition === position) return;
+    const id = sorted[position];
+    if (id !== undefined) void announcePosition(id, position, sorted.length, previousPosition);
+  },
 });
 
 const sameSeq = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -44,6 +59,25 @@ const removeAt = (idx: number) => {
   emit("update:modelValue", next);
 };
 
+const moveAt = async (index: number, direction: RouteRefMoveDirection, event: MouseEvent) => {
+  const next = moveRouteRef(values.value, index, direction);
+  const id = values.value[index];
+  if (!next || id === undefined) return;
+
+  const control = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : null;
+  const row = control?.closest("[data-route-ref-row]");
+  const target = index + direction;
+  emit("update:modelValue", next);
+  await nextTick();
+
+  row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const reachedBoundary = direction === -1 ? target === 0 : target === next.length - 1;
+  const focusDirection = reachedBoundary ? (direction === -1 ? "down" : "up") : direction === -1 ? "up" : "down";
+  const nextControl = row?.querySelector<HTMLButtonElement>(`[data-route-move="${focusDirection}"]`);
+  (nextControl ?? control)?.focus({ preventScroll: true });
+  await announcePosition(id, target, next.length, index);
+};
+
 const open = ref(false);
 const search = ref("");
 const available = computed(() => {
@@ -67,6 +101,7 @@ const addOne = (id: string) => {
       <div
         v-for="(id, i) in values"
         :key="id"
+        data-route-ref-row
         class="flex items-center gap-2 rounded-none border border-input bg-muted/40 px-2 py-1 text-xs"
       >
         <GripVertical v-if="editable" class="drag-handle size-3.5 shrink-0 text-muted-foreground cursor-grab" />
@@ -78,21 +113,49 @@ const addOne = (id: string) => {
           }}<template v-if="routeById.get(id)?.overrideName"> [{{ routeById.get(id)?.overrideName }}]</template></span
         >
         <span class="flex-1"></span>
-        <Button
-          v-if="editable"
-          variant="ghost"
-          size="icon"
-          type="button"
-          class="h-6 w-6 shrink-0 text-destructive"
-          :aria-label="`移除路由 ${routeById.get(id)?.name || id}`"
-          :title="`移除路由 ${routeById.get(id)?.name || id}`"
-          @click="removeAt(i)"
-        >
-          <Trash2 class="size-3.5" />
-        </Button>
+        <div v-if="editable" class="flex shrink-0 items-center gap-0.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            data-route-move="up"
+            class="h-6 w-6"
+            :disabled="i === 0"
+            :aria-label="`上移路由 ${routeLabel(id)}`"
+            :title="`上移路由 ${routeLabel(id)}`"
+            @click="moveAt(i, -1, $event)"
+          >
+            <ArrowUp aria-hidden="true" class="size-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            data-route-move="down"
+            class="h-6 w-6"
+            :disabled="i === values.length - 1"
+            :aria-label="`下移路由 ${routeLabel(id)}`"
+            :title="`下移路由 ${routeLabel(id)}`"
+            @click="moveAt(i, 1, $event)"
+          >
+            <ArrowDown aria-hidden="true" class="size-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            class="h-6 w-6 text-destructive"
+            :aria-label="`移除路由 ${routeLabel(id)}`"
+            :title="`移除路由 ${routeLabel(id)}`"
+            @click="removeAt(i)"
+          >
+            <Trash2 aria-hidden="true" class="size-3.5" />
+          </Button>
+        </div>
       </div>
       <p v-if="!values.length" class="text-xs text-muted-foreground px-2 py-1">未选择路由</p>
     </div>
+    <p role="status" aria-atomic="true" class="sr-only">{{ positionAnnouncement }}</p>
     <Popover v-if="editable" v-model:open="open">
       <PopoverTrigger as-child>
         <Button variant="ghost" size="sm" class="h-6 self-start text-xs"> <Plus class="size-3.5" /> 添加路由 </Button>
