@@ -10,7 +10,7 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 - 解析 Shadowsocks、SSR、VMess、VLESS 和 AnyTLS 节点，并提供统一管理界面。
 - 使用标签、协议、名称、订阅来源等条件筛选节点。
 - 聚合远程或内联规则集，按目标策略生成 Clash 配置。
-- 使用 KV 缓存订阅、规则和静态文件，并支持订阅 Token 轮换。
+- Subscription 与 Ruleset 使用 gzip R2 快照和 Cache API，StaticFile 使用 Cache API；AppConfig 按完整依赖指纹复用发布产物，并支持订阅 Token 轮换。
 - 使用 GitHub OpenPGP 证明登记 Passkey，并提供可轮换、可启停的管理 API Token。
 - 提供独立的 [v2relay-mihomo](./tools/mihomo/README.md) 工具，轮询并热加载配置。
 
@@ -21,11 +21,11 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 | 部分               | 职责                                            |
 | ------------------ | ----------------------------------------------- |
 | `server/`          | Cloudflare Worker、Hono API、领域逻辑和配置生成 |
-| `server/schema.ts` | 十张 D1/SQLite 表的 Drizzle 定义                |
+| `server/schema.ts` | 十一张 D1/SQLite 表的 Drizzle 定义              |
 | `src/`             | Vue 3 SPA，通过 Hono `AppType` 使用端到端类型   |
 | `drizzle/`         | 版本化迁移 SQL 与 snapshot                      |
 | `tools/mihomo/`    | 独立 Go module，不属于 Worker 构建              |
-| `wrangler.jsonc`   | D1、KV、静态资源和生产域名绑定                  |
+| `wrangler.jsonc`   | D1、R2、迁移用 KV、静态资源和生产域名绑定       |
 
 生产地址为 <https://v2relay.geektr.cloud>，管理界面使用中文。
 
@@ -49,7 +49,7 @@ SPA 从 `@acrux/core` 获取集合、校验与 Hono RPC 能力，从 `@acrux/aut
 - 本地可复制 `.dev.vars.example` 为 `.dev.vars`，按需修改 `PUBLIC_ORIGIN` 和可选的 `GITHUB_PROXY`。
 - `PUBLIC_ORIGIN` 决定 WebAuthn RP ID 与同源检查；生产值是 `https://v2relay.geektr.cloud`。
 - `INITIAL_PUBLIC_KEY=github:geektheripper` 是 Passkey 登记的 OpenPGP 公钥来源，不是 GitHub OAuth 配置。
-- D1、KV 和 ASSETS 绑定以 `wrangler.jsonc` 为准。管理 Session secret 自动保存在 D1 内部 Setting 中，不需要环境变量。
+- D1、R2、迁移用 KV 和 ASSETS 绑定以 `wrangler.jsonc` 为准。管理 Session secret 自动保存在 D1 内部 Setting 中，不需要环境变量。
 
 不要把 `.env`、`.dev.vars` 或真实 Token 提交到仓库。
 
@@ -112,16 +112,21 @@ pnpm build
 pnpm test:worker
 ```
 
-`pnpm test:worker` 默认先构建，再启动真实 Worker 做本地 HTTP smoke，包括临时 OpenPGP key 验签、Passkey credential 与 metadata 持久化、幂等重试和冲突。已有新构建时可用 `SKIP_BUILD=1 pnpm test:worker` 跳过重复构建。脚本使用独立临时 D1/KV 状态和只监听 `127.0.0.1` 的本地文件 fixture，不依赖现有本地数据库，也不访问远程 Cloudflare 资源。脚本自身不读取或打印 `.env` / `.dev.vars`，固定测试 Session secret 仅用于隔离 D1 和本地签名 Session；OpenPGP 私钥只在隔离进程与父进程间通过管道传递，不写私钥文件。结束时清理进程和临时状态，失败时仅保留脱敏日志。
+`pnpm test:worker` 默认先构建，再启动真实 Worker 做本地 HTTP smoke，包括临时 OpenPGP key 验签、Passkey credential 与 metadata 持久化、幂等重试和冲突。已有新构建时可用 `SKIP_BUILD=1 pnpm test:worker` 跳过重复构建。脚本使用独立临时 D1/KV/R2 状态和只监听 `127.0.0.1` 的本地文件 fixture，不依赖现有本地数据库，也不访问远程 Cloudflare 资源。脚本自身不读取或打印 `.env` / `.dev.vars`，固定测试 Session secret 仅用于隔离 D1 和本地签名 Session；OpenPGP 私钥只在隔离进程与父进程间通过管道传递，不写私钥文件。结束时清理进程和临时状态，失败时仅保留脱敏日志。
 
 `pnpm lint` 会执行 ESLint `--fix` 和 Prettier 写入，不是只读检查。
 
-部署前先应用远程迁移。已有库必须先完成上述一次性 ledger 接管；接管前不得直接 apply 完整 baseline。常规后续迁移流程为：
+部署前先应用远程迁移。已有库必须先完成上述一次性 ledger 接管；接管前不得直接 apply 完整 baseline。首次启用 R2 缓存时，在维护窗口停止管理写入，创建 bucket 并执行手工缓存迁移；dry-run 只统计对象，`--remote --apply` 才会复制 Subscription/Ruleset 的 gzip blob 并删除 StaticFile 旧 KV。复制类 KV 会保留以便审计，不会清空 namespace：
 
 ```sh
 pnpm wrangler d1 migrations apply v2relay --remote
+pnpm wrangler r2 bucket create v2relay-blobs
+node scripts/migrate-cache-storage.mjs --remote
+node scripts/migrate-cache-storage.mjs --remote --apply
 pnpm deploy
 ```
+
+bucket 创建只需执行一次；已有 bucket 时跳过该命令。迁移后不再运行时读写 KV，StaticFile 只使用 Cache API。不要对生产环境直接执行本地验证命令。
 
 ## 访问与安全
 
