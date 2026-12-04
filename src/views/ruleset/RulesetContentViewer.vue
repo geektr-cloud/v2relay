@@ -3,7 +3,7 @@ import { computed, ref, useId, watch } from "vue";
 import { Download, Eye, EyeOff, RefreshCw } from "@lucide/vue";
 import { useAsyncState, useHonoApi } from "@acrux/core";
 import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
-import { CodeBlock, DateFormatter as DateView, Notice } from "@acrux/ui/display";
+import { AsyncError, CodeBlock, DateFormatter as DateView, Notice } from "@acrux/ui/display";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import type { ruleset } from "@server/core/rulesets";
 import { client, throwIfUnauthorized } from "@/utils/api";
@@ -35,6 +35,7 @@ const formatSize = (bytes: number): string => {
 };
 
 const forceReload = ref(false);
+const forceRefreshResult = ref<"idle" | "success" | "error">("idle");
 
 const fetchContent = async () => {
   const res = forceReload.value
@@ -57,18 +58,27 @@ const fetchContent = async () => {
 const [content, status, reload] = useAsyncState(fetchContent, null, { throwError: false });
 
 watch(showContent, (value) => {
-  if (value) void reload();
+  if (value) {
+    forceRefreshResult.value = "idle";
+    void reload();
+  }
 });
 
 const doForceReload = async () => {
   forceReload.value = true;
+  forceRefreshResult.value = "idle";
   try {
     await reload();
+    forceRefreshResult.value = status.error ? "error" : "success";
+  } catch {
+    forceRefreshResult.value = "error";
   } finally {
     forceReload.value = false;
   }
   await reloadCacheStatus();
 };
+
+const retryContent = () => (forceRefreshResult.value === "error" ? doForceReload() : reload());
 
 const display = computed(() => content.value ?? "");
 const hasContent = computed(() => showContent.value && !!content.value);
@@ -126,7 +136,7 @@ const doDownload = () => {
       </CardAction>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
-      <p v-if="cacheStatusStatus.loading" class="text-sm text-muted-foreground">加载缓存信息...</p>
+      <p v-if="cacheStatusStatus.loading" class="text-sm text-muted-foreground" role="status">加载缓存信息...</p>
       <Notice v-else-if="cacheStatusStatus.error" tone="error" title="加载缓存信息失败">
         {{ errorMessage(cacheStatusStatus.error) }}
       </Notice>
@@ -141,12 +151,28 @@ const doDownload = () => {
         <DateView :value="cacheStatus.cachedAt" format="distance" />
       </div>
 
+      <p v-if="status.loading" class="text-sm text-muted-foreground" role="status">
+        {{ forceReload ? "正在强制刷新规则内容…" : "加载中..." }}
+      </p>
+      <AsyncError
+        v-else-if="status.error"
+        :error="status.error"
+        title="加载规则内容失败"
+        retry-label="重新加载内容"
+        @retry="void retryContent()"
+      />
+      <Notice v-else-if="!showContent && forceRefreshResult === 'success'" tone="success" title="规则内容已刷新">
+        强制刷新成功，最新内容已加载；展开后可查看。
+      </Notice>
+
       <div v-if="showContent" :id="contentId">
-        <p v-if="status.loading" class="text-sm text-muted-foreground">加载中...</p>
-        <Notice v-else-if="status.error" tone="error" title="加载规则内容失败">
-          {{ errorMessage(status.error) }}
-        </Notice>
-        <CodeBlock v-else :value="display" :copy="false" :wrap="false" max-height="60vh" />
+        <CodeBlock
+          v-if="!status.loading && !status.error"
+          :value="display"
+          :copy="false"
+          :wrap="false"
+          max-height="60vh"
+        />
       </div>
     </CardContent>
   </Card>
