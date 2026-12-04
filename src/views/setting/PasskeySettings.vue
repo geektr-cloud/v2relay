@@ -11,6 +11,7 @@ import { Spinner } from "@acrux/ui/ui/spinner";
 import { useAuthStore } from "@/stores/auth";
 import { client } from "@/utils/api";
 import PubKeyEnrollment from "@/views/auth/PubKeyEnrollment.vue";
+import { usePubKeyEnrollmentWorkflow, type PubKeyEnrollmentReconciliation } from "@/views/auth/pubkey-enrollment";
 import PasskeyCredentialItem from "./PasskeyCredentialItem.vue";
 
 type PasskeyCredential = InferResponseType<typeof client.api.settings.passkeys.$get>["items"][number];
@@ -36,7 +37,6 @@ const errorText = (caught: unknown): string => (caught instanceof Error ? caught
 const loadError = computed(() => errorText(listStatus.error));
 
 const adding = ref(false);
-const reconciling = ref(false);
 const enrollmentNameFailure = ref<{ id: string; message: string } | null>(null);
 const editingId = ref<string | null>(null);
 const nameDraft = ref("");
@@ -112,25 +112,40 @@ const saveRename = async (id: string) => {
   await reloadPasskeys();
 };
 
-const handleReconcile = async () => {
-  if (reconciling.value) return;
-  reconciling.value = true;
-  try {
-    // 网络结果未知时只核对列表；保留授权组件中的凭据、消息和签名。
-    await reloadPasskeys();
-  } finally {
-    reconciling.value = false;
-  }
+const handleReconciled = async ({ id, name }: PubKeyEnrollmentReconciliation) => {
+  if (id) await handleEnrolled({ id, name });
 };
 
-const handleSessionCheck = async (complete: (authenticated: boolean) => void) => {
+const refreshEnrollmentList = async (credentialId: string | null) => {
+  await reloadPasskeys();
+  if (listStatus.error) throw listStatus.error;
+  return credentialId !== null && items.value.some((item) => item.id === credentialId);
+};
+
+const restoreEnrollmentSession = async () => {
   const next = router.currentRoute.value.fullPath;
   await auth.restoreSession();
   const authenticated = auth.authenticated;
-  complete(authenticated);
   if (!authenticated) {
     await router.replace({ path: "/login", query: { next } });
   }
+  return authenticated;
+};
+
+const enrollment = usePubKeyEnrollmentWorkflow({
+  mode: "settings",
+  showName: true,
+  effects: {
+    enrolled: handleEnrolled,
+    reconciled: handleReconciled,
+    refresh: refreshEnrollmentList,
+    checkSession: restoreEnrollmentSession,
+  },
+});
+
+const startAdding = () => {
+  enrollment.reset();
+  adding.value = true;
 };
 </script>
 
@@ -152,7 +167,7 @@ const handleSessionCheck = async (complete: (authenticated: boolean) => void) =>
           aria-controls="passkey-enrollment"
           :aria-expanded="adding"
           :disabled="adding"
-          @click="adding = true"
+          @click="startAdding"
         >
           添加 Passkey
         </Button>
@@ -206,14 +221,11 @@ const handleSessionCheck = async (complete: (authenticated: boolean) => void) =>
 
     <div v-if="adding" id="passkey-enrollment" class="min-w-0">
       <PubKeyEnrollment
+        :workflow="enrollment"
         variant="inline"
         show-name
         title="添加 Passkey"
         description="创建新的 Passkey，并使用受信任的 GitHub GPG 私钥签名授权。私钥不会离开本机，服务端确认后才会添加凭据。"
-        :reconciling="reconciling"
-        @enrolled="handleEnrolled"
-        @reconcile="handleReconcile"
-        @session-check="handleSessionCheck"
         @cancel="adding = false"
       />
     </div>

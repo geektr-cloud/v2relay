@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@acru
 import { Spinner } from "@acrux/ui/ui/spinner";
 import { useAuthStore } from "@/stores/auth";
 import PubKeyEnrollment from "./PubKeyEnrollment.vue";
+import { usePubKeyEnrollmentWorkflow } from "./pubkey-enrollment";
 
 const route = useRoute();
 const router = useRouter();
@@ -16,9 +17,8 @@ const auth = useAuthStore();
 const loading = ref(false);
 const loginError = ref<string | null>(null);
 const enrollmentNotice = ref<string | null>(null);
-const reconcilingEnrollment = ref(false);
-const preserveEnrollment = ref(false);
 const passkeySupported = ref<boolean | null>(null);
+const preserveEnrollment = computed(() => enrollment.state.outcome === "uncertain");
 
 const next = computed(() => sanitizeNext(typeof route.query.next === "string" ? route.query.next : undefined));
 const initializing = computed(
@@ -86,25 +86,27 @@ const login = async () => {
 const handleEnrolled = async () => {
   loginError.value = null;
   enrollmentNotice.value = "Passkey 登记成功，不会自动登录。请使用 Passkey 登录。";
-  preserveEnrollment.value = false;
   await auth.refreshPasskeyStatus();
 };
 
-const handleEnrollmentReconcile = async () => {
-  enrollmentNotice.value = null;
-  reconcilingEnrollment.value = true;
-  // 核对失败时保留原组件实例及其签名材料；成功核对后才解除保护。
-  preserveEnrollment.value = true;
-  try {
-    await auth.refreshPasskeyStatus();
-    if (auth.passkeyEnabled === true) {
-      enrollmentNotice.value = "检测到已有 Passkey 完成登记。本次登记结果未确认，请使用已登记的 Passkey 登录。";
-    }
-  } finally {
-    reconcilingEnrollment.value = false;
-    if (!auth.passkeyStatusError) preserveEnrollment.value = false;
-  }
+const handleReconciled = () => {
+  enrollmentNotice.value = "检测到已有 Passkey 完成登记。本次登记结果未确认，请使用已登记的 Passkey 登录。";
 };
+
+const refreshEnrollmentStatus = async () => {
+  await auth.refreshPasskeyStatus();
+  if (auth.passkeyStatusError) throw new Error("Passkey status is unknown");
+  return auth.passkeyEnabled === true;
+};
+
+const enrollment = usePubKeyEnrollmentWorkflow({
+  mode: "bootstrap",
+  effects: {
+    enrolled: handleEnrolled,
+    reconciled: handleReconciled,
+    refresh: refreshEnrollmentStatus,
+  },
+});
 
 onMounted(() => {
   void supportsPasskeys().then(
@@ -170,11 +172,6 @@ onMounted(() => {
       </Card>
     </div>
 
-    <PubKeyEnrollment
-      v-else
-      :reconciling="reconcilingEnrollment"
-      @enrolled="handleEnrolled"
-      @reconcile="handleEnrollmentReconcile"
-    />
+    <PubKeyEnrollment v-else :workflow="enrollment" />
   </div>
 </template>
