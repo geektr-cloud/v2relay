@@ -6,12 +6,14 @@ import { Edit, RefreshCw } from "@lucide/vue";
 import { useAsyncState, useHonoApi } from "@acrux/core";
 import { ConfirmPopover, RemovalButton, useFormModel, type ConfirmAction } from "@acrux/ui/actions";
 import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
-import { CodeBlock, CopyTag, DataItem, DataView, Notice, QrBtn } from "@acrux/ui/display";
+import { CodeBlock, CopyTag, DataItem, DataView, Notice, QrBtn, Route } from "@acrux/ui/display";
 import { PageDetail } from "@acrux/ui/page";
+import { Badge } from "@acrux/ui/ui/badge";
 import { Button } from "@acrux/ui/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { client, throwIfUnauthorized } from "@/utils/api";
 import { useAppConfigStore } from "@/stores/app-configs";
+import { useNodeStore } from "@/stores/nodes";
 import NodeFilterSummary from "@/views/node/NodeFilterSummary.vue";
 import RoutesConfigSummary from "./RoutesConfigSummary.vue";
 import { appConfigClashImportUrl, appConfigSubscriptionUrl } from "./urls";
@@ -22,6 +24,8 @@ const { useItem, useRemoval } = useAppConfigStore();
 const { update } = useFormModel(() => import("./AppConfigEditor.vue"));
 const [item, status, reload] = useItem(id);
 const removal = useRemoval(id);
+const [nodes, nodeStatus, reloadNodes] = useNodeStore().useAll();
+const associatedNodes = computed(() => nodes.value.filter((node) => node.appConfigId === item.value?.id));
 
 const subUrl = computed(() => (item.value ? appConfigSubscriptionUrl(location.origin, item.value.apiToken) : ""));
 const importUrl = computed(() => (item.value ? appConfigClashImportUrl(location.origin, item.value) : ""));
@@ -173,6 +177,39 @@ const onRemoved = () => {
               <NodeFilterSummary :filter="item.nodeFilter" />
             </DataItem>
           </DataView>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle class="text-base">关联节点（{{ associatedNodes.length }}）</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p v-if="nodeStatus.loading && nodes.length === 0" class="text-sm text-muted-foreground" role="status">
+            加载关联节点...
+          </p>
+          <Notice v-else-if="nodeStatus.error" tone="error" title="加载关联节点失败">
+            {{ errorMessage(nodeStatus.error) }}
+            <template #actions>
+              <Button variant="secondary" size="sm" @click="void reloadNodes()">重试</Button>
+            </template>
+          </Notice>
+          <p v-else-if="associatedNodes.length === 0" class="text-sm text-muted-foreground">
+            暂无关联的自建节点。可在节点编辑器中设置关联；该关系不改变配置发布内容。
+          </p>
+          <ul v-else class="flex flex-col gap-2">
+            <li
+              v-for="node in associatedNodes"
+              :key="node.id"
+              class="flex min-w-0 flex-wrap items-center gap-2 text-sm"
+            >
+              <Route :to="{ name: 'node-detail', params: { id: node.id } }" variant="raw">
+                {{ node.name || node.id }}
+              </Route>
+              <Badge v-if="node.protocol" variant="secondary">{{ node.protocol }}</Badge>
+              <span class="font-mono text-xs text-muted-foreground">{{ node.ip }}</span>
+            </li>
+          </ul>
         </CardContent>
       </Card>
 

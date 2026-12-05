@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from "vue";
 import { FormShell } from "@acrux/ui/actions";
-import { CopyTag } from "@acrux/ui/display";
+import { CopyTag, Notice } from "@acrux/ui/display";
 import { JsonTextArea } from "@acrux/ui/fields";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@acrux/ui/ui/field";
 import { Input } from "@acrux/ui/ui/input";
@@ -14,6 +14,7 @@ import {
   TagsInputItemText,
 } from "@acrux/ui/ui/tags-input";
 import { useNodeStore } from "@/stores/nodes";
+import AppConfigSelect from "@/views/app-config/AppConfigSelect.vue";
 import SubscriptionSelect from "@/views/subscription/SubscriptionSelect.vue";
 
 const props = defineProps<{ id: string | undefined }>();
@@ -25,7 +26,11 @@ const [form, issues, status, submit] = useUpsert(id);
 
 const formId = useId();
 const subscriptionId = `${formId}-subscription`;
+const subscriptionDescriptionId = `${subscriptionId}-description`;
 const subscriptionErrorId = `${subscriptionId}-error`;
+const appConfigId = `${formId}-app-config`;
+const appConfigDescriptionId = `${appConfigId}-description`;
+const appConfigErrorId = `${appConfigId}-error`;
 const nameId = `${formId}-name`;
 const nameErrorId = `${nameId}-error`;
 const protocolId = `${formId}-protocol`;
@@ -45,7 +50,19 @@ const remarkErrorId = `${remarkId}-error`;
 const connInfoId = `${formId}-conn-info`;
 const connInfoDescriptionId = `${connInfoId}-description`;
 
+const manualSubscription = "manual";
+const subscriptionSelection = computed<string | undefined>({
+  get: () => form.subscriptionId ?? manualSubscription,
+  set: (value) => {
+    const next = !value || value === manualSubscription ? null : value;
+    if (form.subscriptionId === next) return;
+    form.subscriptionId = next;
+    if (next !== null) form.appConfigId = null;
+    issues.ingore("appConfigId");
+  },
+});
 const subscriptionErrors = computed(() => issues.errors("subscriptionId"));
+const appConfigErrors = computed(() => issues.errors("appConfigId"));
 const nameErrors = computed(() => issues.errors("name"));
 const protocolErrors = computed(() => issues.errors("protocol"));
 const ipErrors = computed(() => issues.errors("ip"));
@@ -76,19 +93,48 @@ const clearTagErrors = () => issues.ingore("tags");
     <FieldDescription v-if="id">
       <CopyTag :value="id" variant="raw" />
     </FieldDescription>
+    <Notice v-if="form.subscriptionId !== null" tone="warning" title="订阅节点仅适合临时测试">
+      对此节点的修改可能在下次订阅同步时被整体替换覆盖。需要长期保留的修改，请改用自建节点。
+    </Notice>
     <Field :data-invalid="subscriptionErrors.length > 0">
-      <FieldLabel :for="subscriptionId">所属订阅 <span aria-hidden="true">*</span></FieldLabel>
+      <FieldLabel :for="subscriptionId">节点来源</FieldLabel>
       <SubscriptionSelect
         :id="subscriptionId"
-        v-model="form.subscriptionId"
+        v-model="subscriptionSelection"
         name="subscriptionId"
-        required
+        allow-manual
+        :manual-value="manualSubscription"
         :disabled="status.loading"
         :aria-invalid="subscriptionErrors.length > 0"
-        :aria-describedby="subscriptionErrors.length > 0 ? subscriptionErrorId : undefined"
+        :aria-describedby="
+          subscriptionErrors.length > 0
+            ? `${subscriptionDescriptionId} ${subscriptionErrorId}`
+            : subscriptionDescriptionId
+        "
         @update:model-value="issues.ingore('subscriptionId')"
       />
+      <FieldDescription :id="subscriptionDescriptionId">
+        自建节点不参与订阅同步；订阅来源节点会随对应订阅整体替换。
+      </FieldDescription>
       <FieldError :id="subscriptionErrorId" :errors="subscriptionErrors" />
+    </Field>
+    <Field v-if="form.subscriptionId === null" :data-invalid="appConfigErrors.length > 0">
+      <FieldLabel :for="appConfigId">关联配置</FieldLabel>
+      <AppConfigSelect
+        :id="appConfigId"
+        v-model="form.appConfigId"
+        name="appConfigId"
+        :disabled="status.loading"
+        :aria-invalid="appConfigErrors.length > 0"
+        :aria-describedby="
+          appConfigErrors.length > 0 ? `${appConfigDescriptionId} ${appConfigErrorId}` : appConfigDescriptionId
+        "
+        @update:model-value="issues.ingore('appConfigId')"
+      />
+      <FieldDescription :id="appConfigDescriptionId">
+        仅自建节点可关联；关联只用于管理和展示，不改变配置发布内容。
+      </FieldDescription>
+      <FieldError :id="appConfigErrorId" :errors="appConfigErrors" />
     </Field>
     <Field :data-invalid="nameErrors.length > 0">
       <FieldLabel :for="nameId">名称</FieldLabel>

@@ -11,8 +11,18 @@ withDefaults(
     disabled?: boolean;
     required?: boolean;
     size?: "sm" | "default";
+    allowManual?: boolean;
+    manualValue?: string;
   }>(),
-  { id: undefined, name: undefined, disabled: false, required: false, size: "default" },
+  {
+    id: undefined,
+    name: undefined,
+    disabled: false,
+    required: false,
+    size: "default",
+    allowManual: false,
+    manualValue: "manual",
+  },
 );
 const modelValue = defineModel<string | undefined>();
 
@@ -27,6 +37,7 @@ const [items, status] = useAll();
       <SelectValue placeholder="选择订阅" />
     </SelectTrigger>
     <SelectContent :use-portal="false">
+      <SelectItem v-if="allowManual" :value="manualValue">自建节点（不属于订阅）</SelectItem>
       <SelectItem v-for="item in items" :key="item.id" :value="item.id">
         {{ item.name || item.id }}
       </SelectItem>

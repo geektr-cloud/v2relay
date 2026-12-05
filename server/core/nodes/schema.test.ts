@@ -3,9 +3,11 @@ import { aggregatedNode, create, node, upsert } from "./schema";
 
 const subscriptionId = "018f4f48-9c3c-7a5f-b3f2-2c8a6fd3d001";
 const nodeId = "018f4f48-9c3c-7a5f-b3f2-2c8a6fd3d002";
+const appConfigId = "018f4f48-9c3c-7a5f-b3f2-2c8a6fd3d005";
 
 const writePayload = {
   subscriptionId,
+  appConfigId: null,
   name: "Node",
   protocol: "vless",
   remark: "",
@@ -48,6 +50,30 @@ describe("node read schemas", () => {
 });
 
 describe("node write schemas", () => {
+  it("supports self-created nodes and defaults their legacy association to null", () => {
+    const manual = { ...writePayload, subscriptionId: null, appConfigId };
+    expect(create.body.parse(manual)).toEqual(manual);
+    expect(upsert.body.parse({ id: nodeId, ...manual })).toEqual({ id: nodeId, ...manual });
+    expect(aggregatedNode.parse({ ...manual, id: nodeId, subscription: null })).toEqual({
+      ...manual,
+      id: nodeId,
+      subscription: null,
+    });
+
+    const { appConfigId: _appConfigId, ...legacyPayload } = writePayload;
+    expect(create.body.parse(legacyPayload)).toEqual(writePayload);
+  });
+
+  it("rejects AppConfig associations and invalid IDs on subscription-managed nodes", () => {
+    const associated = { ...writePayload, appConfigId };
+    for (const schema of [create.body, upsert.body]) {
+      const result = schema.safeParse(associated);
+      expect(result.success).toBe(false);
+      if (!result.success) expect(result.error.issues[0]?.path).toEqual(["appConfigId"]);
+      expect(schema.safeParse({ ...associated, appConfigId: "not-a-uuid" }).success).toBe(false);
+    }
+  });
+
   it("accepts arbitrary JSON connInfo", () => {
     expect(create.body.parse(writePayload)).toEqual(writePayload);
     expect(upsert.body.parse({ id: nodeId, ...writePayload })).toEqual({ id: nodeId, ...writePayload });

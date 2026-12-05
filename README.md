@@ -2,7 +2,7 @@
 
 v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发服务。单个 Worker 同时提供 Vue 3 管理界面、Hono JSON API，以及供客户端直接访问的订阅和文件端点。
 
-项目以 **Provider → Subscription → Node** 管理代理节点，再通过 Tag、Ruleset、Route 和 AppConfig 筛选节点、聚合规则并生成 Clash/mihomo 配置。
+项目以 **Provider → Subscription → Node** 管理订阅来源，也支持不属于 Subscription 的自建 Node；再通过 Tag、Ruleset、Route 和 AppConfig 筛选节点、聚合规则并生成 Clash/mihomo 配置。
 
 ## 功能
 

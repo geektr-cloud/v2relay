@@ -13,7 +13,7 @@ _Avoid_: 订阅、节点提供商
 _Avoid_: Provider、配置档案
 
 **Node**:
-一个可独立筛选和输出的代理端点，通常由 **Subscription** 同步产生。
+一个可独立筛选和输出的代理端点。自建 Node 不属于 Subscription，可选择关联一个 **AppConfig** 用于管理展示；订阅来源 Node 由 **Subscription** 同步物化，不能保留该关联。
 _Avoid_: 订阅、代理组
 
 **NodeSet**:
@@ -43,7 +43,7 @@ _Avoid_: 前端路由、路由表、规则集
 _Avoid_: 节点、代理组
 
 **AppConfig**:
-可发布的客户端配置档案，组合基础模板、**Route**、节点筛选和 **Subscription Token**。
+可发布的客户端配置档案，组合基础模板、**Route**、节点筛选和 **Subscription Token**。自建 Node 的关联只用于管理展示，不改变现有筛选与发布内容。
 _Avoid_: 应用设置、Subscription
 
 **Parsed Copy**:

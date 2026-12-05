@@ -15,7 +15,8 @@ status: accepted
 
 ## Consequences
 
-- 确定性 ID 让重复同步产生稳定身份，但整体 delete/create 仍会重建记录并覆盖本地修改，不等于保留手工编辑的 upsert。
+- 确定性 ID 让重复同步产生稳定身份，但整体 delete/create 仍会重建记录并覆盖本地修改，不等于保留手工编辑的 upsert。物化 Node 始终具有非空 `subscriptionId` 且 `appConfigId = null`；只有不属于 Subscription 的自建 Node 可以保存仅用于管理展示的 AppConfig 关联。
+- 历史 `Home` Subscription 只是无空订阅模型时期的容器。本次上线已在结构迁移后单独将其名下 3 个节点转换为自建 Node，并由既有触发器推进 NodeSet 代次；版本化迁移不包含这次数据转换，其他历史来源不变，Home 记录本身保留。
 - D1 batch 失败会回滚整组删除和插入，并阻止 R2 覆盖，避免“旧 Node + 新正文”这一方向的半写状态。
 - 每条 INSERT 分块后不得超过 D1 的 100 个绑定参数；空节点数组仍执行删除，但不构造空 INSERT。
 - D1 成功而 R2 失败时仍可能出现“新 Node + 旧正文”；跨 D1/R2 没有原子事务，这是已知限制。

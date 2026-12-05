@@ -9,12 +9,15 @@ withDefaults(defineProps<{ editable?: boolean }>(), { editable: true });
 const { useAll } = useNodeStore();
 const [items, status] = useAll();
 
-const transformFn = (n: node.AggregatedNode) => ({
-  id: n.id,
-  searchText: `${n.subscription.name} ${n.name} ${n.ip} ${n.protocol} ${n.remark} ${n.tags.join(" ")}`,
-  title: `${n.subscription.name} - ${n.name}`,
-  summary: `${n.protocol} ${n.remark}`,
-});
+const transformFn = (n: node.AggregatedNode) => {
+  const subscription = n.subscription?.name || n.subscription?.id || "自建节点";
+  return {
+    id: n.id,
+    searchText: `${subscription} ${n.name} ${n.ip} ${n.protocol} ${n.remark} ${n.tags.join(" ")}`,
+    title: `${subscription} - ${n.name}`,
+    summary: `${n.protocol} ${n.remark}`,
+  };
+};
 </script>
 
 <template>

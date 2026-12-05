@@ -9,6 +9,7 @@ const resolveFn = async (item: node.Node): Promise<node.AggregatedNode> => {
     client.api.subscriptions[":id"].$get({ param: { id: subscriptionId } }),
   );
 
+  if (item.subscriptionId === null) return { ...item, subscription: null };
   return { ...item, subscription: await getSub(item.subscriptionId) };
 };
 

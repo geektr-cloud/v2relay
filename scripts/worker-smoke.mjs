@@ -1105,6 +1105,71 @@ try {
   const compileNodeId = compileNode.data?.id;
   assert.ok(typeof compileNodeId === "string", "compile Node id");
 
+  const manualNode = await jsonRequest("/api/nodes", {
+    method: "POST",
+    body: {
+      subscriptionId: null,
+      appConfigId: configId,
+      name: "Manual association node",
+      protocol: "ss",
+      remark: "Management-only association",
+      ip: "198.51.100.1",
+      priceRate: 1,
+      price: 0,
+      tags: [],
+      connInfo: { name: "Manual association node", type: "ss", server: "198.51.100.1", port: 8388 },
+    },
+  });
+  assert.equal(manualNode.response.status, 200, "self-created Node with AppConfig association");
+  assert.equal(manualNode.data?.subscriptionId, null, "self-created Node has no Subscription");
+  assert.equal(manualNode.data?.appConfigId, configId, "self-created Node association persisted");
+  const manualNodeId = manualNode.data?.id;
+  assert.ok(typeof manualNodeId === "string", "self-created Node id");
+
+  const invalidAssociation = await jsonRequest("/api/nodes", {
+    method: "POST",
+    body: {
+      subscriptionId: compileSubscription.data?.id,
+      appConfigId: configId,
+      name: "Invalid associated subscription node",
+      protocol: "ss",
+      remark: "",
+      ip: "198.51.100.2",
+      priceRate: 1,
+      price: 0,
+      tags: [],
+      connInfo: {},
+    },
+  });
+  assert.equal(invalidAssociation.response.status, 400, "subscription-managed Node cannot store AppConfig association");
+
+  const missingConfigAssociation = await jsonRequest("/api/nodes", {
+    method: "POST",
+    body: {
+      subscriptionId: null,
+      appConfigId: "44444444-4444-4444-8444-444444444444",
+      name: "Missing config association",
+      protocol: "ss",
+      remark: "",
+      ip: "198.51.100.3",
+      priceRate: 1,
+      price: 0,
+      tags: [],
+      connInfo: {},
+    },
+  });
+  assert.equal(missingConfigAssociation.response.status, 400, "Node rejects a missing AppConfig reference");
+
+  const nodeList = await jsonRequest("/api/nodes");
+  assert.equal(nodeList.response.status, 200, "Node aggregate list with self-created rows");
+  const listedManualNode = nodeList.data?.find((item) => item.id === manualNodeId);
+  assert.equal(
+    listedManualNode?.subscription,
+    null,
+    "Node aggregate list uses null Subscription for self-created rows",
+  );
+  assert.equal(listedManualNode?.appConfigId, configId, "Node aggregate list retains AppConfig association");
+
   const compileRuleset = await jsonRequest("/api/rulesets", {
     method: "POST",
     body: { name: "Smoke ruleset", description: "", url: "", rules: "DOMAIN-SUFFIX,ruleset.example" },
@@ -1150,6 +1215,11 @@ try {
   assert.equal(compiled.response.status, 200, "non-empty public AppConfig compile");
   assert.equal(compiled.text, preview.text, "management and public AppConfig compiler output");
   assert.match(compiled.text, /name: Smoke node/, "compiled Node proxy");
+  assert.doesNotMatch(
+    compiled.text,
+    /Manual association node/,
+    "management-only association does not change publication",
+  );
   assert.match(compiled.text, /name: Smoke egress-Auto/, "compiled Route proxy group");
   assert.match(compiled.text, /RULE-SET,Smoke_egress-domain,Smoke egress/, "compiled Ruleset provider");
   assert.match(compiled.text, /ruleset\.example/, "compiled Ruleset payload");
@@ -1206,6 +1276,12 @@ try {
   assert.equal(unavailable.response.status, 503, "missing Ruleset fails public publication instead of 304");
   const unavailablePreview = await publicRequest(`/api/app-configs/${configId}/sub`, { headers: { cookie } });
   assert.equal(unavailablePreview.response.status, 503, "missing Ruleset fails management preview");
+
+  const deletedConfig = await jsonRequest(`/api/app-configs/${configId}`, { method: "DELETE" });
+  assert.equal(deletedConfig.response.status, 200, "associated AppConfig delete");
+  const detachedManualNode = await jsonRequest(`/api/nodes/${manualNodeId}`);
+  assert.equal(detachedManualNode.response.status, 200, "self-created Node survives AppConfig delete");
+  assert.equal(detachedManualNode.data?.appConfigId, null, "AppConfig delete clears Node association");
 
   const indexPage = await publicRequest("/");
   assert.equal(indexPage.response.status, 200, "static index status");

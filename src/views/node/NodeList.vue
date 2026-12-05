@@ -9,8 +9,9 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { useNodeStore } from "@/stores/nodes";
 import type { node } from "@server/core/nodes";
 
-const { useAll, useRemoval } = useNodeStore();
-const [items] = useAll();
+defineProps<{ items: node.AggregatedNode[]; total: number }>();
+
+const { useRemoval } = useNodeStore();
 const { update } = useFormModel(() => import("./NodeEditor.vue"));
 
 const removal = useConfirmPopover({
@@ -25,7 +26,9 @@ const stringifyConnInfo = (value: node.Node["connInfo"]) => JSON.stringify(value
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
     <Table tabindex="0" role="region" :aria-labelledby="tableCaptionId">
-      <TableCaption :id="tableCaptionId">共 {{ items.length }} 个节点，可用方向键滚动表格</TableCaption>
+      <TableCaption :id="tableCaptionId">
+        当前页 {{ items.length }} 个节点，共 {{ total }} 个，可用方向键滚动表格
+      </TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead scope="col">名称</TableHead>
@@ -58,9 +61,10 @@ const stringifyConnInfo = (value: node.Node["connInfo"]) => JSON.stringify(value
             <span class="ml-0.5 text-xs text-muted-foreground">¥/GiB</span>
           </TableCell>
           <TableCell>
-            <Route :to="{ name: 'subscription-detail', params: { id: row.subscriptionId } }">
+            <Route v-if="row.subscription" :to="{ name: 'subscription-detail', params: { id: row.subscription.id } }">
               {{ row.subscription.name || row.subscription.id }}
             </Route>
+            <Badge v-else variant="secondary">自建节点</Badge>
           </TableCell>
           <TableCell>
             <CopyBtn

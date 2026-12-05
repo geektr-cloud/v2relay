@@ -223,6 +223,7 @@ export class SubscriptionManager {
       return {
         id: uuidv5(`${this.id}\n${p.toUrl()}`, uuidNodeNS),
         subscriptionId: this.id,
+        appConfigId: null,
         tags: Array.from(tagSet),
         protocol: p.protocol,
         name,

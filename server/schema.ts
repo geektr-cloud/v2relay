@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   customType,
   foreignKey,
+  index,
   integer,
   primaryKey,
   real,
@@ -113,11 +114,32 @@ export const tag = sqliteTable(
   (table) => [primaryKey({ columns: [table.id] }), uniqueIndex("Tag_name_key").on(table.name)],
 );
 
+export const appConfig = sqliteTable(
+  "AppConfig",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    overrideName: text("overrideName").notNull().default(""),
+    apiToken: text("apiToken")
+      .notNull()
+      .$defaultFn(() => crypto.randomUUID()),
+    template: text("template").notNull().default(""),
+    config: text("config", { mode: "json" })
+      .$type<{ routes: string[] }>()
+      .notNull()
+      .default(sql`'{}'`),
+    nodeFilter: text("nodeFilter", { mode: "json" }).$type<Filter>().notNull().default({ type: "none" }),
+    keepNoResolve: integer("keepNoResolve", { mode: "boolean" }).notNull().default(false),
+  },
+  (table) => [primaryKey({ columns: [table.id] }), uniqueIndex("AppConfig_name_key").on(table.name)],
+);
+
 export const node = sqliteTable(
   "Node",
   {
     id: id(),
-    subscriptionId: text("subscriptionId").notNull(),
+    subscriptionId: text("subscriptionId"),
+    appConfigId: text("appConfigId"),
     tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default([]),
     protocol: text("protocol").notNull().default(""),
     name: text("name").notNull().default(""),
@@ -136,6 +158,14 @@ export const node = sqliteTable(
     })
       .onDelete("restrict")
       .onUpdate("cascade"),
+    foreignKey({
+      name: "Node_appConfigId_fkey",
+      columns: [table.appConfigId],
+      foreignColumns: [appConfig.id],
+    })
+      .onDelete("set null")
+      .onUpdate("cascade"),
+    index("Node_appConfigId_idx").on(table.appConfigId),
   ],
 );
 
@@ -168,26 +198,6 @@ export const ruleset = sqliteTable(
     updatedAt: updatedAt(),
   },
   (table) => [primaryKey({ columns: [table.id] }), uniqueIndex("Ruleset_name_key").on(table.name)],
-);
-
-export const appConfig = sqliteTable(
-  "AppConfig",
-  {
-    id: id(),
-    name: text("name").notNull(),
-    overrideName: text("overrideName").notNull().default(""),
-    apiToken: text("apiToken")
-      .notNull()
-      .$defaultFn(() => crypto.randomUUID()),
-    template: text("template").notNull().default(""),
-    config: text("config", { mode: "json" })
-      .$type<{ routes: string[] }>()
-      .notNull()
-      .default(sql`'{}'`),
-    nodeFilter: text("nodeFilter", { mode: "json" }).$type<Filter>().notNull().default({ type: "none" }),
-    keepNoResolve: integer("keepNoResolve", { mode: "boolean" }).notNull().default(false),
-  },
-  (table) => [primaryKey({ columns: [table.id] }), uniqueIndex("AppConfig_name_key").on(table.name)],
 );
 
 export const route = sqliteTable(

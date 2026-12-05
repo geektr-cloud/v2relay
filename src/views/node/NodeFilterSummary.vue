@@ -35,7 +35,8 @@ const subscriptionLabel = (id: string) => {
 const nodeLabel = (id: string) => {
   const node = nodeById.value.get(id);
   if (!node) return id;
-  return `${node.subscription.name || node.subscription.id} - ${node.name || node.id}`;
+  const subscription = node.subscription?.name || node.subscription?.id || "自建节点";
+  return `${subscription} - ${node.name || node.id}`;
 };
 const nameConditions = computed(() => {
   if (props.filter.type !== "name") return [];

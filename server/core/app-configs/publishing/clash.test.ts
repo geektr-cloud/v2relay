@@ -50,6 +50,7 @@ function node(name: string, tags: string[], price: number): Node {
   return {
     id: `node-${name}`,
     subscriptionId: "subscription-id",
+    appConfigId: null,
     name,
     protocol: "ss",
     remark: "",

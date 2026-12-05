@@ -10,6 +10,7 @@ import { PageDetail } from "@acrux/ui/page";
 import { Badge } from "@acrux/ui/ui/badge";
 import { Button } from "@acrux/ui/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { useAppConfigStore } from "@/stores/app-configs";
 import { useNodeStore } from "@/stores/nodes";
 import { parseClash } from "@/utils/protocols";
 import { copyNodeExport, nodeExportFormatLabels, type NodeExportFormat } from "./node-export";
@@ -20,6 +21,10 @@ const { useRemoval, useItem } = useNodeStore();
 const { update } = useFormModel(() => import("./NodeEditor.vue"));
 const [item, status, reload] = useItem(id);
 const removal = useRemoval(id);
+const [appConfigs] = useAppConfigStore().useAll();
+const linkedAppConfig = computed(() =>
+  item.value?.appConfigId ? appConfigs.value.find((config) => config.id === item.value?.appConfigId) : undefined,
+);
 
 const protocol = computed(() => (item.value ? parseClash(item.value.connInfo) : null));
 const connInfoText = computed(() => (item.value ? (JSON.stringify(item.value.connInfo, null, 2) ?? "null") : ""));
@@ -135,10 +140,25 @@ const onRemoved = () => {
             <DataItem label="备注">
               <MultiLine :value="item.remark" />
             </DataItem>
-            <DataItem label="所属订阅">
-              <Route :to="{ name: 'subscription-detail', params: { id: item.subscriptionId } }" variant="raw">
+            <DataItem label="节点来源">
+              <Route
+                v-if="item.subscription"
+                :to="{ name: 'subscription-detail', params: { id: item.subscription.id } }"
+                variant="raw"
+              >
                 {{ item.subscription.name || item.subscription.id }}
               </Route>
+              <Badge v-else variant="secondary">自建节点</Badge>
+            </DataItem>
+            <DataItem v-if="item.subscriptionId === null" label="关联配置">
+              <Route
+                v-if="item.appConfigId"
+                :to="{ name: 'app-config-detail', params: { id: item.appConfigId } }"
+                variant="raw"
+              >
+                {{ linkedAppConfig?.name || item.appConfigId }}
+              </Route>
+              <span v-else class="text-muted-foreground">—</span>
             </DataItem>
           </DataView>
         </CardContent>

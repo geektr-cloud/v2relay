@@ -206,6 +206,7 @@ proxy-groups:
     for (const node of firstNodes) {
       expect(node.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
       expect(node.remark).toBe("rewritten by provider");
+      expect(node.appConfigId).toBeNull();
       expect(node.tags).toEqual(expect.arrayContaining(["Group Tag", "Name Tag"]));
     }
     expect(local.ready).toHaveBeenCalledTimes(2);
