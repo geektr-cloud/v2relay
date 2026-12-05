@@ -39,7 +39,7 @@ export const app = new Hono()
   .route("/api/routes", routeRoutes)
   .route("/api/static-files", staticFileRoutes)
   .route("/files", publicStaticFileRoutes)
-  .on(["GET", "HEAD"], "/url-test", (c) => clientUrlTest(c.req.raw))
+  .on(["GET", "HEAD", "OPTIONS"], "/url-test", (c) => clientUrlTest(c.req.raw))
   .on(["GET", "HEAD"], "/sub/:token", async (c) => {
     const token = c.req.param("token");
     if (!token) throw HttpErr(404, "not found");

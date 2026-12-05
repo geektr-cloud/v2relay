@@ -15,7 +15,15 @@ const QUERY_KEYS = ["feature", "country", "city", "region"] as const;
 type QueryKey = (typeof QUERY_KEYS)[number];
 
 function response(status: 204 | 403): Response {
-  return new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+  return new Response(null, {
+    status,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Access-Control-Allow-Headers": "*",
+      "Cache-Control": "no-store",
+    },
+  });
 }
 
 function queryValues(searchParams: URLSearchParams, key: QueryKey): string[] | null {
@@ -36,6 +44,7 @@ function matches(values: string[], actual: string | undefined): boolean {
 }
 
 export function clientUrlTest(request: Request): Response {
+  if (request.method === "OPTIONS") return response(204);
   const searchParams = new URL(request.url).searchParams;
   const values = Object.fromEntries(QUERY_KEYS.map((key) => [key, queryValues(searchParams, key)])) as Record<
     QueryKey,

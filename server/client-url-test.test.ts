@@ -14,9 +14,30 @@ describe("Client URL Test", () => {
     for (const query of ["", "?timestamp=123"]) {
       const response = clientUrlTest(request(query));
       expect(response.status).toBe(204);
+      expect(response.headers.get("access-control-allow-origin")).toBe("*");
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(await response.text()).toBe("");
     }
+  });
+
+  it("allows CORS preflight from any origin without evaluating feature availability", async () => {
+    const response = clientUrlTest(
+      new Request("https://v2relay.test/url-test?feature=ai", {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://client.example",
+          "Access-Control-Request-Method": "GET",
+          "Access-Control-Request-Headers": "X-Client-Probe",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("access-control-allow-methods")).toBe("GET, HEAD, OPTIONS");
+    expect(response.headers.get("access-control-allow-headers")).toBe("*");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).toBe("");
   });
 
   it("allows every supported feature and expands ai with AND semantics", () => {
@@ -85,6 +106,7 @@ describe("Client URL Test", () => {
     ]) {
       const response = clientUrlTest(request(query, { country: "US" }));
       expect(response.status).toBe(403);
+      expect(response.headers.get("access-control-allow-origin")).toBe("*");
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(await response.text()).toBe("");
     }
