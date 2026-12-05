@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useId } from "vue";
+import { computed, useId } from "vue";
 import { FormShell } from "@acrux/ui/actions";
 import { CopyTag } from "@acrux/ui/display";
-import { JsonTextArea } from "@acrux/ui/fields";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
 import { Input } from "@acrux/ui/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
@@ -11,6 +10,8 @@ import { useRouteStore } from "@/stores/routes";
 import { route } from "@server/core/routes";
 import NodeFilter from "@/views/node/NodeFilter.vue";
 import RulesetMultiSelect from "@/views/app-config/RulesetMultiSelect.vue";
+import RouteConfigEditor from "./RouteConfigEditor.vue";
+import RouteLoadBalanceConfigEditor from "./RouteLoadBalanceConfigEditor.vue";
 
 const props = defineProps<{ id: string | undefined }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -38,9 +39,11 @@ const filterId = `${formId}-filter`;
 const filterLabelId = `${filterId}-label`;
 const filterErrorId = `${filterId}-error`;
 const configId = `${formId}-config`;
+const configLabelId = `${configId}-label`;
 const configDescriptionId = `${configId}-description`;
 const configErrorId = `${configId}-error`;
 const lbConfigId = `${formId}-lb-config`;
+const lbConfigLabelId = `${lbConfigId}-label`;
 const lbConfigDescriptionId = `${lbConfigId}-description`;
 const lbConfigErrorId = `${lbConfigId}-error`;
 
@@ -52,19 +55,6 @@ const rulesErrors = computed(() => issues.errors("rules"));
 const filterErrors = computed(() => issues.errors("filter"));
 const configErrors = computed(() => issues.errors("config"));
 const lbConfigErrors = computed(() => issues.errors("lb_config"));
-const configInvalid = ref(false);
-const lbConfigInvalid = ref(false);
-
-const onConfigInvalid = (invalid: boolean) => {
-  configInvalid.value = invalid;
-  issues.set("config", invalid ? ["JSON 格式无效"] : undefined);
-  if (!invalid) issues.ingore("config");
-};
-const onLbConfigInvalid = (invalid: boolean) => {
-  lbConfigInvalid.value = invalid;
-  issues.set("lb_config", invalid ? ["JSON 格式无效"] : undefined);
-  if (!invalid) issues.ingore("lb_config");
-};
 </script>
 
 <template>
@@ -176,47 +166,47 @@ const onLbConfigInvalid = (invalid: boolean) => {
       />
       <FieldError :id="filterErrorId" :errors="filterErrors" />
     </FieldSet>
-    <Field v-if="form.outbound === 'PROXY'" :data-invalid="configInvalid || configErrors.length > 0">
-      <FieldLabel :for="configId">代理组配置 (JSON)</FieldLabel>
+    <FieldSet
+      v-if="form.outbound === 'PROXY'"
+      :id="configId"
+      name="config"
+      :data-invalid="configErrors.length > 0"
+      :aria-labelledby="configLabelId"
+    >
+      <FieldLegend :id="configLabelId" variant="label">代理组配置</FieldLegend>
       <FieldDescription :id="configDescriptionId">
-        null 时使用 url-test、https://www.gstatic.com/generate_204 和 tolerance 50。type 支持
-        url-test、fallback、select。
+        默认使用 url-test、https://www.gstatic.com/generate_204 和 tolerance 50。
       </FieldDescription>
-      <JsonTextArea
-        :id="configId"
+      <RouteConfigEditor
         v-model="form.config"
-        name="config"
-        rows="8"
-        autocapitalize="none"
         :disabled="status.loading"
-        :aria-invalid="configErrors.length > 0"
-        :aria-describedby="configErrors.length > 0 ? `${configDescriptionId} ${configErrorId}` : configDescriptionId"
-        @update:invalid="onConfigInvalid"
+        :invalid="configErrors.length > 0"
+        :described-by="configErrors.length > 0 ? `${configDescriptionId} ${configErrorId}` : configDescriptionId"
         @update:model-value="issues.ingore('config')"
       />
       <FieldError :id="configErrorId" :errors="configErrors" />
-    </Field>
-    <Field v-if="form.outbound === 'PROXY'" :data-invalid="lbConfigInvalid || lbConfigErrors.length > 0">
-      <FieldLabel :for="lbConfigId">负载均衡配置 (JSON)</FieldLabel>
-      <FieldDescription :id="lbConfigDescriptionId">
-        非 null 时生成“显示名 - 🔀”子组，并将其加入主代理组首项；strategy 支持
-        round-robin、consistent-hashing、sticky-sessions。
-      </FieldDescription>
-      <JsonTextArea
-        :id="lbConfigId"
+    </FieldSet>
+    <FieldSet
+      v-if="form.outbound === 'PROXY'"
+      :id="lbConfigId"
+      name="lb_config"
+      :data-invalid="lbConfigErrors.length > 0"
+      :aria-labelledby="lbConfigLabelId"
+    >
+      <FieldLegend :id="lbConfigLabelId" variant="label">负载均衡配置</FieldLegend>
+      <FieldDescription :id="lbConfigDescriptionId"
+        >启用后，使用下列设置生成独立的 load-balance 子组。</FieldDescription
+      >
+      <RouteLoadBalanceConfigEditor
         v-model="form.lb_config"
-        name="lb_config"
-        rows="9"
-        autocapitalize="none"
         :disabled="status.loading"
-        :aria-invalid="lbConfigErrors.length > 0"
-        :aria-describedby="
+        :invalid="lbConfigErrors.length > 0"
+        :described-by="
           lbConfigErrors.length > 0 ? `${lbConfigDescriptionId} ${lbConfigErrorId}` : lbConfigDescriptionId
         "
-        @update:invalid="onLbConfigInvalid"
         @update:model-value="issues.ingore('lb_config')"
       />
       <FieldError :id="lbConfigErrorId" :errors="lbConfigErrors" />
-    </Field>
+    </FieldSet>
   </FormShell>
 </template>
