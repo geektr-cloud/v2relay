@@ -21,7 +21,7 @@ const [items, status, refresh] = useAll();
 
 // Keep the existing aggregate collection for selectors and filters; pagination
 // is only a projection of the management table.
-const activeTab = ref<NodeSource>("subscription");
+const activeTab = ref<NodeSource>("manual");
 const page = ref(1);
 const sourceItems = computed(() => filterNodesBySource(items.value, activeTab.value));
 const resolvedPage = computed(() => clampNodePage(page.value, sourceItems.value.length));
