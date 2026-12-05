@@ -1186,13 +1186,29 @@ try {
       outbound: "PROXY",
       rulesets: [compileRulesetId],
       rules: "SRC-IP-CIDR,192.168.0.0/16,no-resolve",
-      features: ["auto"],
+      config: {
+        type: "fallback",
+        url: "https://www.gstatic.com/generate_204",
+        "expected-status": 204,
+        interval: 300,
+        lazy: true,
+      },
+      lb_config: {
+        url: "https://www.gstatic.com/generate_204",
+        "expected-status": 204,
+        interval: 300,
+        lazy: true,
+        strategy: "round-robin",
+        "hash-key": "",
+      },
       filter: { type: "nodes", value: [compileNodeId] },
     },
   });
   assert.equal(compileRoute.response.status, 200, "compile Route create");
   const compileRouteId = compileRoute.data?.id;
   assert.ok(typeof compileRouteId === "string", "compile Route id");
+  assert.equal(compileRoute.data?.config?.type, "fallback", "Route config JSON roundtrip");
+  assert.equal(compileRoute.data?.lb_config?.strategy, "round-robin", "Route lb_config JSON roundtrip");
 
   const updatedConfig = await jsonRequest("/api/app-configs", {
     method: "PUT",
@@ -1220,7 +1236,10 @@ try {
     /Manual association node/,
     "management-only association does not change publication",
   );
-  assert.match(compiled.text, /name: Smoke egress-Auto/, "compiled Route proxy group");
+  assert.match(compiled.text, /name: Smoke egress - 🔀/, "compiled Route load-balance group");
+  assert.match(compiled.text, /name: Smoke egress\n\s+type: fallback/, "compiled Route configured proxy group");
+  assert.match(compiled.text, /type: load-balance/, "compiled Route load-balance type");
+  assert.match(compiled.text, /strategy: round-robin/, "compiled Route load-balance strategy");
   assert.match(compiled.text, /RULE-SET,Smoke_egress-domain,Smoke egress/, "compiled Ruleset provider");
   assert.match(compiled.text, /ruleset\.example/, "compiled Ruleset payload");
   assert.match(compiled.text, /SRC-IP-CIDR,192\.168\.0\.0\/16,Smoke egress,no-resolve/, "compiled keepNoResolve rule");

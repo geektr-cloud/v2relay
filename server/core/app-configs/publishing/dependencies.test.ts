@@ -43,7 +43,8 @@ function route(id: string, rulesets: string[] = []): Route {
     outbound: "DIRECT",
     rulesets,
     rules: "",
-    features: [],
+    config: null,
+    lb_config: null,
     filter: { type: "none" },
   };
 }
@@ -94,6 +95,46 @@ describe("AppConfig dependency fingerprint", () => {
     );
 
     expect(new Set([base.hash, nodeChanged.hash, reordered.hash, parsedChanged.hash]).size).toBe(4);
+  });
+
+  it("changes for effective proxy-group and load-balance config", async () => {
+    const item = route("route-id");
+    const configured: Route = {
+      ...item,
+      config: { type: "select", url: "https://example.com/generate_204" },
+    };
+    const balanced: Route = {
+      ...configured,
+      lb_config: {
+        url: "https://example.com/generate_204",
+        "expected-status": 204,
+        interval: 300,
+        lazy: true,
+        strategy: "round-robin",
+        "hash-key": "",
+      },
+    };
+    const appConfig = config([item.id]);
+
+    const base = await resolveAppConfigDependencies(appConfig, adapter({ routes: [item] }));
+    const withConfig = await resolveAppConfigDependencies(appConfig, adapter({ routes: [configured] }));
+    const withLoadBalance = await resolveAppConfigDependencies(appConfig, adapter({ routes: [balanced] }));
+
+    expect(new Set([base.hash, withConfig.hash, withLoadBalance.hash]).size).toBe(3);
+  });
+
+  it("uses the same hash for a null config and the explicit default config", async () => {
+    const item = route("route-id");
+    const explicitDefault: Route = {
+      ...item,
+      config: { type: "url-test", url: "https://www.gstatic.com/generate_204", tolerance: 50 },
+    };
+    const appConfig = config([item.id]);
+
+    const implicit = await resolveAppConfigDependencies(appConfig, adapter({ routes: [item] }));
+    const explicit = await resolveAppConfigDependencies(appConfig, adapter({ routes: [explicitDefault] }));
+
+    expect(explicit.hash).toBe(implicit.hash);
   });
 
   it("does not change the body hash when identical Parsed content gets a new expiry", async () => {

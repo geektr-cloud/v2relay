@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, useId } from "vue";
+import { computed, ref, useId } from "vue";
 import { FormShell } from "@acrux/ui/actions";
 import { CopyTag } from "@acrux/ui/display";
+import { JsonTextArea } from "@acrux/ui/fields";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
 import { Input } from "@acrux/ui/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
@@ -17,18 +18,6 @@ const emit = defineEmits<{ (e: "close"): void }>();
 const id = computed(() => props.id);
 const { useUpsert } = useRouteStore();
 const [form, issues, status, submit] = useUpsert(id);
-
-const FEATURE_OPTIONS: { value: route.Feature; label: string }[] = [
-  { value: "auto", label: "URL测试" },
-  { value: "lb", label: "负载均衡" },
-];
-
-const toggleFeature = (value: route.Feature, checked: boolean) => {
-  const selected = new Set(form.features);
-  if (checked) selected.add(value);
-  else selected.delete(value);
-  form.features = [...selected];
-};
 
 const formId = useId();
 const nameId = `${formId}-name`;
@@ -48,10 +37,12 @@ const rulesErrorId = `${rulesId}-error`;
 const filterId = `${formId}-filter`;
 const filterLabelId = `${filterId}-label`;
 const filterErrorId = `${filterId}-error`;
-const featuresId = `${formId}-features`;
-const featuresLabelId = `${featuresId}-label`;
-const featuresErrorId = `${featuresId}-error`;
-const featureId = (value: route.Feature) => `${featuresId}-${value}`;
+const configId = `${formId}-config`;
+const configDescriptionId = `${configId}-description`;
+const configErrorId = `${configId}-error`;
+const lbConfigId = `${formId}-lb-config`;
+const lbConfigDescriptionId = `${lbConfigId}-description`;
+const lbConfigErrorId = `${lbConfigId}-error`;
 
 const nameErrors = computed(() => issues.errors("name"));
 const overrideNameErrors = computed(() => issues.errors("overrideName"));
@@ -59,7 +50,21 @@ const outboundErrors = computed(() => issues.errors("outbound"));
 const rulesetErrors = computed(() => issues.errors("rulesets"));
 const rulesErrors = computed(() => issues.errors("rules"));
 const filterErrors = computed(() => issues.errors("filter"));
-const featureErrors = computed(() => issues.errors("features"));
+const configErrors = computed(() => issues.errors("config"));
+const lbConfigErrors = computed(() => issues.errors("lb_config"));
+const configInvalid = ref(false);
+const lbConfigInvalid = ref(false);
+
+const onConfigInvalid = (invalid: boolean) => {
+  configInvalid.value = invalid;
+  issues.set("config", invalid ? ["JSON 格式无效"] : undefined);
+  if (!invalid) issues.ingore("config");
+};
+const onLbConfigInvalid = (invalid: boolean) => {
+  lbConfigInvalid.value = invalid;
+  issues.set("lb_config", invalid ? ["JSON 格式无效"] : undefined);
+  if (!invalid) issues.ingore("lb_config");
+};
 </script>
 
 <template>
@@ -171,37 +176,47 @@ const featureErrors = computed(() => issues.errors("features"));
       />
       <FieldError :id="filterErrorId" :errors="filterErrors" />
     </FieldSet>
-    <FieldSet
-      v-if="form.outbound === 'PROXY'"
-      :id="featuresId"
-      name="features"
-      :data-invalid="featureErrors.length > 0"
-      :aria-labelledby="featuresLabelId"
-      :aria-describedby="featureErrors.length > 0 ? featuresErrorId : undefined"
-    >
-      <FieldLegend :id="featuresLabelId" variant="label">组特性</FieldLegend>
-      <div class="flex flex-wrap gap-3">
-        <div v-for="option in FEATURE_OPTIONS" :key="option.value" class="flex items-center gap-1.5 text-sm">
-          <input
-            :id="featureId(option.value)"
-            type="checkbox"
-            name="features"
-            :value="option.value"
-            :checked="form.features.includes(option.value)"
-            class="size-4 accent-primary"
-            :aria-invalid="featureErrors.length > 0"
-            :aria-describedby="featureErrors.length > 0 ? featuresErrorId : undefined"
-            @change="
-              toggleFeature(option.value, ($event.target as HTMLInputElement).checked);
-              issues.ingore('features');
-            "
-          />
-          <label :for="featureId(option.value)" class="flex min-h-11 cursor-pointer items-center">{{
-            option.label
-          }}</label>
-        </div>
-      </div>
-      <FieldError :id="featuresErrorId" :errors="featureErrors" />
-    </FieldSet>
+    <Field v-if="form.outbound === 'PROXY'" :data-invalid="configInvalid || configErrors.length > 0">
+      <FieldLabel :for="configId">代理组配置 (JSON)</FieldLabel>
+      <FieldDescription :id="configDescriptionId">
+        null 时使用 url-test、https://www.gstatic.com/generate_204 和 tolerance 50。type 支持
+        url-test、fallback、select。
+      </FieldDescription>
+      <JsonTextArea
+        :id="configId"
+        v-model="form.config"
+        name="config"
+        rows="8"
+        autocapitalize="none"
+        :disabled="status.loading"
+        :aria-invalid="configErrors.length > 0"
+        :aria-describedby="configErrors.length > 0 ? `${configDescriptionId} ${configErrorId}` : configDescriptionId"
+        @update:invalid="onConfigInvalid"
+        @update:model-value="issues.ingore('config')"
+      />
+      <FieldError :id="configErrorId" :errors="configErrors" />
+    </Field>
+    <Field v-if="form.outbound === 'PROXY'" :data-invalid="lbConfigInvalid || lbConfigErrors.length > 0">
+      <FieldLabel :for="lbConfigId">负载均衡配置 (JSON)</FieldLabel>
+      <FieldDescription :id="lbConfigDescriptionId">
+        非 null 时生成“显示名 - 🔀”子组，并将其加入主代理组首项；strategy 支持
+        round-robin、consistent-hashing、sticky-sessions。
+      </FieldDescription>
+      <JsonTextArea
+        :id="lbConfigId"
+        v-model="form.lb_config"
+        name="lb_config"
+        rows="9"
+        autocapitalize="none"
+        :disabled="status.loading"
+        :aria-invalid="lbConfigErrors.length > 0"
+        :aria-describedby="
+          lbConfigErrors.length > 0 ? `${lbConfigDescriptionId} ${lbConfigErrorId}` : lbConfigDescriptionId
+        "
+        @update:invalid="onLbConfigInvalid"
+        @update:model-value="issues.ingore('lb_config')"
+      />
+      <FieldError :id="lbConfigErrorId" :errors="lbConfigErrors" />
+    </Field>
   </FormShell>
 </template>

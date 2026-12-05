@@ -11,6 +11,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import type { Filter } from "@server/core/nodes/node-filter";
+import type { RouteConfig, RouteLoadBalanceConfig } from "@server/core/routes/config";
 
 /**
  * Drizzle/SQLite schema for the existing D1 database.
@@ -209,7 +210,8 @@ export const route = sqliteTable(
     outbound: text("outbound").notNull().default("PROXY"),
     rulesets: text("rulesets", { mode: "json" }).$type<string[]>().notNull().default([]),
     rules: text("rules").notNull().default(""),
-    features: text("features", { mode: "json" }).$type<string[]>().notNull().default([]),
+    config: text("config", { mode: "json" }).$type<RouteConfig>(),
+    lb_config: text("lb_config", { mode: "json" }).$type<RouteLoadBalanceConfig>(),
     filter: text("filter", { mode: "json" }).$type<Filter>().notNull().default({ type: "none" }),
   },
   (table) => [primaryKey({ columns: [table.id] }), uniqueIndex("Route_name_key").on(table.name)],

@@ -2,6 +2,7 @@ import YAML from "yaml";
 import { RuleCollection } from "@server/pkgs/rules";
 import { filterNodes } from "@server/core/nodes/node-filter";
 import type { Node } from "@server/core/nodes/schema";
+import { DEFAULT_ROUTE_CONFIG } from "@server/core/routes/config";
 import type { AppConfig } from "../schema";
 import { RuleAggregator } from "./rule-aggregator";
 import { loadAppConfigSnapshot, type AppConfigSnapshotAdapter } from "./snapshot";
@@ -75,35 +76,23 @@ export class ClashAppConfigPublisher {
           if (outputName) nodeNames.push(outputName);
         }
 
-        const features = new Set(item.features);
+        const { type, ...groupConfig } = item.config ?? DEFAULT_ROUTE_CONFIG;
         const members: string[] = [];
 
-        if (features.has("lb")) {
-          const lbName = `${target}-LB`;
+        if (item.lb_config) {
+          const lbName = `${target} - 🔀`;
           proxyGroups.push({
             name: lbName,
             type: "load-balance",
             proxies: nodeNames,
-            url: "https://www.gstatic.com/generate_204",
-            interval: 300,
+            ...item.lb_config,
           });
           members.push(lbName);
-        }
-        if (features.has("auto")) {
-          const autoName = `${target}-Auto`;
-          proxyGroups.push({
-            name: autoName,
-            type: "url-test",
-            proxies: nodeNames,
-            url: "https://www.gstatic.com/generate_204",
-            interval: 300,
-          });
-          members.push(autoName);
         }
         for (const name of nodeNames) members.push(name);
         members.push("DIRECT", "REJECT");
 
-        proxyGroups.push({ name: target, type: "select", proxies: members });
+        proxyGroups.push({ name: target, type, proxies: members, ...groupConfig });
       }
 
       // 普通 parsed miss 会尝试重建；仍不可用时整份发布返回安全 503，避免长期缺规则。

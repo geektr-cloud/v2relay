@@ -33,6 +33,7 @@ const compilerHash = createHash("sha256");
 const compilerInputs = [
   "server/core/app-configs/publishing",
   "server/core/nodes/node-filter.ts",
+  "server/core/routes/config.ts",
   "server/core/rulesets/ruleset-manager.ts",
   "server/pkgs/rules",
   "package.json",

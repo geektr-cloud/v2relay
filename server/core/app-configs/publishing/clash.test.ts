@@ -28,7 +28,8 @@ function route(id: string, name: string, overrides: Partial<Route> = {}): Route 
     outbound: "DIRECT",
     rulesets: [],
     rules: "",
-    features: [],
+    config: null,
+    lb_config: null,
     filter: { type: "none" },
     ...overrides,
   };
@@ -136,7 +137,7 @@ describe("ClashAppConfigPublisher", () => {
     });
   });
 
-  it("intersects global and route node filters and builds policy proxy groups in price order", async () => {
+  it("intersects filters and builds configured fallback and nested load-balance groups in price order", async () => {
     const expensive = node("Expensive", ["global", "route"], 20);
     const cheap = node("Cheap", ["global", "route"], 1);
     const globalOnly = node("GlobalOnly", ["global"], 0);
@@ -144,7 +145,22 @@ describe("ClashAppConfigPublisher", () => {
     const item = route("route-id", "Fallback", {
       overrideName: "Premium",
       outbound: "PROXY",
-      features: ["lb", "auto"],
+      config: {
+        type: "fallback",
+        url: "https://example.com/generate_204",
+        "expected-status": 204,
+        interval: 120,
+        tolerance: 75,
+        lazy: true,
+      },
+      lb_config: {
+        url: "https://example.com/lb_204",
+        "expected-status": 200,
+        interval: 60,
+        lazy: false,
+        strategy: "consistent-hashing",
+        "hash-key": "in-user",
+      },
       filter: { type: "tag", value: "route" },
       rules: "DOMAIN,proxy.example",
     });
@@ -156,26 +172,47 @@ describe("ClashAppConfigPublisher", () => {
     expect(output.proxies).toEqual([cheap.connInfo, expensive.connInfo]);
     expect(output["proxy-groups"]).toEqual([
       {
-        name: "Premium-LB",
+        name: "Premium - 🔀",
         type: "load-balance",
         proxies: ["Cheap", "Expensive"],
-        url: "https://www.gstatic.com/generate_204",
-        interval: 300,
-      },
-      {
-        name: "Premium-Auto",
-        type: "url-test",
-        proxies: ["Cheap", "Expensive"],
-        url: "https://www.gstatic.com/generate_204",
-        interval: 300,
+        url: "https://example.com/lb_204",
+        "expected-status": 200,
+        interval: 60,
+        lazy: false,
+        strategy: "consistent-hashing",
+        "hash-key": "in-user",
       },
       {
         name: "Premium",
-        type: "select",
-        proxies: ["Premium-LB", "Premium-Auto", "Cheap", "Expensive", "DIRECT", "REJECT"],
+        type: "fallback",
+        proxies: ["Premium - 🔀", "Cheap", "Expensive", "DIRECT", "REJECT"],
+        url: "https://example.com/generate_204",
+        "expected-status": 204,
+        interval: 120,
+        tolerance: 75,
+        lazy: true,
       },
     ]);
     expect(output.rules).toEqual(["RULE-SET,Premium-domain,Premium", "MATCH,DIRECT"]);
+  });
+
+  it("builds a select group without inventing optional health-check fields", async () => {
+    const item = route("route-id", "Manual", {
+      outbound: "PROXY",
+      config: { type: "select", url: "https://example.com/unused_204" },
+      filter: { type: "all" },
+    });
+
+    const output = await publisher({ nodes: [node("Node", [], 0)], routes: [item] }, config([item.id])).build();
+
+    expect(output["proxy-groups"]).toEqual([
+      {
+        name: "Manual",
+        type: "select",
+        proxies: ["Node", "DIRECT", "REJECT"],
+        url: "https://example.com/unused_204",
+      },
+    ]);
   });
 
   it("uses Node.name, skips invalid or duplicate proxies, and excludes them from groups", async () => {
@@ -205,7 +242,13 @@ describe("ClashAppConfigPublisher", () => {
       other.connInfo,
     ]);
     expect(output["proxy-groups"]).toEqual([
-      { name: "Proxy", type: "select", proxies: ["Canonical", "Other", "DIRECT", "REJECT"] },
+      {
+        name: "Proxy",
+        type: "url-test",
+        proxies: ["Canonical", "Other", "DIRECT", "REJECT"],
+        url: "https://www.gstatic.com/generate_204",
+        tolerance: 50,
+      },
     ]);
     expect(warn).toHaveBeenCalledWith("app-config.proxy.skipped", {
       nodeId: "duplicate-node",

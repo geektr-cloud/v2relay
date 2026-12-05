@@ -1,5 +1,6 @@
 import { HttpErr } from "@acrux/server";
 import type { Route } from "@server/core/routes/schema";
+import { DEFAULT_ROUTE_CONFIG } from "@server/core/routes/config";
 import type { Ruleset } from "@server/core/rulesets/schema";
 import type { AppConfig } from "../schema";
 import { IN_QUERY_CHUNK_SIZE, type AppConfigSnapshotAdapter, type RulesetVersionResult } from "./snapshot";
@@ -81,7 +82,8 @@ function describeRoute(
       contentHash: results.get(rulesetId)?.version.contentHash,
     })),
     rules: item.rules,
-    features: item.features,
+    config: item.config ?? DEFAULT_ROUTE_CONFIG,
+    lb_config: item.lb_config,
     filter: item.filter,
   };
 }

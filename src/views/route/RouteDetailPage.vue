@@ -11,6 +11,7 @@ import { Badge } from "@acrux/ui/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
 import { useRouteStore } from "@/stores/routes";
 import { useRulesetStore } from "@/stores/rulesets";
+import { route } from "@server/core/routes";
 import NodeFilter from "@/views/node/NodeFilter.vue";
 import RoutePreviewCard from "./RoutePreviewCard.vue";
 
@@ -23,6 +24,7 @@ const removal = useRemoval(id);
 
 const [rulesets] = useRulesetStore().useAll();
 const rulesetById = computed(() => new Map(rulesets.value.map((ruleset) => [ruleset.id, ruleset])));
+const formatJson = (value: unknown) => JSON.stringify(value, null, 2);
 
 const onRemoved = () => {
   void router.push({ name: "routes" });
@@ -95,10 +97,15 @@ const onRemoved = () => {
               <pre v-if="item.rules" class="font-mono text-xs whitespace-pre-wrap">{{ item.rules }}</pre>
               <span v-else class="text-muted-foreground">—</span>
             </DataItem>
-            <DataItem v-if="item.outbound === 'PROXY'" label="组特性">
-              <div v-if="item.features.length" class="flex flex-wrap gap-1">
-                <Badge v-for="feature in item.features" :key="feature" variant="secondary">{{ feature }}</Badge>
-              </div>
+            <DataItem v-if="item.outbound === 'PROXY'" label="代理组配置">
+              <pre class="font-mono text-xs whitespace-pre-wrap">{{
+                formatJson(item.config ?? route.DEFAULT_ROUTE_CONFIG)
+              }}</pre>
+            </DataItem>
+            <DataItem v-if="item.outbound === 'PROXY'" label="负载均衡配置">
+              <pre v-if="item.lb_config" class="font-mono text-xs whitespace-pre-wrap">{{
+                formatJson(item.lb_config)
+              }}</pre>
               <span v-else class="text-muted-foreground">—</span>
             </DataItem>
           </DataView>
