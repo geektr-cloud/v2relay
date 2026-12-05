@@ -19,6 +19,7 @@ import { db } from "@server/db";
 import { appConfig } from "@server/schema";
 import { requireAuth, requirePasskeySession } from "@server/middlewares/auth";
 import { baselineSecurity } from "@server/middlewares/security";
+import { clientUrlTest } from "@server/client-url-test";
 import { ErrorHandler, HttpErr } from "@acrux/server";
 
 export const app = new Hono()
@@ -38,6 +39,7 @@ export const app = new Hono()
   .route("/api/routes", routeRoutes)
   .route("/api/static-files", staticFileRoutes)
   .route("/files", publicStaticFileRoutes)
+  .on(["GET", "HEAD"], "/url-test", (c) => clientUrlTest(c.req.raw))
   .on(["GET", "HEAD"], "/sub/:token", async (c) => {
     const token = c.req.param("token");
     if (!token) throw HttpErr(404, "not found");
@@ -60,6 +62,8 @@ app.all("/sub", rejectUnknownRoute);
 app.all("/sub/*", rejectUnknownRoute);
 app.all("/files", rejectUnknownRoute);
 app.all("/files/*", rejectUnknownRoute);
+app.all("/url-test", rejectUnknownRoute);
+app.all("/url-test/*", rejectUnknownRoute);
 app.all("/assets/*", rejectUnknownRoute);
 
 app.get("/*", async () => {

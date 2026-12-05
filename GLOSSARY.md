@@ -64,6 +64,10 @@ _Avoid_: 缓存键、Published Artifact
 通过公开文件端点分发的缓存文件，不是管理界面的前端静态资源。
 _Avoid_: ASSETS、私密文件
 
+**Client URL Test**:
+根据访客请求的地理属性判定服务可用性和来源地域的客户端探测，与 Clash URL Test 代理组及 **Region Tag** 无关。
+_Avoid_: Clash URL Test、Region Tag
+
 **Subscription Token**:
 属于 **AppConfig** 的可轮换公开访问凭据，与管理员凭据相互独立。
 _Avoid_: API_TOKEN、管理员 Token

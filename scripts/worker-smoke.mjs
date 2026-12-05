@@ -397,6 +397,27 @@ try {
   assert.equal(unauthorized.response.status, 401, "unauthenticated management request");
   assertBaselineSecurityHeaders(unauthorized.response, "unauthenticated API response");
 
+  for (const [path, status] of [
+    ["/url-test", 204],
+    ["/url-test?timestamp=123", 204],
+    ["/url-test?feature=unknown", 403],
+    ["/url-test?feature=", 403],
+    ["/url-test?feature=ai&feature=openai", 403],
+  ]) {
+    const result = await publicRequest(path);
+    assert.equal(result.response.status, status, `Client URL Test ${path}`);
+    assert.equal(result.response.headers.get("cache-control"), "no-store", `Client URL Test no-store ${path}`);
+    assert.equal(result.text, "", `Client URL Test empty body ${path}`);
+    assertBaselineSecurityHeaders(result.response, `Client URL Test ${path}`);
+  }
+  const urlTestHead = await publicRequest("/url-test", { method: "HEAD" });
+  assert.equal(urlTestHead.response.status, 204, "Client URL Test HEAD");
+  assert.equal(urlTestHead.response.headers.get("cache-control"), "no-store", "Client URL Test HEAD no-store");
+  assert.equal(urlTestHead.text, "", "Client URL Test HEAD empty body");
+  const urlTestWrongMethod = await publicRequest("/url-test", { method: "POST" });
+  assert.equal(urlTestWrongMethod.response.status, 404, "Client URL Test rejects POST");
+  assert.doesNotMatch(urlTestWrongMethod.response.headers.get("content-type") ?? "", /^text\/html\b/i);
+
   cookie = smokeSessionCookie();
   const nonCapabilityCookie = smokeSessionCookie(`${adminCapability}:extra`);
   const sessionIat = Math.floor(Date.now() / 1000);
@@ -1222,6 +1243,7 @@ try {
     "/sub/token/extra",
     "/files",
     "/files/not-a-file",
+    "/url-test/not-a-route",
     "/assets/not-a-real-asset.js",
   ]) {
     const unknown = await publicRequest(path, { headers: { cookie } });
@@ -1234,7 +1256,7 @@ try {
   }
 
   console.log(
-    "Worker smoke passed: durable PGP passkey registration, session, management token lifecycle, CRUD, explicit management actions, legacy GET CSRF policy, secure local files, subscription revalidation, asset headers, and HTTP fallback boundaries",
+    "Worker smoke passed: durable PGP passkey registration, session, management token lifecycle, CRUD, explicit management actions, legacy GET CSRF policy, secure local files, Client URL Test, subscription revalidation, asset headers, and HTTP fallback boundaries",
   );
   await rm(logPath, { force: true });
 } catch (error) {
