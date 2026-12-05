@@ -215,6 +215,53 @@ describe("ClashAppConfigPublisher", () => {
     ]);
   });
 
+  it("renders root proxy entries as flow maps without flattening other collections", async () => {
+    const item = route("route-id", "Manual", {
+      outbound: "PROXY",
+      config: { type: "select", url: "https://example.com/unused_204" },
+      filter: { type: "all" },
+    });
+
+    const output = await publisher({ nodes: [node("Node", [], 0)], routes: [item] }, config([item.id])).serialize();
+
+    expect(output).toContain("proxies:\n  - { name: Node, type: ss, server: 127.0.0.1, port: 8388 }\n");
+    expect(output).toContain("proxy-groups:\n  - name: Manual\n");
+    expect(output).toContain("    proxies:\n      - Node\n      - DIRECT\n      - REJECT\n");
+  });
+
+  it("reuses the same node across routes without emptying later proxy groups", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const shared = node("Shared", [], 1);
+    const first = route("route-first", "First", { outbound: "PROXY", filter: { type: "all" } });
+    const second = route("route-second", "Second", {
+      outbound: "PROXY",
+      config: { type: "select", url: "https://example.com/select_204" },
+      lb_config: {
+        url: "https://example.com/lb_204",
+        "expected-status": 204,
+        interval: 300,
+        lazy: true,
+        strategy: "consistent-hashing",
+        "hash-key": "",
+      },
+      filter: { type: "all" },
+    });
+
+    const output = await publisher({ nodes: [shared], routes: [first, second] }, config([first.id, second.id])).build();
+    const groups = output["proxy-groups"] as { name: string; proxies: string[] }[];
+
+    expect(output.proxies).toEqual([shared.connInfo]);
+    expect(groups.find((item) => item.name === "First")?.proxies).toEqual(["Shared", "DIRECT", "REJECT"]);
+    expect(groups.find((item) => item.name === "Second - 🔀")?.proxies).toEqual(["Shared"]);
+    expect(groups.find((item) => item.name === "Second")?.proxies).toEqual([
+      "Second - 🔀",
+      "Shared",
+      "DIRECT",
+      "REJECT",
+    ]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("uses Node.name, skips invalid or duplicate proxies, and excludes them from groups", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const canonical = {

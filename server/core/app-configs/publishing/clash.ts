@@ -33,7 +33,7 @@ export class ClashAppConfigPublisher {
     );
 
     const proxies: unknown[] = [];
-    const seenProxy = new Set<string>();
+    const seenProxy = new Map<string, string>();
     const addProxy = (item: Node): string | null => {
       if (!isPlainObject(item.connInfo)) {
         warnSkippedProxy(item, "invalid-conn-info");
@@ -43,12 +43,16 @@ export class ClashAppConfigPublisher {
         warnSkippedProxy(item, "invalid-output-name");
         return null;
       }
-      if (seenProxy.has(item.name)) {
+      const existingNodeId = seenProxy.get(item.name);
+      if (existingNodeId !== undefined) {
+        // A later Route may reuse the same canonical proxy. Different node IDs
+        // with one output name remain a collision and must not share a reference.
+        if (existingNodeId === item.id) return item.name;
         warnSkippedProxy(item, "duplicate-output-name");
         return null;
       }
 
-      seenProxy.add(item.name);
+      seenProxy.set(item.name, item.id);
       // Node.name is authoritative even when stored connInfo has a stale name.
       proxies.push({ ...item.connInfo, name: item.name });
       return item.name;
@@ -124,7 +128,14 @@ export class ClashAppConfigPublisher {
   }
 
   async serialize(): Promise<string> {
-    return YAML.stringify(await this.build());
+    const document = new YAML.Document(await this.build());
+    const proxies = document.get("proxies");
+    if (YAML.isSeq(proxies)) {
+      for (const item of proxies.items) {
+        if (YAML.isMap(item)) item.flow = true;
+      }
+    }
+    return document.toString();
   }
 
   async send(request?: Request): Promise<Response> {
