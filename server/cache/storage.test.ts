@@ -37,7 +37,7 @@ const local = vi.hoisted(() => {
 vi.mock("cloudflare:workers", () => ({
   env: {
     PUBLIC_ORIGIN: "https://v2relay.test",
-    blobs: { get: local.get, put: local.put },
+    r2: { get: local.get, put: local.put },
   },
   waitUntil: local.waitUntil,
 }));

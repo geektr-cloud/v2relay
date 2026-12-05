@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import { gzip as gzipCallback } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
-const BUCKET = "v2relay-blobs";
+const BUCKET = "v2relay";
 const RULESET_TTL_MS = 24 * 60 * 60 * 1000;
 // Legacy v1 copies do not serialize MATCH. Keep their version so the current
 // parser v2 rejects them and rebuilds from raw instead of freezing a mismatch.

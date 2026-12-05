@@ -20,7 +20,7 @@ vi.mock("cloudflare:workers", () => ({
     GITHUB_PROXY: "",
     PUBLIC_ORIGIN: "https://v2relay.test",
     kv: { getWithMetadata: local.kvGet, put: local.kvPut },
-    blobs: { get: local.r2Get, put: local.r2Put },
+    r2: { get: local.r2Get, put: local.r2Put },
   },
   waitUntil: local.waitUntil,
 }));

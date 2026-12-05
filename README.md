@@ -120,7 +120,7 @@ pnpm test:worker
 
 ```sh
 pnpm wrangler d1 migrations apply v2relay --remote
-pnpm wrangler r2 bucket create v2relay-blobs
+pnpm wrangler r2 bucket create v2relay
 node scripts/migrate-cache-storage.mjs --remote
 node scripts/migrate-cache-storage.mjs --remote --apply
 pnpm deploy

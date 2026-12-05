@@ -43,7 +43,7 @@ export function internalCacheRequest(namespace: string, deterministicHash: strin
 }
 
 export async function readCacheManifest<Manifest>(key: string): Promise<Manifest | null> {
-  const object = await env.blobs.get(key);
+  const object = await env.r2.get(key);
   if (!object) return null;
   return JSON.parse(await object.text()) as Manifest;
 }
@@ -57,18 +57,18 @@ export async function writeVersionedCache<Status>(options: {
   manifest: VersionedCacheManifest<Status>;
 }): Promise<void> {
   const compressed = await transformBody(options.body, "compress");
-  await env.blobs.put(`${options.blobKey}.gz`, compressed, {
+  await env.r2.put(`${options.blobKey}.gz`, compressed, {
     // Do not set Content-Encoding: some R2 paths transparently decompress it.
     // The manifest and .gz suffix own the storage encoding contract.
     httpMetadata: { contentType: options.contentType },
   });
-  await env.blobs.put(options.manifestKey, JSON.stringify({ ...options.manifest, blobEncoding: "gzip" }), {
+  await env.r2.put(options.manifestKey, JSON.stringify({ ...options.manifest, blobEncoding: "gzip" }), {
     httpMetadata: { contentType: "application/json" },
   });
 }
 
 export async function deleteCacheManifest(key: string): Promise<void> {
-  await env.blobs.delete(key);
+  await env.r2.delete(key);
 }
 
 function defaultCache(): Cache {
@@ -142,9 +142,7 @@ export async function readVersionedCacheBody<Status>(options: {
     }
   }
 
-  const object = await env.blobs.get(
-    options.manifest.blobEncoding === "gzip" ? `${options.blobKey}.gz` : options.blobKey,
-  );
+  const object = await env.r2.get(options.manifest.blobEncoding === "gzip" ? `${options.blobKey}.gz` : options.blobKey);
   if (!object) return null;
   const storedBody = await object.arrayBuffer();
   const body = options.manifest.blobEncoding === "gzip" ? await transformBody(storedBody, "decompress") : storedBody;

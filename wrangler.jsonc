@@ -50,8 +50,8 @@
 	],
 	"r2_buckets": [
 		{
-			"binding": "blobs",
-			"bucket_name": "v2relay-blobs"
+			"binding": "r2",
+			"bucket_name": "v2relay"
 		}
 	]
 	/**

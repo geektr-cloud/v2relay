@@ -43,7 +43,7 @@ vi.mock("cloudflare:workers", () => ({
   env: {
     GITHUB_PROXY: "",
     PUBLIC_ORIGIN: "https://v2relay.test",
-    blobs: { get: local.get, put: local.put, delete: local.remove },
+    r2: { get: local.get, put: local.put, delete: local.remove },
   },
   waitUntil: local.waitUntil,
 }));

@@ -59,7 +59,7 @@ export async function writeAppConfigArtifact(options: {
 
   try {
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const written = await env.blobs.put(key, options.body, {
+      const written = await env.r2.put(key, options.body, {
         onlyIf: { etagDoesNotMatch: "*" },
         httpMetadata: { contentType: CONTENT_TYPE },
         customMetadata: metadata,
@@ -74,7 +74,7 @@ export async function writeAppConfigArtifact(options: {
       if (existing?.body) return existing;
       // An invalid object at a deterministic key must not create a permanent
       // create-only failure. It is a derived cache and can be replaced safely.
-      if (attempt === 0) await env.blobs.delete(key);
+      if (attempt === 0) await env.r2.delete(key);
     }
   } catch {
     throw HttpErr(503, "AppConfig artifact storage unavailable");
@@ -87,12 +87,12 @@ async function readR2Artifact(
   includeBody: boolean,
   visibility: AppConfigCacheVisibility,
 ): Promise<StoredAppConfigArtifact | null> {
-  const head = await env.blobs.head(key);
+  const head = await env.r2.head(key);
   if (!head) return null;
   const artifact = metadataFromR2(head);
   if (!artifact || isExpired(artifact.expiresAt)) return null;
   if (includeBody) {
-    const object = await env.blobs.get(key);
+    const object = await env.r2.get(key);
     if (!object) return null;
     const body = await object.arrayBuffer();
     if (body.byteLength !== artifact.size) return null;
@@ -160,13 +160,13 @@ function scheduleArtifactCleanup(currentKey: string): void {
     (async () => {
       let cursor: string | undefined;
       do {
-        const page = await env.blobs.list({ prefix, cursor, limit: 1000 });
+        const page = await env.r2.list({ prefix, cursor, limit: 1000 });
         const cutoff = Date.now() - CLEANUP_GRACE_MS;
         const stale = page.objects
           .filter((object) => object.key !== currentKey && object.uploaded.getTime() < cutoff)
           .map((object) => object.key);
         for (let offset = 0; offset < stale.length; offset += 100) {
-          await env.blobs.delete(stale.slice(offset, offset + 100));
+          await env.r2.delete(stale.slice(offset, offset + 100));
         }
         cursor = page.truncated ? page.cursor : undefined;
       } while (cursor);
