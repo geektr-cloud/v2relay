@@ -18,6 +18,10 @@ minimumReleaseAgeExclude:
   - vue-router@5.6.1
   - vue@3.5.47
   - prettier@3.10.2
+  - "@geektr.cloud/acrux-auth@0.1.1"
+  - "@geektr.cloud/acrux-core@0.1.1"
+  - "@geektr.cloud/acrux-server@0.1.1"
+  - "@geektr.cloud/acrux-ui@0.1.1"
 onlyBuiltDependencies:
   - vue-demi
   - workerd

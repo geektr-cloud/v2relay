@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 
-const acruxAuthRequire = createRequire(new URL("../../arcux/packages/acrux-auth/package.json", import.meta.url));
+const acruxAuthRequire = createRequire(import.meta.resolve("@geektr.cloud/acrux-auth"));
 const openpgp = acruxAuthRequire("openpgp");
 
 // 私钥只经 stdout 管道交给父进程并加入脱敏集合，不写临时文件。

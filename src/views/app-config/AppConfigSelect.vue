@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
-import { Skeleton } from "@acrux/ui/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAppConfigStore } from "@/stores/app-configs";
 
 defineOptions({ inheritAttrs: false });

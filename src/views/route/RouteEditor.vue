@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
-import { FormShell } from "@acrux/ui/actions";
-import { CopyTag } from "@acrux/ui/display";
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
-import { Input } from "@acrux/ui/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
-import { Textarea } from "@acrux/ui/ui/textarea";
+import { FormShell } from "@/components/acrux-ui/actions";
+import { CopyTag } from "@/components/acrux-ui/display";
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useRouteStore } from "@/stores/routes";
 import { route } from "@server/core/routes";
 import NodeFilter from "@/views/node/NodeFilter.vue";

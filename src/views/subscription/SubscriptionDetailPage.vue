@@ -3,12 +3,20 @@ import { computed, defineAsyncComponent, defineComponent, h } from "vue";
 import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
 import { Edit } from "@lucide/vue";
-import { RemovalButton, useFormModel } from "@acrux/ui/actions";
-import { CopyBtn, createAsyncLoaderRetry, IconBtn, Text, VSeparator } from "@acrux/ui/base";
-import { AsyncError, DataItem, DataView, DateFormatter as DateView, Link, MultiLine, Route } from "@acrux/ui/display";
-import { PageDetail } from "@acrux/ui/page";
-import { Badge } from "@acrux/ui/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { RemovalButton, useFormModel } from "@/components/acrux-ui/actions";
+import { CopyBtn, createAsyncLoaderRetry, IconBtn, Text, VSeparator } from "@/components/acrux-ui/base";
+import {
+  AsyncError,
+  DataItem,
+  DataView,
+  DateFormatter as DateView,
+  Link,
+  MultiLine,
+  Route,
+} from "@/components/acrux-ui/display";
+import { PageDetail } from "@/components/acrux-ui/page";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useProviderStore } from "@/stores/providers";
 import { useSubscriptionStore } from "@/stores/subscriptions";
 

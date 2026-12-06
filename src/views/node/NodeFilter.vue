@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
 import { Plus, Trash2 } from "@lucide/vue";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
-import { Input } from "@acrux/ui/ui/input";
-import { Button } from "@acrux/ui/ui/button";
-import { Field, FieldLabel } from "@acrux/ui/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Combobox,
   ComboboxAnchor,
@@ -13,7 +13,7 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxViewport,
-} from "@acrux/ui/ui/combobox";
+} from "@/components/ui/combobox";
 import { useAllTagsStore } from "@/stores/tags";
 import { useNodeStore } from "@/stores/nodes";
 import SubscriptionSelect from "@/views/subscription/SubscriptionSelect.vue";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useFormModel } from "@acrux/ui/actions";
-import { PageEntry } from "@acrux/ui/page";
+import { useFormModel } from "@/components/acrux-ui/actions";
+import { PageEntry } from "@/components/acrux-ui/page";
 import { useRouteStore } from "@/stores/routes";
 import RouteList from "./RouteList.vue";
 

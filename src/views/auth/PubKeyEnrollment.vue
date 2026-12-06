@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, useId } from "vue";
-import { PubKeyClient } from "@acrux/auth";
-import { Text } from "@acrux/ui/base";
-import { Notice } from "@acrux/ui/display";
-import { Button } from "@acrux/ui/ui/button";
-import { Input } from "@acrux/ui/ui/input";
-import { Card, CardContent, CardDescription, CardHeader } from "@acrux/ui/ui/card";
+import { PubKeyClient } from "@geektr.cloud/acrux-auth";
+import { Text } from "@/components/acrux-ui/base";
+import { Notice } from "@/components/acrux-ui/display";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { PUBKEY_ENROLLMENT_UNSUPPORTED_TEXT, type PubKeyEnrollmentWorkflow } from "./pubkey-enrollment";
 
 const props = withDefaults(

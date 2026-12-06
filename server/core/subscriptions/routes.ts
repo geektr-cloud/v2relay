@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { desc, eq, sql } from "drizzle-orm";
-import { createCrudRoutes, HttpErr } from "@acrux/server";
+import { createCrudRoutes, HttpErr } from "@geektr.cloud/acrux-server";
 import { db } from "@server/db";
 import { node, provider, subscription } from "@server/schema";
 import * as mid from "@server/middlewares";

@@ -1,4 +1,4 @@
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 import type { Route } from "@server/core/routes/schema";
 import { DEFAULT_ROUTE_CONFIG } from "@server/core/routes/config";
 import type { Ruleset } from "@server/core/rulesets/schema";

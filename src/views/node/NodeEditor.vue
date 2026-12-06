@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, useId } from "vue";
-import { FormShell } from "@acrux/ui/actions";
-import { CopyTag, Notice } from "@acrux/ui/display";
-import { JsonTextArea } from "@acrux/ui/fields";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@acrux/ui/ui/field";
-import { Input } from "@acrux/ui/ui/input";
-import { Textarea } from "@acrux/ui/ui/textarea";
+import { FormShell } from "@/components/acrux-ui/actions";
+import { CopyTag, Notice } from "@/components/acrux-ui/display";
+import { JsonTextArea } from "@/components/acrux-ui/fields";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   TagsInput,
   TagsInputInput,
   TagsInputItem,
   TagsInputItemDelete,
   TagsInputItemText,
-} from "@acrux/ui/ui/tags-input";
+} from "@/components/ui/tags-input";
 import { useNodeStore } from "@/stores/nodes";
 import AppConfigSelect from "@/views/app-config/AppConfigSelect.vue";
 import SubscriptionSelect from "@/views/subscription/SubscriptionSelect.vue";

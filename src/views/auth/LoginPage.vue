@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { PasskeyRequestError, sanitizeNext, supportsPasskeys } from "@acrux/auth";
-import { Notice } from "@acrux/ui/display";
-import { Button } from "@acrux/ui/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@acrux/ui/ui/card";
-import { Spinner } from "@acrux/ui/ui/spinner";
+import { PasskeyRequestError, sanitizeNext, supportsPasskeys } from "@geektr.cloud/acrux-auth";
+import { Notice } from "@/components/acrux-ui/display";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { useAuthStore } from "@/stores/auth";
 import { usePubKeyEnrollmentWorkflow } from "./pubkey-enrollment";
 

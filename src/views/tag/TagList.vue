@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useTagStore } from "@/stores/tags";
-import { EmptyValue, IconBtn } from "@acrux/ui/base";
-import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
-import { Route } from "@acrux/ui/display";
+import { EmptyValue, IconBtn } from "@/components/acrux-ui/base";
+import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
+import { Route } from "@/components/acrux-ui/display";
 import { SquarePen, Trash2 } from "@lucide/vue";
-import { Badge } from "@acrux/ui/ui/badge";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const { useAll, useRemoval } = useTagStore();
 const [items] = useAll();

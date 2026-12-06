@@ -1,5 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 import { db } from "@server/db";
 import { node, nodeSetState, route, ruleset } from "@server/schema";
 import { RulesetManager } from "@server/core/rulesets/ruleset-manager";

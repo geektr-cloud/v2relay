@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
-import { Input } from "@acrux/ui/ui/input";
-import { Switch } from "@acrux/ui/ui/switch";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { route } from "@server/core/routes";
 
 const DEFAULT_LB_CONFIG: route.RouteLoadBalanceConfig = {

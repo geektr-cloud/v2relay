@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
-import { PageEntry } from "@acrux/ui/page";
-import { Button } from "@acrux/ui/ui/button";
+import { PageEntry } from "@/components/acrux-ui/page";
+import { Button } from "@/components/ui/button";
 </script>
 
 <template>

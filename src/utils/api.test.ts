@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HonoApiError } from "@acrux/core";
+import { HonoApiError } from "@geektr.cloud/acrux-core";
 
 const mocks = vi.hoisted(() => ({
   auth: { authenticated: true },

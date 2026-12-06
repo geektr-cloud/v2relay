@@ -6,7 +6,7 @@ import { createPinia } from "pinia";
 import { createVfm } from "vue-final-modal";
 import App from "./App.vue";
 import router from "./router";
-import { setResponseInterceptor } from "@acrux/core";
+import { setResponseInterceptor } from "@geektr.cloud/acrux-core";
 import { handleUnauthorized } from "./utils/api";
 
 setResponseInterceptor(({ status }) => {

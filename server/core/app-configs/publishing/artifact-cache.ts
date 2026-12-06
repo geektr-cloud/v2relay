@@ -1,5 +1,5 @@
 import { env, waitUntil } from "cloudflare:workers";
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 
 const CONTENT_TYPE = "text/yaml; charset=utf-8";
 const IMMUTABLE_CACHE_SECONDS = 31_536_000;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Badge } from "@acrux/ui/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { useNodeStore } from "@/stores/nodes";
 import { useSubscriptionStore } from "@/stores/subscriptions";
 import type { nodeFilter } from "@server/core/nodes";

@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { defineStore } from "pinia";
 import { tag } from "@server/core/tags";
-import { useHonoApi, useCachedCollection } from "@acrux/core";
+import { useHonoApi, useCachedCollection } from "@geektr.cloud/acrux-core";
 import { client } from "@/utils/api";
 
 /**

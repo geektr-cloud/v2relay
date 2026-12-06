@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
 import { Download, Eye, EyeOff, RefreshCw } from "@lucide/vue";
-import { useAsyncState, useHonoApi } from "@acrux/core";
-import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
-import { AsyncError, CodeBlock, DateFormatter as DateView, Notice } from "@acrux/ui/display";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { useAsyncState, useHonoApi } from "@geektr.cloud/acrux-core";
+import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { AsyncError, CodeBlock, DateFormatter as DateView, Notice } from "@/components/acrux-ui/display";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ruleset } from "@server/core/rulesets";
 import { client, throwIfUnauthorized } from "@/utils/api";
 

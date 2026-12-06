@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # 通过相对 link 消费本机 Acrux 源码
+
+> 已由 [ADR-0017](./0017-published-acrux-dependencies.md) 取代；本文保留当时的决策背景。
 
 v2relay 使用 `link:../arcux/packages/{acrux,acrux-auth,acrux-server,acrux-ui}` 引入 `@acrux/core`、`@acrux/auth`、`@acrux/server` 和 `@acrux/ui`，以 sibling 源码作为唯一实现，不保留应用内通用数据层、认证协议或 UI 副本。当前验证基线为 arcux `903f0a9`；后续通用改动由 Arcux 独立提交记录，相对 `link:` 本身不锁定版本。四个包保持 source-only，不增加 `dist` 构建。
 

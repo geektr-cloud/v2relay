@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { Context } from "hono";
-import { createAuthSession, type AuthSession } from "@acrux/auth/server";
+import { createAuthSession, type AuthSession } from "@geektr.cloud/acrux-auth/server";
 import { getSetting, insertSettingIfAbsent } from "@server/core/settings/service";
 import { createRetainedSingleflight } from "./singleflight";
 

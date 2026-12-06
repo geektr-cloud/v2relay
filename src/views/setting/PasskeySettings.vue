@@ -2,12 +2,12 @@
 import { computed, nextTick, ref } from "vue";
 import type { InferResponseType } from "hono/client";
 import { useRouter } from "vue-router";
-import { useAsyncState, useHonoApi, type UseRemoval } from "@acrux/core";
-import { useConfirmPopover } from "@acrux/ui/actions";
-import { Text } from "@acrux/ui/base";
-import { Notice } from "@acrux/ui/display";
-import { Button } from "@acrux/ui/ui/button";
-import { Spinner } from "@acrux/ui/ui/spinner";
+import { useAsyncState, useHonoApi, type UseRemoval } from "@geektr.cloud/acrux-core";
+import { useConfirmPopover } from "@/components/acrux-ui/actions";
+import { Text } from "@/components/acrux-ui/base";
+import { Notice } from "@/components/acrux-ui/display";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { useAuthStore } from "@/stores/auth";
 import { client } from "@/utils/api";
 import PubKeyEnrollment from "@/views/auth/PubKeyEnrollment.vue";

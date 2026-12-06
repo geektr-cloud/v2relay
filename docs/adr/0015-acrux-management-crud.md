@@ -4,7 +4,7 @@ status: accepted
 
 # 管理 CRUD 采用 Acrux 标准集合与路由
 
-Provider、Subscription、Tag、Node、Ruleset、AppConfig、Route 和 StaticFile 的管理 CRUD 使用 `@acrux/server` 的路由工厂与 `@acrux/core` 的 cached collection、表单和 Hono RPC 封装。页面复用 `@acrux/ui` 的 page、actions、display、fields、base 组件组及基础原语，应用不再维护通用组件或数据层副本。
+Provider、Subscription、Tag、Node、Ruleset、AppConfig、Route 和 StaticFile 的管理 CRUD 使用 `@geektr.cloud/acrux-server` 的路由工厂与 `@geektr.cloud/acrux-core` 的 cached collection、表单和 Hono RPC 封装。页面复用 registry 写入 `src/components/acrux-ui/` 的 page、actions、display、fields、base 组件组及 `src/components/ui/` 基础原语；应用不维护通用数据层副本，UI 副本的升级与合并边界见 ADR-0017。
 
 标准资源以 UUID `id` 唯一定位，不提供 id-or-name 或按名称写入。写端点成功时返回 `200` 和完整 JSON 行，不另用 `201`/`204`；create schema 省略数据库管理的 `id` 等字段，upsert 以空或缺省 `id` 表示创建。cached collection 显式使用 `maxAge: Infinity`，通过写后就地更新和显式 reload 更新，不引入隐式过期。Node 列表保留全量聚合：服务端批量附带可空 Subscription，供前端筛选、展示和编辑使用；`null` 表示自建 Node。节点管理的来源 Tab 和每页 50 条分页是这份全量集合的纯视图投影，不改变 API 响应，也不截断节点选择器和 NodeFilter 使用的候选池。
 

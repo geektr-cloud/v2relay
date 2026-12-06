@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 import { cacher, internalCacheRequest, matchInternalCache, putInternalCache, sha256Hex } from "@server/cache";
 import { fetchBounded } from "@server/utils/bounded-fetch";
 

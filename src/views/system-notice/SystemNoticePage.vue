@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Trash2 } from "@lucide/vue";
-import { ConfirmPopover, type ConfirmAction } from "@acrux/ui/actions";
-import { IconBtn } from "@acrux/ui/base";
-import { PageEntry } from "@acrux/ui/page";
+import { ConfirmPopover, type ConfirmAction } from "@/components/acrux-ui/actions";
+import { IconBtn } from "@/components/acrux-ui/base";
+import { PageEntry } from "@/components/acrux-ui/page";
 import { useSystemNoticeStore } from "@/stores/system-notices";
 import SystemNoticeList from "./SystemNoticeList.vue";
 

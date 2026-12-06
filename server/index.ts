@@ -20,7 +20,7 @@ import { appConfig } from "@server/schema";
 import { requireAuth, requirePasskeySession } from "@server/middlewares/auth";
 import { baselineSecurity } from "@server/middlewares/security";
 import { clientUrlTest } from "@server/client-url-test";
-import { ErrorHandler, HttpErr } from "@acrux/server";
+import { ErrorHandler, HttpErr } from "@geektr.cloud/acrux-server";
 
 export const app = new Hono()
   .use("*", baselineSecurity)

@@ -11,13 +11,16 @@ import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { v7 as uuidv7 } from "uuid";
+import { createJiti } from "jiti";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const acruxAuthRequire = createRequire(join(root, "../arcux/packages/acrux-auth/package.json"));
+const acruxAuthEntry = import.meta.resolve("@geektr.cloud/acrux-auth");
+const acruxAuthRequire = createRequire(acruxAuthEntry);
 const openpgp = acruxAuthRequire("openpgp");
 const { cose, isoBase64URL, isoCBOR } = acruxAuthRequire("@simplewebauthn/server/helpers");
-const { buildPubKeyCredentialProofMessage } = await import(
-  new URL("../../arcux/packages/acrux-auth/src/pubkey-proof.ts", import.meta.url)
+// Node does not strip TypeScript types inside node_modules; the smoke script uses jiti for this source-only module.
+const { buildPubKeyCredentialProofMessage } = await createJiti(import.meta.url).import(
+  new URL("./pubkey-proof.ts", acruxAuthEntry).href,
 );
 const state = await mkdtemp(join(tmpdir(), "v2relay-worker-smoke-"));
 const logPath = join(tmpdir(), `v2relay-worker-smoke-${process.pid}-${Date.now()}.log`);

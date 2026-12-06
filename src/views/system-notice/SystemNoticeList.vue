@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Trash2 } from "@lucide/vue";
-import { useConfirmPopover } from "@acrux/ui/actions";
-import { IconBtn } from "@acrux/ui/base";
-import { DateFormatter } from "@acrux/ui/display";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { useConfirmPopover } from "@/components/acrux-ui/actions";
+import { IconBtn } from "@/components/acrux-ui/base";
+import { DateFormatter } from "@/components/acrux-ui/display";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSystemNoticeStore } from "@/stores/system-notices";
 
 const { useAll, useRemoval } = useSystemNoticeStore();

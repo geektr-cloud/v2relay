@@ -3,7 +3,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@server/db";
 import { systemNotice } from "@server/schema";
 import * as mid from "@server/middlewares";
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 
 export const systemNoticeRoutes = new Hono()
   .get("/", async (c) => {

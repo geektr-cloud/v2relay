@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { DownloadCloud } from "@lucide/vue";
-import { useAsyncState } from "@acrux/core";
-import { useFormModel } from "@acrux/ui/actions";
-import { Notice } from "@acrux/ui/display";
-import { PageEntry } from "@acrux/ui/page";
-import { Button } from "@acrux/ui/ui/button";
-import { Spinner } from "@acrux/ui/ui/spinner";
+import { useAsyncState } from "@geektr.cloud/acrux-core";
+import { useFormModel } from "@/components/acrux-ui/actions";
+import { Notice } from "@/components/acrux-ui/display";
+import { PageEntry } from "@/components/acrux-ui/page";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { useRulesetStore } from "@/stores/rulesets";
 import RulesetList from "./RulesetList.vue";
 

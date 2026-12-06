@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
 import { nextTick, ref } from "vue";
-import { PageEntry } from "@acrux/ui/page";
-import { Button } from "@acrux/ui/ui/button";
+import { PageEntry } from "@/components/acrux-ui/page";
+import { Button } from "@/components/ui/button";
 import ManagementTokenSettings from "./ManagementTokenSettings.vue";
 import PasskeySettings from "./PasskeySettings.vue";
 

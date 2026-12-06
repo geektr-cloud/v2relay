@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
-import { PageDetail } from "@acrux/ui/page";
-import { RemovalButton, useFormModel } from "@acrux/ui/actions";
-import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
-import { DataItem, DataView, Link } from "@acrux/ui/display";
-import { Card, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { PageDetail } from "@/components/acrux-ui/page";
+import { RemovalButton, useFormModel } from "@/components/acrux-ui/actions";
+import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { DataItem, DataView, Link } from "@/components/acrux-ui/display";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Edit } from "@lucide/vue";
 import { useProviderStore } from "@/stores/providers";
 import SubscriptionList from "../subscription/SubscriptionList.vue";

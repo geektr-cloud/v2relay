@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
-import { Skeleton } from "@acrux/ui/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useProviderStore } from "@/stores/providers";
 
 defineOptions({ inheritAttrs: false });

@@ -4,7 +4,7 @@ import {
   PubKeyPasskeyRequestError,
   type PasskeyRegistrationResult,
   type PubKeyClientSubmitPayload,
-} from "@acrux/auth";
+} from "@geektr.cloud/acrux-auth";
 
 const mocks = vi.hoisted(() => ({
   buildMessage: vi.fn((uuid: string, credential: { id: string; public_key: string }) =>
@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   supportsPasskeys: vi.fn(),
 }));
 
-vi.mock("@acrux/auth", () => ({
+vi.mock("@geektr.cloud/acrux-auth", () => ({
   buildPubKeyCredentialProofMessage: mocks.buildMessage,
   getPubKeyPasskeyKeys: mocks.getKeys,
   refreshPubKeyPasskeyKeys: mocks.refreshKeys,

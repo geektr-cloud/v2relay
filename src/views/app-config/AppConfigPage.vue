@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useFormModel } from "@acrux/ui/actions";
-import { PageEntry } from "@acrux/ui/page";
+import { useFormModel } from "@/components/acrux-ui/actions";
+import { PageEntry } from "@/components/acrux-ui/page";
 import { useAppConfigStore } from "@/stores/app-configs";
 import AppConfigList from "./AppConfigList.vue";
 

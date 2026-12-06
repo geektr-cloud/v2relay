@@ -1,7 +1,7 @@
 import { computed, type Ref } from "vue";
 import { defineStore } from "pinia";
 import { systemNotice } from "@server/core/system-notices";
-import { useAsyncState, useHonoApi, type AsyncState, type BaseId, type Removal } from "@acrux/core";
+import { useAsyncState, useHonoApi, type AsyncState, type BaseId, type Removal } from "@geektr.cloud/acrux-core";
 import { client } from "@/utils/api";
 
 /**

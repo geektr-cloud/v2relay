@@ -2,10 +2,10 @@
 import { computed, ref, useId, watch } from "vue";
 import { useFileDialog } from "@vueuse/core";
 import { Download, Eye, EyeOff, RefreshCw, Upload } from "@lucide/vue";
-import { useAsyncState, useHonoApi } from "@acrux/core";
-import { CopyBtn, IconBtn, VSeparator } from "@acrux/ui/base";
-import { AsyncError, CodeBlock, CopyTag, DateFormatter as DateView, Notice } from "@acrux/ui/display";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { useAsyncState, useHonoApi } from "@geektr.cloud/acrux-core";
+import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { AsyncError, CodeBlock, CopyTag, DateFormatter as DateView, Notice } from "@/components/acrux-ui/display";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { subscription } from "@server/core/subscriptions";
 import { sniffContentType } from "@server/utils/sniff-content-type";
 import { client, throwIfUnauthorized } from "@/utils/api";

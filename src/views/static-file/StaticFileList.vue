@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useStaticFileStore } from "@/stores/static-files";
-import { IconBtn } from "@acrux/ui/base";
-import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
-import { Link, Route } from "@acrux/ui/display";
+import { IconBtn } from "@/components/acrux-ui/base";
+import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
+import { Link, Route } from "@/components/acrux-ui/display";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buildStaticFilePublicUrl } from "@server/core/static-files";
 
 const { useAll, useRemoval } = useStaticFileStore();

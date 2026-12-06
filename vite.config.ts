@@ -3,17 +3,12 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { relative, resolve } from "node:path";
 
-import { defineConfig, searchForWorkspaceRoot } from "vite";
+import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import vueDevTools from "vite-plugin-vue-devtools";
 import tailwindcss from "@tailwindcss/vite";
 
 import { cloudflare } from "@cloudflare/vite-plugin";
-
-const acruxRoot = fileURLToPath(new URL("../arcux", import.meta.url));
-const acruxSourceRoots = ["acrux", "acrux-auth", "acrux-server", "acrux-ui"].map((name) =>
-  fileURLToPath(new URL(`../arcux/packages/${name}/src`, import.meta.url)),
-);
 
 function compilerSourceFiles(path: string): string[] {
   const absolute = resolve(path);
@@ -51,23 +46,7 @@ export default defineConfig({
   define: {
     __V2RELAY_COMPILER_VERSION__: JSON.stringify(compilerVersion),
   },
-  plugins: [
-    {
-      name: "watch-acrux-sources",
-      configureServer(server) {
-        server.watcher.add(acruxSourceRoots);
-      },
-    },
-    vue(),
-    vueDevTools(),
-    cloudflare(),
-    tailwindcss(),
-  ],
-  server: {
-    fs: {
-      allow: [searchForWorkspaceRoot(process.cwd()), acruxRoot],
-    },
-  },
+  plugins: [vue(), vueDevTools(), cloudflare(), tailwindcss()],
   build: {
     manifest: true,
   },

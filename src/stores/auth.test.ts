@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 
-vi.mock("@acrux/auth", () => ({
+vi.mock("@geektr.cloud/acrux-auth", () => ({
   authenticatePasskey: vi.fn(),
   getPasskeyStatus: vi.fn(),
 }));

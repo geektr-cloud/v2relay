@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
-import { IconBtn } from "@acrux/ui/base";
-import { DateFormatter as Date, Link, Route } from "@acrux/ui/display";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
+import { IconBtn } from "@/components/acrux-ui/base";
+import { DateFormatter as Date, Link, Route } from "@/components/acrux-ui/display";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useRulesetStore } from "@/stores/rulesets";
 
 const { useAll, useRemoval } = useRulesetStore();

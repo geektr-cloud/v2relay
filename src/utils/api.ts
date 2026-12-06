@@ -1,7 +1,7 @@
 import { type ClientResponse, hc } from "hono/client";
 import type { AppType } from "@server/index";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { HonoApiError } from "@acrux/core";
+import { HonoApiError } from "@geektr.cloud/acrux-core";
 import { useAuthStore } from "@/stores/auth";
 import router from "@/router";
 

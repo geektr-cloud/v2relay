@@ -1,5 +1,5 @@
 import { staticFile } from "@server/core/static-files";
-import { useHonoApi, useCachedCollection } from "@acrux/core";
+import { useHonoApi, useCachedCollection } from "@geektr.cloud/acrux-core";
 import { client } from "@/utils/api";
 import { defineStore } from "pinia";
 

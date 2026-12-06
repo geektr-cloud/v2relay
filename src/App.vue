@@ -3,9 +3,9 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { ModalsContainer } from "vue-final-modal";
 import { LogOut } from "@lucide/vue";
-import { IconBtn } from "@acrux/ui/base";
-import { Notice } from "@acrux/ui/display";
-import { Button } from "@acrux/ui/ui/button";
+import { IconBtn } from "@/components/acrux-ui/base";
+import { Notice } from "@/components/acrux-ui/display";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth";
 
 const route = useRoute();

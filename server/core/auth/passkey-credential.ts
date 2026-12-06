@@ -1,4 +1,4 @@
-import { createPasskeyCredentialStore, type PasskeyCredentialConfig } from "@acrux/auth/server";
+import { createPasskeyCredentialStore, type PasskeyCredentialConfig } from "@geektr.cloud/acrux-auth/server";
 
 export const PASSKEY_SETTING_KEY = "passkey_credential";
 export const PASSKEY_SETTING_PREFIX = `${PASSKEY_SETTING_KEY}:`;

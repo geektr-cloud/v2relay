@@ -1,6 +1,10 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
-import { createPasskeyCredentialStore, createPasskeyRoutes, type PasskeyCredentialStore } from "@acrux/auth/server";
+import {
+  createPasskeyCredentialStore,
+  createPasskeyRoutes,
+  type PasskeyCredentialStore,
+} from "@geektr.cloud/acrux-auth/server";
 import { allowsAnonymousRegistration, type PasskeyConfiguration } from "./passkey-credential";
 import { readPasskeyConfiguration } from "./passkey-storage";
 import { forwardAuthRequest } from "./forward";

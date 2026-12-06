@@ -2,11 +2,11 @@
 import { computed, useId } from "vue";
 import "./monaco";
 import { VueMonacoEditor } from "@guolao/vue-monaco-editor";
-import { FormShell } from "@acrux/ui/actions";
-import { CopyTag } from "@acrux/ui/display";
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
-import { Input } from "@acrux/ui/ui/input";
-import { Switch } from "@acrux/ui/ui/switch";
+import { FormShell } from "@/components/acrux-ui/actions";
+import { CopyTag } from "@/components/acrux-ui/display";
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { useAppConfigStore } from "@/stores/app-configs";
 import NodeFilter from "@/views/node/NodeFilter.vue";
 import RoutesConfig from "./RoutesConfig.vue";

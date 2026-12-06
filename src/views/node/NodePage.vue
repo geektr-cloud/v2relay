@@ -2,10 +2,10 @@
 import type { ComponentPublicInstance } from "vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { useFormModel } from "@acrux/ui/actions";
-import { IconBtn } from "@acrux/ui/base";
-import { PageEntry } from "@acrux/ui/page";
-import { Button } from "@acrux/ui/ui/button";
+import { useFormModel } from "@/components/acrux-ui/actions";
+import { IconBtn } from "@/components/acrux-ui/base";
+import { PageEntry } from "@/components/acrux-ui/page";
+import { Button } from "@/components/ui/button";
 import { useNodeStore } from "@/stores/nodes";
 import NodeList from "./NodeList.vue";
 import { clampNodePage, filterNodesBySource, nodePageCount, paginateNodes, type NodeSource } from "./node-pagination";

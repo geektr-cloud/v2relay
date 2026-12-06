@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
-import { IconBtn } from "@acrux/ui/base";
-import { DateFormatter as Date, Link, MultiLine, Route } from "@acrux/ui/display";
-import { Badge } from "@acrux/ui/ui/badge";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
+import { IconBtn } from "@/components/acrux-ui/base";
+import { DateFormatter as Date, Link, MultiLine, Route } from "@/components/acrux-ui/display";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useProviderStore } from "@/stores/providers";
 import { useSubscriptionStore } from "@/stores/subscriptions";
 import type { subscription } from "@server/core/subscriptions";

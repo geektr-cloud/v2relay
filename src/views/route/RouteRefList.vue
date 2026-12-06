@@ -2,10 +2,10 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { useDragAndDrop } from "@formkit/drag-and-drop/vue";
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "@lucide/vue";
-import { Button } from "@acrux/ui/ui/button";
-import { Input } from "@acrux/ui/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@acrux/ui/ui/popover";
-import { Badge } from "@acrux/ui/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
 import { useRouteStore } from "@/stores/routes";
 import { moveRouteRef, type RouteRefMoveDirection } from "./route-ref-list";
 

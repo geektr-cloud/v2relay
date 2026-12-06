@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 import {
   CACHE_MANIFEST_VERSION,
   RULESET_CACHE_TTL_SECONDS,

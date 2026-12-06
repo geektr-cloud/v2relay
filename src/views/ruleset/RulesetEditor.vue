@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
-import { FormShell } from "@acrux/ui/actions";
-import { CopyTag } from "@acrux/ui/display";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@acrux/ui/ui/field";
-import { Input } from "@acrux/ui/ui/input";
-import { Textarea } from "@acrux/ui/ui/textarea";
+import { FormShell } from "@/components/acrux-ui/actions";
+import { CopyTag } from "@/components/acrux-ui/display";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useRulesetStore } from "@/stores/rulesets";
 
 const props = defineProps<{ id: string | undefined }>();

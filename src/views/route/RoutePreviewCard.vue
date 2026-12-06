@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { watch } from "vue";
 import { RefreshCw } from "@lucide/vue";
-import { useAsyncState, useHonoApi } from "@acrux/core";
-import { IconBtn } from "@acrux/ui/base";
-import { Notice, Route } from "@acrux/ui/display";
-import { Badge } from "@acrux/ui/ui/badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@acrux/ui/ui/card";
+import { useAsyncState, useHonoApi } from "@geektr.cloud/acrux-core";
+import { IconBtn } from "@/components/acrux-ui/base";
+import { Notice, Route } from "@/components/acrux-ui/display";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { client } from "@/utils/api";
 
 const props = defineProps<{ id: string }>();

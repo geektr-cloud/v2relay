@@ -1,6 +1,6 @@
 import { waitUntil } from "cloudflare:workers";
 import { NIL, v5 as uuidv5 } from "uuid";
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 import {
   CACHE_MANIFEST_VERSION,
   cacher,

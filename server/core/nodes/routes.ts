@@ -1,5 +1,5 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import { createCrudRoutes, HttpErr } from "@acrux/server";
+import { createCrudRoutes, HttpErr } from "@geektr.cloud/acrux-server";
 import { db } from "@server/db";
 import { appConfig, node, subscription } from "@server/schema";
 import * as schema from "./schema";

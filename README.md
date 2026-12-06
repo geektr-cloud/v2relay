@@ -35,14 +35,13 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 
 - Node.js `>=26`
 - pnpm
-- sibling checkout：`../arcux`，当前验证基线 `903f0a9`
 - Cloudflare 账号及 Wrangler 登录状态（远程部署时需要）
 
-`@acrux/core`、`@acrux/auth`、`@acrux/server`、`@acrux/ui` 通过相对 `link:` 使用 sibling 源码，不构建 `dist`。因此 v2relay 目前不能脱离该目录布局独立安装和构建；变更依赖前阅读 [ADR-0014](./docs/adr/0014-local-acrux-source-links.md)。
+Acrux 的 Core、Server、Auth 和 UI 使用 npm 上已发布的 `@geektr.cloud/acrux-*` source-only 包，当前验证版本为 `0.1.1`，由宿主 Vite 与 Vue/TypeScript 工具链直接编译，不需要 `dist`。宿主页面使用的 UI 同时通过 shadcn-vue registry 写入 `src/components/acrux-ui/` 与 `src/components/ui/`；Auth 内部继续使用 npm UI。安装和升级边界见 [ADR-0017](./docs/adr/0017-published-acrux-dependencies.md)。
 
-SPA 从 `@acrux/core` 获取集合、校验与 Hono RPC 能力，从 `@acrux/auth` 获取 Passkey 与 PGP 客户端协议，从 `@acrux/ui/base`、`display`、`fields`、`page`、`actions` 获取应用组件，从 `@acrux/ui/ui/<primitive>` 获取基础原语。Worker 使用 `@acrux/server` 和 `@acrux/auth/server`；SPA 不得值导入 `@acrux/server` 或 Worker routes。领域页面与组件保留在 `src/views/`，不维护 Acrux 通用副本或 re-export shim。管理 CRUD 约定与例外见 [ADR-0015](./docs/adr/0015-acrux-management-crud.md)。
+SPA 从 `@geektr.cloud/acrux-core` 获取集合、校验与 Hono RPC 能力，从 `@geektr.cloud/acrux-auth` 获取 Passkey 与 PGP 客户端协议，从 `@/components/acrux-ui/{base,display,fields,page,actions}` 和 `@/components/ui/<primitive>` 获取组件。Worker 使用 `@geektr.cloud/acrux-server` 和 `@geektr.cloud/acrux-auth/server`；SPA 不得值导入 Server 或 Worker routes。领域页面与组件保留在 `src/views/`，不维护数据层副本或 re-export shim。管理 CRUD 约定与例外见 [ADR-0015](./docs/adr/0015-acrux-management-crud.md)。
 
-需要修改共享实现时，在 `../arcux` 内修改并独立提交，按该仓库规范运行受影响包的 lint、type-check 和现有测试；v2relay 只通过本地源码链接消费。`vite.config.ts` 允许并监听 sibling 源码且去重 Hono 等共享运行时，`src/assets/main.css` 通过 `@source` 扫描 Acrux UI。
+registry 组件升级时重新 add 对应组并人工合并本地修改，不改写组件内部的相对 import。`vite.config.ts` 继续去重 Hono 等共享运行时；`src/assets/main.css` 通过 `@source` 同时扫描 npm Auth/UI 与本地 registry 组件。
 
 ### 配置
 
@@ -57,7 +56,6 @@ SPA 从 `@acrux/core` 获取集合、校验与 Hono RPC 能力，从 `@acrux/aut
 
 ```sh
 cp .dev.vars.example .dev.vars
-pnpm --dir ../arcux install
 pnpm install --strict-peer-dependencies
 pnpm peers check
 pnpm wrangler d1 migrations apply v2relay --local

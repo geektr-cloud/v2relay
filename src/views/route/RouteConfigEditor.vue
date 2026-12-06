@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
-import { Button } from "@acrux/ui/ui/button";
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
-import { Input } from "@acrux/ui/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@acrux/ui/ui/select";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { route } from "@server/core/routes";
 
 const model = defineModel<route.RouteConfig | null>({ required: true });

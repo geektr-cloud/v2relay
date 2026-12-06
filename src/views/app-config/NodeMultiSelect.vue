@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useNodeStore } from "@/stores/nodes";
-import { EntitySelect } from "@acrux/ui/fields";
+import { EntitySelect } from "@/components/acrux-ui/fields";
 import { node } from "@server/core/nodes";
 
 const modelValue = defineModel<string[]>({ default: () => [] });

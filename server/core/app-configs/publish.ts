@@ -1,4 +1,4 @@
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 import { cacher } from "@server/cache/cacher";
 import type { AppConfig } from "./schema";
 import { ClashAppConfigPublisher } from "./publishing/clash";

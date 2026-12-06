@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import { HttpErr } from "@acrux/server";
+import { HttpErr } from "@geektr.cloud/acrux-server";
 import { authenticateManagementApiToken } from "@server/core/management-token/service";
 import { hasAdminSession, hasExplicitSameOrigin } from "@server/core/auth/session";
 

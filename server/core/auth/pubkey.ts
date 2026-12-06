@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Hono, type Context } from "hono";
-import { createPubKeyPasskeyRoutes, createPubKeyResolver, type PubKeyResolver } from "@acrux/auth/server";
+import { createPubKeyPasskeyRoutes, createPubKeyResolver, type PubKeyResolver } from "@geektr.cloud/acrux-auth/server";
 import { allowsAnonymousRegistration } from "./passkey-credential";
 import { persistPasskeyCredential, persistPasskeyCredentialMetadata } from "./passkey-storage";
 import { forwardAuthRequest } from "./forward";

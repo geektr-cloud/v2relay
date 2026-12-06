@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from "vue";
-import { useAsyncState, useHonoApi } from "@acrux/core";
-import { ConfirmPopover, type ConfirmAction } from "@acrux/ui/actions";
-import { CopyBtn, Text } from "@acrux/ui/base";
-import { DataItem, DataView, DateFormatter, Notice } from "@acrux/ui/display";
-import { Button } from "@acrux/ui/ui/button";
-import { Spinner } from "@acrux/ui/ui/spinner";
-import { Textarea } from "@acrux/ui/ui/textarea";
+import { useAsyncState, useHonoApi } from "@geektr.cloud/acrux-core";
+import { ConfirmPopover, type ConfirmAction } from "@/components/acrux-ui/actions";
+import { CopyBtn, Text } from "@/components/acrux-ui/base";
+import { DataItem, DataView, DateFormatter, Notice } from "@/components/acrux-ui/display";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { client } from "@/utils/api";
 
 const getManagementApiToken = useHonoApi(() => client.api.settings["api-token"].$get());
