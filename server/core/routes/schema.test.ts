@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { create, newItem, routeConfig, routeLoadBalanceConfig } from "./schema";
+import { create, newItem, route, routeConfig, routeLoadBalanceConfig } from "./schema";
 
 describe("Route proxy-group schemas", () => {
-  it("defaults omitted configs to null for the publication-time default", () => {
-    const { id: _id, config: _config, lb_config: _lbConfig, ...item } = newItem();
+  it("defaults omitted features and configs for publication", () => {
+    const { id: _id, features: _features, config: _config, lb_config: _lbConfig, ...item } = newItem();
 
-    expect(create.body.parse({ ...item, name: "Route" })).toMatchObject({ config: null, lb_config: null });
+    expect(create.body.parse({ ...item, name: "Route" })).toMatchObject({
+      features: [],
+      config: null,
+      lb_config: null,
+    });
+  });
+
+  it("accepts direct and reject features while rejecting unknown or duplicate values", () => {
+    const base = { ...newItem(), id: crypto.randomUUID(), name: "Route" };
+
+    expect(route.parse({ ...base, features: ["direct", "reject"] }).features).toEqual(["direct", "reject"]);
+    expect(route.safeParse({ ...base, features: ["auto"] }).success).toBe(false);
+    expect(route.safeParse({ ...base, features: ["direct", "direct"] }).success).toBe(false);
   });
 
   it("accepts all documented main group fields while keeping the last four optional", () => {

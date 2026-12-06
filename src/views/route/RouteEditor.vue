@@ -20,6 +20,18 @@ const id = computed(() => props.id);
 const { useUpsert } = useRouteStore();
 const [form, issues, status, submit] = useUpsert(id);
 
+const FEATURE_OPTIONS: { value: route.RouteFeature; label: string }[] = [
+  { value: "direct", label: "DIRECT" },
+  { value: "reject", label: "REJECT" },
+];
+
+const toggleFeature = (value: route.RouteFeature, checked: boolean) => {
+  const selected = new Set(form.features);
+  if (checked) selected.add(value);
+  else selected.delete(value);
+  form.features = [...selected];
+};
+
 const formId = useId();
 const nameId = `${formId}-name`;
 const nameDescriptionId = `${nameId}-description`;
@@ -38,6 +50,11 @@ const rulesErrorId = `${rulesId}-error`;
 const filterId = `${formId}-filter`;
 const filterLabelId = `${filterId}-label`;
 const filterErrorId = `${filterId}-error`;
+const featuresId = `${formId}-features`;
+const featuresLabelId = `${featuresId}-label`;
+const featuresDescriptionId = `${featuresId}-description`;
+const featuresErrorId = `${featuresId}-error`;
+const featureId = (value: route.RouteFeature) => `${featuresId}-${value}`;
 const configId = `${formId}-config`;
 const configLabelId = `${configId}-label`;
 const configDescriptionId = `${configId}-description`;
@@ -53,6 +70,7 @@ const outboundErrors = computed(() => issues.errors("outbound"));
 const rulesetErrors = computed(() => issues.errors("rulesets"));
 const rulesErrors = computed(() => issues.errors("rules"));
 const filterErrors = computed(() => issues.errors("filter"));
+const featureErrors = computed(() => issues.errors("features"));
 const configErrors = computed(() => issues.errors("config"));
 const lbConfigErrors = computed(() => issues.errors("lb_config"));
 </script>
@@ -165,6 +183,46 @@ const lbConfigErrors = computed(() => issues.errors("lb_config"));
         @update:model-value="issues.ingore('filter')"
       />
       <FieldError :id="filterErrorId" :errors="filterErrors" />
+    </FieldSet>
+    <FieldSet
+      v-if="form.outbound === 'PROXY'"
+      :id="featuresId"
+      name="features"
+      :data-invalid="featureErrors.length > 0"
+      :aria-labelledby="featuresLabelId"
+      :aria-describedby="
+        featureErrors.length > 0 ? `${featuresDescriptionId} ${featuresErrorId}` : featuresDescriptionId
+      "
+    >
+      <FieldLegend :id="featuresLabelId" variant="label">附加出站</FieldLegend>
+      <FieldDescription :id="featuresDescriptionId">
+        勾选后按 DIRECT、REJECT 的顺序追加到节点之后；未勾选则不添加。
+      </FieldDescription>
+      <div class="flex flex-wrap gap-x-4 gap-y-1">
+        <div v-for="option in FEATURE_OPTIONS" :key="option.value" class="flex items-center gap-1.5 text-sm">
+          <input
+            :id="featureId(option.value)"
+            type="checkbox"
+            name="features"
+            :value="option.value"
+            :checked="form.features.includes(option.value)"
+            :disabled="status.loading"
+            class="size-4 accent-primary"
+            :aria-invalid="featureErrors.length > 0"
+            :aria-describedby="
+              featureErrors.length > 0 ? `${featuresDescriptionId} ${featuresErrorId}` : featuresDescriptionId
+            "
+            @change="
+              toggleFeature(option.value, ($event.target as HTMLInputElement).checked);
+              issues.ingore('features');
+            "
+          />
+          <label :for="featureId(option.value)" class="flex min-h-11 cursor-pointer items-center font-mono">
+            {{ option.label }}
+          </label>
+        </div>
+      </div>
+      <FieldError :id="featuresErrorId" :errors="featureErrors" />
     </FieldSet>
     <FieldSet
       v-if="form.outbound === 'PROXY'"

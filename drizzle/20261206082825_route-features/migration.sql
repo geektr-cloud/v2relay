@@ -1,0 +1,1 @@
+ALTER TABLE `Route` ADD `features` text DEFAULT '[]' NOT NULL;

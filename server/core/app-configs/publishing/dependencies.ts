@@ -82,6 +82,7 @@ function describeRoute(
       contentHash: results.get(rulesetId)?.version.contentHash,
     })),
     rules: item.rules,
+    features: item.features,
     config: item.config ?? DEFAULT_ROUTE_CONFIG,
     lb_config: item.lb_config,
     filter: item.filter,

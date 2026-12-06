@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { httpUrl } from "@server/utils/http-url-schema";
 
+export const ROUTE_FEATURE_VALUES = ["direct", "reject"] as const;
+export type RouteFeature = (typeof ROUTE_FEATURE_VALUES)[number];
+
 export const ROUTE_GROUP_TYPE_VALUES = ["url-test", "fallback", "select"] as const;
 export type RouteGroupType = (typeof ROUTE_GROUP_TYPE_VALUES)[number];
 

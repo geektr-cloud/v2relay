@@ -1186,6 +1186,7 @@ try {
       outbound: "PROXY",
       rulesets: [compileRulesetId],
       rules: "SRC-IP-CIDR,192.168.0.0/16,no-resolve",
+      features: ["direct", "reject"],
       config: {
         type: "fallback",
         url: "https://www.gstatic.com/generate_204",
@@ -1207,6 +1208,7 @@ try {
   assert.equal(compileRoute.response.status, 200, "compile Route create");
   const compileRouteId = compileRoute.data?.id;
   assert.ok(typeof compileRouteId === "string", "compile Route id");
+  assert.deepEqual(compileRoute.data?.features, ["direct", "reject"], "Route features JSON roundtrip");
   assert.equal(compileRoute.data?.config?.type, "fallback", "Route config JSON roundtrip");
   assert.equal(compileRoute.data?.lb_config?.strategy, "round-robin", "Route lb_config JSON roundtrip");
 

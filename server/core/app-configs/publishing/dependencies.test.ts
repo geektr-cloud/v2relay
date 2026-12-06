@@ -43,6 +43,7 @@ function route(id: string, rulesets: string[] = []): Route {
     outbound: "DIRECT",
     rulesets,
     rules: "",
+    features: [],
     config: null,
     lb_config: null,
     filter: { type: "none" },
@@ -97,8 +98,9 @@ describe("AppConfig dependency fingerprint", () => {
     expect(new Set([base.hash, nodeChanged.hash, reordered.hash, parsedChanged.hash]).size).toBe(4);
   });
 
-  it("changes for effective proxy-group and load-balance config", async () => {
+  it("changes for features and effective proxy-group config", async () => {
     const item = route("route-id");
+    const featured: Route = { ...item, features: ["direct", "reject"] };
     const configured: Route = {
       ...item,
       config: { type: "select", url: "https://example.com/generate_204" },
@@ -117,10 +119,11 @@ describe("AppConfig dependency fingerprint", () => {
     const appConfig = config([item.id]);
 
     const base = await resolveAppConfigDependencies(appConfig, adapter({ routes: [item] }));
+    const withFeatures = await resolveAppConfigDependencies(appConfig, adapter({ routes: [featured] }));
     const withConfig = await resolveAppConfigDependencies(appConfig, adapter({ routes: [configured] }));
     const withLoadBalance = await resolveAppConfigDependencies(appConfig, adapter({ routes: [balanced] }));
 
-    expect(new Set([base.hash, withConfig.hash, withLoadBalance.hash]).size).toBe(3);
+    expect(new Set([base.hash, withFeatures.hash, withConfig.hash, withLoadBalance.hash]).size).toBe(4);
   });
 
   it("uses the same hash for a null config and the explicit default config", async () => {

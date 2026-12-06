@@ -94,7 +94,8 @@ export class ClashAppConfigPublisher {
           members.push(lbName);
         }
         for (const name of nodeNames) members.push(name);
-        members.push("DIRECT", "REJECT");
+        if (item.features.includes("direct")) members.push("DIRECT");
+        if (item.features.includes("reject")) members.push("REJECT");
 
         proxyGroups.push({ name: target, type, proxies: members, ...groupConfig });
       }

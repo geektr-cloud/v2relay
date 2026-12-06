@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../schema";
 import type { Node } from "@server/core/nodes/schema";
-import type { Route } from "@server/core/routes/schema";
+import type { Route, RouteFeature } from "@server/core/routes/schema";
 import type { Ruleset } from "@server/core/rulesets/schema";
 import { ClashAppConfigPublisher } from "./clash";
 import { MemoryAppConfigSnapshotAdapter, type MemoryAppConfigSnapshotData } from "./memory-snapshot";
@@ -28,6 +28,7 @@ function route(id: string, name: string, overrides: Partial<Route> = {}): Route 
     outbound: "DIRECT",
     rulesets: [],
     rules: "",
+    features: [],
     config: null,
     lb_config: null,
     filter: { type: "none" },
@@ -145,6 +146,7 @@ describe("ClashAppConfigPublisher", () => {
     const item = route("route-id", "Fallback", {
       overrideName: "Premium",
       outbound: "PROXY",
+      features: ["reject", "direct"],
       config: {
         type: "fallback",
         url: "https://example.com/generate_204",
@@ -196,9 +198,15 @@ describe("ClashAppConfigPublisher", () => {
     expect(output.rules).toEqual(["RULE-SET,Premium-domain,Premium", "MATCH,DIRECT"]);
   });
 
-  it("builds a select group without inventing optional health-check fields", async () => {
+  it.each([
+    { features: [] as RouteFeature[], members: ["Node"] },
+    { features: ["direct"] as RouteFeature[], members: ["Node", "DIRECT"] },
+    { features: ["reject"] as RouteFeature[], members: ["Node", "REJECT"] },
+    { features: ["direct", "reject"] as RouteFeature[], members: ["Node", "DIRECT", "REJECT"] },
+  ])("builds a select group with only configured terminal outbounds: $features", async ({ features, members }) => {
     const item = route("route-id", "Manual", {
       outbound: "PROXY",
+      features,
       config: { type: "select", url: "https://example.com/unused_204" },
       filter: { type: "all" },
     });
@@ -209,7 +217,7 @@ describe("ClashAppConfigPublisher", () => {
       {
         name: "Manual",
         type: "select",
-        proxies: ["Node", "DIRECT", "REJECT"],
+        proxies: members,
         url: "https://example.com/unused_204",
       },
     ]);
@@ -226,7 +234,7 @@ describe("ClashAppConfigPublisher", () => {
 
     expect(output).toContain("proxies:\n  - { name: Node, type: ss, server: 127.0.0.1, port: 8388 }\n");
     expect(output).toContain("proxy-groups:\n  - name: Manual\n");
-    expect(output).toContain("    proxies:\n      - Node\n      - DIRECT\n      - REJECT\n");
+    expect(output).toContain("    proxies:\n      - Node\n");
   });
 
   it("reuses the same node across routes without emptying later proxy groups", async () => {
@@ -235,6 +243,7 @@ describe("ClashAppConfigPublisher", () => {
     const first = route("route-first", "First", { outbound: "PROXY", filter: { type: "all" } });
     const second = route("route-second", "Second", {
       outbound: "PROXY",
+      features: ["direct", "reject"],
       config: { type: "select", url: "https://example.com/select_204" },
       lb_config: {
         url: "https://example.com/lb_204",
@@ -251,7 +260,7 @@ describe("ClashAppConfigPublisher", () => {
     const groups = output["proxy-groups"] as { name: string; proxies: string[] }[];
 
     expect(output.proxies).toEqual([shared.connInfo]);
-    expect(groups.find((item) => item.name === "First")?.proxies).toEqual(["Shared", "DIRECT", "REJECT"]);
+    expect(groups.find((item) => item.name === "First")?.proxies).toEqual(["Shared"]);
     expect(groups.find((item) => item.name === "Second - 🔀")?.proxies).toEqual(["Shared"]);
     expect(groups.find((item) => item.name === "Second")?.proxies).toEqual([
       "Second - 🔀",
@@ -292,7 +301,7 @@ describe("ClashAppConfigPublisher", () => {
       {
         name: "Proxy",
         type: "url-test",
-        proxies: ["Canonical", "Other", "DIRECT", "REJECT"],
+        proxies: ["Canonical", "Other"],
         url: "https://www.gstatic.com/generate_204",
         tolerance: 50,
       },
