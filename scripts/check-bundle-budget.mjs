@@ -59,4 +59,8 @@ const entry = requireChunk("index.html");
 check("Entry JS", [entry.file], 160);
 check("Home cold-start JS", collectStaticFiles(["index.html", "src/views/provider/ProviderPage.vue"]), 200);
 
+const appConfigEditor = requireChunk("src/views/app-config/AppConfigEditor.vue");
+requireChunk("src/views/app-config/MonacoYamlEditor.vue");
+check("AppConfig editor shell JS", [appConfigEditor.file], 40);
+
 if (failed) process.exitCode = 1;

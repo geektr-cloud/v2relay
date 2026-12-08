@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
-import "./monaco";
-import { VueMonacoEditor } from "@guolao/vue-monaco-editor";
 import { FormShell } from "@/components/acrux-ui/actions";
-import { CopyTag } from "@/components/acrux-ui/display";
+import { CopyTag, defineAsyncView } from "@/components/acrux-ui/display";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -17,6 +15,12 @@ const emit = defineEmits<{ (e: "close"): void }>();
 const id = computed(() => props.id);
 const { useUpsert } = useAppConfigStore();
 const [form, issues, status, submit] = useUpsert(id);
+
+const MonacoYamlEditor = defineAsyncView(() => import("./MonacoYamlEditor.vue"), {
+  loadingText: "正在加载 YAML 编辑器…",
+  errorText: "加载 YAML 编辑器失败",
+  retryLabel: "重新加载编辑器",
+});
 
 const editorOptions = {
   fontSize: 12,
@@ -146,13 +150,13 @@ const configErrors = computed(() => issues.errors("config"));
       <FieldDescription :id="templateDescriptionId">
         YAML — 渲染时与 proxies / proxy-groups / rules 合并。
       </FieldDescription>
-      <div class="border border-input">
-        <VueMonacoEditor
+      <div class="h-60 border border-input">
+        <MonacoYamlEditor
           v-model:value="form.template"
           language="yaml"
           theme="vs-dark"
           :options="editorOptions"
-          height="240px"
+          height="100%"
           :aria-labelledby="templateLabelId"
           :aria-invalid="templateErrors.length > 0"
           :aria-describedby="templateErrors.length > 0 ? templateErrorId : templateDescriptionId"
