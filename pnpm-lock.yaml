@@ -12,17 +12,17 @@ importers:
         specifier: ^0.9.0
         version: 0.9.0
       '@geektr.cloud/acrux-auth':
-        specifier: 0.1.1
-        version: 0.1.1(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))(zod@4.6.7)
+        specifier: 0.3.0
+        version: 0.3.0(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))(zod@4.6.7)
       '@geektr.cloud/acrux-core':
-        specifier: 0.1.1
-        version: 0.1.1(@standard-schema/spec@1.1.0)(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(hono@4.13.23)(vue@3.5.47(typescript@5.9.3))
+        specifier: 0.3.0
+        version: 0.3.0(@standard-schema/spec@1.1.0)(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(hono@4.13.23)(vue@3.5.47(typescript@5.9.3))
       '@geektr.cloud/acrux-server':
-        specifier: 0.1.1
-        version: 0.1.1(@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7))(drizzle-orm@1.0.0-rc.6(zod@4.6.7))(hono@4.13.23)(zod@4.6.7)
+        specifier: 0.3.0
+        version: 0.3.0(@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7))(drizzle-orm@1.0.0-rc.6(zod@4.6.7))(hono@4.13.23)(zod@4.6.7)
       '@geektr.cloud/acrux-ui':
-        specifier: 0.1.1
-        version: 0.1.1(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))
+        specifier: 0.3.0
+        version: 0.3.0(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))
       '@guolao/vue-monaco-editor':
         specifier: ^1.6.0
         version: 1.6.0(monaco-editor@0.55.1)(vue@3.5.47(typescript@5.9.3))
@@ -83,6 +83,9 @@ importers:
       reka-ui:
         specifier: ^2.12.0
         version: 2.12.0(vue@3.5.47(typescript@5.9.3))
+      shiki:
+        specifier: ^4.6.0
+        version: 4.6.0
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -705,16 +708,16 @@ packages:
       '@marko/runtime-tags':
         optional: true
 
-  '@geektr.cloud/acrux-auth@0.1.1':
-    resolution: {integrity: sha512-TvHtFS0Mhovd5wCced2HP/nBBJ6TzfOWWnJIzpCpnwBLefQD+RqPRGPyAGuJIjMnTq5wzfdXsTDV01VowxAd2Q==}
+  '@geektr.cloud/acrux-auth@0.3.0':
+    resolution: {integrity: sha512-wSKZz0yVsdd6bu8L2ob6gBv6YCX0CgnFmbvyVwYzgeSpvMPliopPco5KWZGY9UHbMUxjV2NEj9fCb8mP3ec08g==}
     engines: {node: ^22.12.0 || ^24.0.0 || >=26.0.0}
     peerDependencies:
       hono: ^4.13.23
       vue: ^3.5.46
       zod: ^4.6.7
 
-  '@geektr.cloud/acrux-core@0.1.1':
-    resolution: {integrity: sha512-L6eYcbru5hsWnJSRpM0rpCTOJPhQW4IBbVfALZKufWRNxINlkdLYBkZ56Ekff2aJpGDT/KR4SG9GjSqJwDx6WQ==}
+  '@geektr.cloud/acrux-core@0.3.0':
+    resolution: {integrity: sha512-tmMy6PUWHBemlQNnAb0eBt2TJtv3J8Sd0J8UdqnwieRLZBbevk2gfU/nEQYDYmpjKwRC32uE0FGQ8cgqfhxFwQ==}
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
       '@vueuse/core': ^15.0.0
@@ -724,16 +727,16 @@ packages:
       hono:
         optional: true
 
-  '@geektr.cloud/acrux-server@0.1.1':
-    resolution: {integrity: sha512-4k00PagPOahAFimbOIi7MO5wPLkn92Y7/or6ct6rv1haEziGvRuyuUdI5NQWvBAJoVOn1BSLXhIWtm7opJccxA==}
+  '@geektr.cloud/acrux-server@0.3.0':
+    resolution: {integrity: sha512-4X7YCpWr/Ze2AKrovAisH90IOwGl/d458xYbt3TlcTPZQ8qsrKUnUCk8Tnw8U/dO8kbkg9v/kWLbvJc5p/AxYg==}
     peerDependencies:
       '@hono/zod-validator': ^0.9.0
       drizzle-orm: 1.0.0-rc.6
       hono: ^4.0.0
       zod: ^4.0.0
 
-  '@geektr.cloud/acrux-ui@0.1.1':
-    resolution: {integrity: sha512-fiwo1aEsSbmIpmJ2qB0LbrtYEOJzVG5NFnPRvJ/mdC7acQCATXsasIes4u2HDj9Vj9tc5hMsF+4qguiUGb3zNg==}
+  '@geektr.cloud/acrux-ui@0.3.0':
+    resolution: {integrity: sha512-tZsMK5TgBWEVdFflHJ7ICO7DqZv0AIXeMDWokMWO0TiNI9+xhPjtCwK4SW1eOBwBM4g55oMLyhq6THP83PrwEw==}
     engines: {node: ^22.12.0 || ^24.0.0 || >=26.0.0}
     peerDependencies:
       vue: ^3.5.46
@@ -1221,6 +1224,37 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
+  '@shikijs/core@4.6.0':
+    resolution: {integrity: sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw==}
+    engines: {node: '>=20'}
+
+  '@shikijs/engine-javascript@4.6.0':
+    resolution: {integrity: sha512-K0oqxFoL+kEMdz89mHLFO15Tsbv3kFZ6WR1cXZKMvLSc+oqaM00A6pyga1qSeXB22dP0tTiSApRcGBaKWsEccg==}
+    engines: {node: '>=20'}
+
+  '@shikijs/engine-oniguruma@4.6.0':
+    resolution: {integrity: sha512-aggd6Q7SuJOXNnsUbfG2XesxBJKBMAw/PDTUo9PyRjMaaJJ2dNrI+q0C+25ARXAK9yLHAlwxc9oRT2u68YKZ7w==}
+    engines: {node: '>=20'}
+
+  '@shikijs/langs@4.6.0':
+    resolution: {integrity: sha512-1yMEX3oCVV54LUq/ovfpRkDQoYDkcvjSWFFa/YLUDMiSoRzMi2uxLJYbv41ahT8Lu9lFMaa7hecd3Q39trqUyg==}
+    engines: {node: '>=20'}
+
+  '@shikijs/primitive@4.6.0':
+    resolution: {integrity: sha512-c54+TQEo9ToqgfL/AU8FpjnV09+GA9Oa7M5ROkkXteZfp5XzpAJGXjjvZQFQioJOwm/w/6Z3lIzQstAkl8coag==}
+    engines: {node: '>=20'}
+
+  '@shikijs/themes@4.6.0':
+    resolution: {integrity: sha512-qHAVAs80RiGD+IRuH9G+JPDOEc9A/kHsng4EzCUCwB9bLzW6Z0y9WETh2YyCcADJBmfrIaJ1Jp7KBNP6FHkgtQ==}
+    engines: {node: '>=20'}
+
+  '@shikijs/types@4.6.0':
+    resolution: {integrity: sha512-+ENG1adsKt/X7cRYw1Nl7BEpBmPOjmQ7bR/eGmHuMlT8gtOFf3KEi5l31DJYyAWhW6Y6bjP1plU7FmaxWGENFw==}
+    engines: {node: '>=20'}
+
+  '@shikijs/vscode-textmate@10.1.0':
+    resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
+
   '@simplewebauthn/server@14.1.0':
     resolution: {integrity: sha512-HPRRBR4Vzr45+RVvbmf6JuCfGdYYcSs4Pnnnp9YSY2IABa4JKnG+wxybczoB7rmdLCOMS/mbBa2ZL/Bcz58UlA==}
     engines: {node: '>=22.0.0'}
@@ -1377,6 +1411,9 @@ packages:
   '@types/hast@3.0.4':
     resolution: {integrity: sha512-WPs+bbQw5aCj+x6laNGWLH3wviHtoCv/P3+otBhbOhJgG8qtpdAMlTCxLtsTWA7LH1Oh/bFCHsBn0TPS5m30EQ==}
 
+  '@types/hast@3.0.5':
+    resolution: {integrity: sha512-rp/ezSWaD1m44dPKICGhiskI13nVr7qTloFwDa/IYkhhf5nzwP+zIQcIJh3WIFSBOy/H1PzB40jPjMDksN4F+g==}
+
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
 
@@ -1490,6 +1527,9 @@ packages:
   '@typescript-eslint/visitor-keys@8.74.0':
     resolution: {integrity: sha512-XSZmOtMUbWCBIM+2BK134FyMFxmll1mW2mPLk/PSwYQYzGIPMgJAqL929U4qXVizLv7Xq5b7r41/o7Ombuwk0g==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@ungap/structured-clone@1.4.0':
+    resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
 
   '@vitejs/plugin-vue@6.1.1':
     resolution: {integrity: sha512-ESHe2nVa454xILK3YHLF0NCbtk6CMib3VdxAcGuyis1P6amD5WtTxkPXrQc6s6NtGzqz/Nf9aNA22wJJA8rK7g==}
@@ -1893,6 +1933,12 @@ packages:
     resolution: {integrity: sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA==}
     engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
 
+  character-entities-html4@2.1.0:
+    resolution: {integrity: sha512-1v7fgQRj6hnSwFpq1Eu0ynr/CDEw0rXo2B61qXrLNdHZmPKgb7fqS1a2JwF0rISo9q77jDI8VMEHoApn8qDoZA==}
+
+  character-entities-legacy@3.0.0:
+    resolution: {integrity: sha512-RpPp0asT/6ufRm//AJVwpViZbGM/MkjQFxJccQRHmISF/22NBtsHqAWmL+/pmkPWoIUJdWyeVleTl1wydHATVQ==}
+
   character-entities@2.0.2:
     resolution: {integrity: sha512-shx7oQ0Awen/BRIdkjkvz54PnEEI/EjwXDSIZp86/KKdbafHh1Df/RYGBhn4hbe2+uKC9FnT5UCEdyPz3ai9hQ==}
 
@@ -1950,6 +1996,9 @@ packages:
   combined-stream@1.0.8:
     resolution: {integrity: sha512-FQN4MRfuJeHf7cBbBMJFXhKSDq+2kAArBlmRBvcvFE5BB1HZKXtSFASDhdlz9zOYwxh8lDdnvmMOe/+5cdoEdg==}
     engines: {node: '>= 0.8'}
+
+  comma-separated-tokens@2.0.3:
+    resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
 
   commander@14.0.3:
     resolution: {integrity: sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==}
@@ -2673,6 +2722,12 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
+  hast-util-to-html@9.0.7:
+    resolution: {integrity: sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA==}
+
+  hast-util-whitespace@3.0.0:
+    resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
+
   he@1.2.0:
     resolution: {integrity: sha512-F/1DnUGPopORZi0ni+CvrCgHQ5FyEAHRLSApuYWMmrbSwoN2Mn/7k+Gl38gJnR7yyDZk6WLXwiGod1JOWNDKGw==}
     hasBin: true
@@ -2689,6 +2744,9 @@ packages:
 
   hookified@2.2.0:
     resolution: {integrity: sha512-p/LgFzRN5FeoD3DLS6bkUapeye6E4SI6yJs6KetENd18S+FBthqYq2amJUWpt5z0EQwwHemidjY5OqJGEKm5uA==}
+
+  html-void-elements@3.0.0:
+    resolution: {integrity: sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg==}
 
   http-errors@2.0.1:
     resolution: {integrity: sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ==}
@@ -3030,6 +3088,9 @@ packages:
   mdast-util-phrasing@4.1.0:
     resolution: {integrity: sha512-TqICwyvJJpBwvGAMZjj4J2n0X8QWp21b9l0o7eXyVJ25YNWYbJDVIyD1bZXE6WtV6RmKJVYmQAKWa0zWOABz2w==}
 
+  mdast-util-to-hast@13.2.2:
+    resolution: {integrity: sha512-l2pnmOuqs+SGLVpTVXnRLQu5v1AzvDe181404fbXzzqObVxrAnnVxapAP27pUwzLBL/ABIkgUhGlPVU7QSvIFg==}
+
   mdast-util-to-markdown@2.1.2:
     resolution: {integrity: sha512-xj68wMTvGXVOKonmog6LwyJKrYXZPvlwabaryTjLh9LuvovB/KAH+kvi8Gjj+7rJjsFi23nkUxRQv1KqSroMqA==}
 
@@ -3311,6 +3372,12 @@ packages:
     resolution: {integrity: sha512-VXJjc87FScF88uafS3JllDgvAm+c/Slfz06lorj2uAY34rlUu0Nt+v8wreiImcrgAjjIHp1rXpTDlLOGw29WwQ==}
     engines: {node: '>=18'}
 
+  oniguruma-parser@0.12.2:
+    resolution: {integrity: sha512-6HVa5oIrgMC6aA6WF6XyyqbhRPJrKR02L20+2+zpDtO5QAzGHAUGw5TKQvwi5vctNnRHkJYmjAhRVQF2EKdTQw==}
+
+  oniguruma-to-es@4.3.6:
+    resolution: {integrity: sha512-csuQ9x3Yr0cEIs/Zgx/OEt9iBw9vqIunAPQkx19R/fiMq2oGVTgcMqO/V3Ybqefr1TBvosI6jU539ksaBULJyA==}
+
   open@10.2.0:
     resolution: {integrity: sha512-YgBpdJHPyQ2UE5x+hlSXcnejzAvD0b22U2OuAP+8OnlJT+PjWPxtgmGqKKc+RgTM63U9gN0YzrYc71R2WT/hTA==}
     engines: {node: '>=18'}
@@ -3498,6 +3565,9 @@ packages:
     resolution: {integrity: sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q==}
     engines: {node: '>= 6'}
 
+  property-information@7.2.0:
+    resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
+
   proxy-addr@2.0.8:
     resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
     engines: {node: '>= 0.10'}
@@ -3561,6 +3631,15 @@ packages:
 
   reflect-metadata@0.2.2:
     resolution: {integrity: sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q==}
+
+  regex-recursion@6.0.2:
+    resolution: {integrity: sha512-0YCaSCq2VRIebiaUviZNs0cBz1kg5kVS2UKUfNIx8YVs1cN3AV7NTctO5FOKBA+UT2BPJIWZauYHPqJODG50cg==}
+
+  regex-utilities@2.3.0:
+    resolution: {integrity: sha512-8VhliFJAWRaUiVvREIiW2NXXTmHs4vMNnSzuJVhscgmGav3g9VDxLrQndI3dZZVVdp0ZO/5v0xmX516/7M9cng==}
+
+  regex@6.1.0:
+    resolution: {integrity: sha512-6VwtthbV4o/7+OaAF9I5L5V3llLEsoPyq9P1JVXkedTP33c7MfCG0/5NOPcSJn0TzXcG9YUrR0gQSWioew3LDg==}
 
   reka-ui@2.12.0:
     resolution: {integrity: sha512-MRH1Pn913Ddh/3z9AklI5AykWAkeCCkNcBBDRomCF6jW4liVlXUWwXLFYi8IgXWt7OAPO1wmOBMEvuO2Rgp9cw==}
@@ -3659,6 +3738,10 @@ packages:
     resolution: {integrity: sha512-PcByqNyT/38F2kDNi006HAMRJaULuBzq/FOsw3qdZvX/GA9W/jamDaRskgHjubHiftXK5sIFxLNkvrXUwcof6Q==}
     engines: {node: '>= 0.4'}
 
+  shiki@4.6.0:
+    resolution: {integrity: sha512-imjLsVHgPuWhvpU3P+zOekvMYqnel7QmKsFC4Sn0fCuAvaaalBsxwKEsrU8Ko5BdFnZA6Go/8a0RzahS634UgA==}
+    engines: {node: '>=20'}
+
   side-channel-list@1.0.1:
     resolution: {integrity: sha512-mjn/0bi/oUURjc5Xl7IaWi/OJJJumuoJFQJfDDyO46+hBWsfaVM65TBHq2eoZBhzl9EchxOijpkbRC8SVBQU0w==}
     engines: {node: '>= 0.4'}
@@ -3710,6 +3793,9 @@ packages:
     resolution: {integrity: sha512-i5uvt8C3ikiWeNZSVZNWcfZPItFQOsYTUAOkcUPGd8DqDy1uOUikjt5dG+uRlwyvR108Fb9DOd4GvXfT0N2/uQ==}
     engines: {node: '>= 12'}
 
+  space-separated-tokens@2.0.2:
+    resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
+
   state-local@1.0.7:
     resolution: {integrity: sha512-HTEHMNieakEnoe33shBYcZ7NX83ACUjCu8c40iOGEZsngj9zRnkqS9j1pqQPXwobB0ZcVTk27REb7COQ0UR59w==}
 
@@ -3731,6 +3817,9 @@ packages:
   string-width@8.3.0:
     resolution: {integrity: sha512-ZbmZM0JCihQN91dWnxoipT2KOEyHqEyfRXUyjuRhW8b/xnqPDoq4gWEVApTVa9db2wN8mmoikgFBbjh71+cGeQ==}
     engines: {node: '>=20'}
+
+  stringify-entities@4.0.5:
+    resolution: {integrity: sha512-jNuI2fNNw5ecxrWmgm90R3iH0Kc/94AQwoQWoSUYphWzvmUA2pjFG34H56Z7Z3FkvH3FpYwwewKAa97oQnPFhw==}
 
   stringify-object@7.0.0:
     resolution: {integrity: sha512-RQU1n5OVVXD9fhww7e/rqiKdMa+LPMFLz0zDTbZ+KUjMfiMmh9soT8aw5iwvCGVquUJOodoinyv3VECyY7aFBQ==}
@@ -3803,6 +3892,9 @@ packages:
 
   tr46@0.0.3:
     resolution: {integrity: sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==}
+
+  trim-lines@3.0.1:
+    resolution: {integrity: sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg==}
 
   ts-api-utils@2.5.0:
     resolution: {integrity: sha512-OJ/ibxhPlqrMM0UiNHJ/0CKQkoKF243/AEmplt3qpRgkW8VG7IfOS41h7V8TjITqdByHzrjcS/2si+y4lIh8NA==}
@@ -3887,6 +3979,9 @@ packages:
   unist-util-is@6.0.1:
     resolution: {integrity: sha512-LsiILbtBETkDz8I9p1dQ0uyRUWuaQzd/cuEeS1hoRSyW5E5XGmTzlwY1OrNzzakGowI9Dr/I8HVaw4hTtnxy8g==}
 
+  unist-util-position@5.0.0:
+    resolution: {integrity: sha512-fucsC7HjXvkB5R3kTCO7kUjRdrS0BJt3M/FPxmHMBOm8JQi2BsHAHFsy27E0EolP8rp0NzXsJ+jNPyDWvOJZPA==}
+
   unist-util-remove-position@5.0.0:
     resolution: {integrity: sha512-Hp5Kh3wLxv0PHj9m2yZhhLt58KzPtEYKQQ4yxfYFEO7EvHwzyDYnduhHnY1mDxoqr7VUwVuHXk9RXKIiYS1N8Q==}
 
@@ -3970,6 +4065,12 @@ packages:
   vary@1.1.2:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
+
+  vfile-message@4.0.4:
+    resolution: {integrity: sha512-66ycRswIkNmHH9PHku7ADtv5RVwgIrOcuv3J8Svz6h4qgGRrKVa+9/neuKyJZUXyOpYwLTvS+whZ4R2urHHgQg==}
+
+  vfile@6.0.3:
+    resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
 
   vite-dev-rpc@1.1.0:
     resolution: {integrity: sha512-pKXZlgoXGoE8sEKiKJSng4hI1sQ4wi5YT24FCrwrLt6opmkjlqPPVmiPWWJn8M8byMxRGzp1CrFuqQs4M/Z39A==}
@@ -4831,9 +4932,9 @@ snapshots:
 
   '@formkit/drag-and-drop@0.9.0': {}
 
-  '@geektr.cloud/acrux-auth@0.1.1(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))(zod@4.6.7)':
+  '@geektr.cloud/acrux-auth@0.3.0(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))(zod@4.6.7)':
     dependencies:
-      '@geektr.cloud/acrux-ui': 0.1.1(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))
+      '@geektr.cloud/acrux-ui': 0.3.0(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))
       '@simplewebauthn/server': 14.1.0
       hono: 4.13.23
       openid-client: 6.9.1
@@ -4847,7 +4948,7 @@ snapshots:
       - vue-final-modal
       - vue-router
 
-  '@geektr.cloud/acrux-core@0.1.1(@standard-schema/spec@1.1.0)(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(hono@4.13.23)(vue@3.5.47(typescript@5.9.3))':
+  '@geektr.cloud/acrux-core@0.3.0(@standard-schema/spec@1.1.0)(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(hono@4.13.23)(vue@3.5.47(typescript@5.9.3))':
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@vueuse/core': 15.1.0(vue@3.5.47(typescript@5.9.3))
@@ -4855,16 +4956,16 @@ snapshots:
     optionalDependencies:
       hono: 4.13.23
 
-  '@geektr.cloud/acrux-server@0.1.1(@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7))(drizzle-orm@1.0.0-rc.6(zod@4.6.7))(hono@4.13.23)(zod@4.6.7)':
+  '@geektr.cloud/acrux-server@0.3.0(@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7))(drizzle-orm@1.0.0-rc.6(zod@4.6.7))(hono@4.13.23)(zod@4.6.7)':
     dependencies:
       '@hono/zod-validator': 0.9.1(hono@4.13.23)(zod@4.6.7)
       drizzle-orm: 1.0.0-rc.6(zod@4.6.7)
       hono: 4.13.23
       zod: 4.6.7
 
-  '@geektr.cloud/acrux-ui@0.1.1(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))':
+  '@geektr.cloud/acrux-ui@0.3.0(@standard-schema/spec@1.1.0)(hono@4.13.23)(vue-final-modal@5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3)))(vue-router@5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3)))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
-      '@geektr.cloud/acrux-core': 0.1.1(@standard-schema/spec@1.1.0)(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(hono@4.13.23)(vue@3.5.47(typescript@5.9.3))
+      '@geektr.cloud/acrux-core': 0.3.0(@standard-schema/spec@1.1.0)(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(hono@4.13.23)(vue@3.5.47(typescript@5.9.3))
       '@lucide/vue': 1.87.0(vue@3.5.47(typescript@5.9.3))
       '@types/qrcode': 1.5.6
       '@vueuse/core': 15.1.0(vue@3.5.47(typescript@5.9.3))
@@ -4873,6 +4974,7 @@ snapshots:
       date-fns: 4.4.0
       qrcode: 1.5.4
       reka-ui: 2.12.0(vue@3.5.47(typescript@5.9.3))
+      shiki: 4.6.0
       vue: 3.5.47(typescript@5.9.3)
       vue-final-modal: 5.0.1(@vueuse/core@15.1.0(vue@3.5.47(typescript@5.9.3)))(@vueuse/integrations@14.3.0(focus-trap@8.2.0)(qrcode@1.5.4)(vue@3.5.47(typescript@5.9.3)))(focus-trap@8.2.0)(vue-component-type-helpers@3.3.14)(vue@3.5.47(typescript@5.9.3))
       vue-router: 5.6.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3)))(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
@@ -5301,6 +5403,46 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
+  '@shikijs/core@4.6.0':
+    dependencies:
+      '@shikijs/primitive': 4.6.0
+      '@shikijs/types': 4.6.0
+      '@shikijs/vscode-textmate': 10.1.0
+      '@types/hast': 3.0.5
+      hast-util-to-html: 9.0.7
+
+  '@shikijs/engine-javascript@4.6.0':
+    dependencies:
+      '@shikijs/types': 4.6.0
+      '@shikijs/vscode-textmate': 10.1.0
+      oniguruma-to-es: 4.3.6
+
+  '@shikijs/engine-oniguruma@4.6.0':
+    dependencies:
+      '@shikijs/types': 4.6.0
+      '@shikijs/vscode-textmate': 10.1.0
+
+  '@shikijs/langs@4.6.0':
+    dependencies:
+      '@shikijs/types': 4.6.0
+
+  '@shikijs/primitive@4.6.0':
+    dependencies:
+      '@shikijs/types': 4.6.0
+      '@shikijs/vscode-textmate': 10.1.0
+      '@types/hast': 3.0.5
+
+  '@shikijs/themes@4.6.0':
+    dependencies:
+      '@shikijs/types': 4.6.0
+
+  '@shikijs/types@4.6.0':
+    dependencies:
+      '@shikijs/vscode-textmate': 10.1.0
+      '@types/hast': 3.0.5
+
+  '@shikijs/vscode-textmate@10.1.0': {}
+
   '@simplewebauthn/server@14.1.0':
     dependencies:
       '@hexagon/base64': 1.1.28
@@ -5435,6 +5577,10 @@ snapshots:
   '@types/estree@1.0.9': {}
 
   '@types/hast@3.0.4':
+    dependencies:
+      '@types/unist': 3.0.3
+
+  '@types/hast@3.0.5':
     dependencies:
       '@types/unist': 3.0.3
 
@@ -5584,6 +5730,8 @@ snapshots:
     dependencies:
       '@typescript-eslint/types': 8.74.0
       eslint-visitor-keys: 5.0.1
+
+  '@ungap/structured-clone@1.4.0': {}
 
   '@vitejs/plugin-vue@6.1.1(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
@@ -6012,6 +6160,10 @@ snapshots:
 
   chalk@5.6.2: {}
 
+  character-entities-html4@2.1.0: {}
+
+  character-entities-legacy@3.0.0: {}
+
   character-entities@2.0.2: {}
 
   chokidar@5.0.0:
@@ -6071,6 +6223,8 @@ snapshots:
   combined-stream@1.0.8:
     dependencies:
       delayed-stream: 1.0.0
+
+  comma-separated-tokens@2.0.3: {}
 
   commander@14.0.3: {}
 
@@ -6634,6 +6788,24 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
+  hast-util-to-html@9.0.7:
+    dependencies:
+      '@types/hast': 3.0.4
+      '@types/unist': 3.0.3
+      ccount: 2.0.1
+      comma-separated-tokens: 2.0.3
+      hast-util-whitespace: 3.0.0
+      html-void-elements: 3.0.0
+      mdast-util-to-hast: 13.2.2
+      property-information: 7.2.0
+      space-separated-tokens: 2.0.2
+      stringify-entities: 4.0.5
+      zwitch: 2.0.4
+
+  hast-util-whitespace@3.0.0:
+    dependencies:
+      '@types/hast': 3.0.4
+
   he@1.2.0: {}
 
   hono@4.13.23: {}
@@ -6643,6 +6815,8 @@ snapshots:
   hookified@1.15.1: {}
 
   hookified@2.2.0: {}
+
+  html-void-elements@3.0.0: {}
 
   http-errors@2.0.1:
     dependencies:
@@ -6989,6 +7163,18 @@ snapshots:
     dependencies:
       '@types/mdast': 4.0.4
       unist-util-is: 6.0.1
+
+  mdast-util-to-hast@13.2.2:
+    dependencies:
+      '@types/hast': 3.0.4
+      '@types/mdast': 4.0.4
+      '@ungap/structured-clone': 1.4.0
+      devlop: 1.1.0
+      micromark-util-sanitize-uri: 2.0.1
+      trim-lines: 3.0.1
+      unist-util-position: 5.0.0
+      unist-util-visit: 5.1.0
+      vfile: 6.0.3
 
   mdast-util-to-markdown@2.1.2:
     dependencies:
@@ -7380,6 +7566,14 @@ snapshots:
     dependencies:
       mimic-function: 5.0.1
 
+  oniguruma-parser@0.12.2: {}
+
+  oniguruma-to-es@4.3.6:
+    dependencies:
+      oniguruma-parser: 0.12.2
+      regex: 6.1.0
+      regex-recursion: 6.0.2
+
   open@10.2.0:
     dependencies:
       default-browser: 5.5.0
@@ -7560,6 +7754,8 @@ snapshots:
       kleur: 3.0.3
       sisteransi: 1.0.5
 
+  property-information@7.2.0: {}
+
   proxy-addr@2.0.8:
     dependencies:
       forwarded: 0.2.0
@@ -7623,6 +7819,16 @@ snapshots:
       tslib: 2.8.1
 
   reflect-metadata@0.2.2: {}
+
+  regex-recursion@6.0.2:
+    dependencies:
+      regex-utilities: 2.3.0
+
+  regex-utilities@2.3.0: {}
+
+  regex@6.1.0:
+    dependencies:
+      regex-utilities: 2.3.0
 
   reka-ui@2.12.0(vue@3.5.47(typescript@5.9.3)):
     dependencies:
@@ -7817,6 +8023,17 @@ snapshots:
 
   shell-quote@1.12.0: {}
 
+  shiki@4.6.0:
+    dependencies:
+      '@shikijs/core': 4.6.0
+      '@shikijs/engine-javascript': 4.6.0
+      '@shikijs/engine-oniguruma': 4.6.0
+      '@shikijs/langs': 4.6.0
+      '@shikijs/themes': 4.6.0
+      '@shikijs/types': 4.6.0
+      '@shikijs/vscode-textmate': 10.1.0
+      '@types/hast': 3.0.5
+
   side-channel-list@1.0.1:
     dependencies:
       es-errors: 1.3.0
@@ -7874,6 +8091,8 @@ snapshots:
 
   source-map@0.7.6: {}
 
+  space-separated-tokens@2.0.2: {}
+
   state-local@1.0.7: {}
 
   statuses@2.0.2: {}
@@ -7892,6 +8111,11 @@ snapshots:
     dependencies:
       get-east-asian-width: 1.7.0
       strip-ansi: 7.2.0
+
+  stringify-entities@4.0.5:
+    dependencies:
+      character-entities-html4: 2.1.0
+      character-entities-legacy: 3.0.0
 
   stringify-object@7.0.0:
     dependencies:
@@ -7966,6 +8190,8 @@ snapshots:
 
   tr46@0.0.3: {}
 
+  trim-lines@3.0.1: {}
+
   ts-api-utils@2.5.0(typescript@5.9.3):
     dependencies:
       typescript: 5.9.3
@@ -8037,6 +8263,10 @@ snapshots:
     dependencies:
       '@types/unist': 3.0.3
 
+  unist-util-position@5.0.0:
+    dependencies:
+      '@types/unist': 3.0.3
+
   unist-util-remove-position@5.0.0:
     dependencies:
       '@types/unist': 3.0.3
@@ -8094,6 +8324,16 @@ snapshots:
   validate-npm-package-name@8.0.0: {}
 
   vary@1.1.2: {}
+
+  vfile-message@4.0.4:
+    dependencies:
+      '@types/unist': 3.0.3
+      unist-util-stringify-position: 4.0.0
+
+  vfile@6.0.3:
+    dependencies:
+      '@types/unist': 3.0.3
+      vfile-message: 4.0.4
 
   vite-dev-rpc@1.1.0(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0)(yaml@2.9.1)):
     dependencies:

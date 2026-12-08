@@ -103,6 +103,11 @@ const onBackspace = (index: number, event: KeyboardEvent) => {
   commit(rows.value.filter((_, rowIndex) => rowIndex !== index));
   if (previous) void focusInput(previous.id, true);
 };
+
+const onKeydown = (index: number, event: KeyboardEvent) => {
+  if (event.key === "Enter") onEnter(index, event);
+  else if (event.key === "Backspace") onBackspace(index, event);
+};
 </script>
 
 <template>
@@ -122,8 +127,7 @@ const onBackspace = (index: number, event: KeyboardEvent) => {
         :aria-label="props.rowLabel(index)"
         class="min-w-0 flex-1"
         @update:model-value="(value) => setLine(index, value)"
-        @keydown.enter="onEnter(index, $event)"
-        @keydown.backspace="onBackspace(index, $event)"
+        @keydown="onKeydown(index, $event)"
       />
       <IconBtn
         :icon="X"

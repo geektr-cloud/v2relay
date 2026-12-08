@@ -4,7 +4,7 @@ status: accepted
 
 # 通过 npm 与 shadcn-vue registry 消费 Acrux
 
-v2relay 不再要求 `../arcux` sibling checkout。Core、Server、Auth 和 UI 使用 npm 上带版本的 `@geektr.cloud/acrux-*` source-only 包；宿主页面的通用 UI 通过 shadcn-vue registry 写入 `src/components/acrux-ui/` 和 `src/components/ui/`，成为可审查、可合并的应用源码。当前验证版本为 `0.1.1`。
+v2relay 不再要求 `../arcux` sibling checkout。Core、Server、Auth 和 UI 使用 npm 上带版本的 `@geektr.cloud/acrux-*` source-only 包；宿主页面的通用 UI 通过 shadcn-vue registry 写入 `src/components/acrux-ui/` 和 `src/components/ui/`，成为可审查、可合并的应用源码。当前验证版本为 `0.3.0`。
 
 ## Considered Options
 

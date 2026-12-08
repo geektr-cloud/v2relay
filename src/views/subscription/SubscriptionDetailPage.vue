@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h } from "vue";
+import { computed } from "vue";
 import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
 import { Edit } from "@lucide/vue";
 import { RemovalButton, useFormModel } from "@/components/acrux-ui/actions";
-import { CopyBtn, createAsyncLoaderRetry, IconBtn, Text, VSeparator } from "@/components/acrux-ui/base";
+import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
 import {
-  AsyncError,
   DataItem,
   DataView,
   DateFormatter as DateView,
+  defineAsyncView,
   Link,
   MultiLine,
   Route,
@@ -20,35 +20,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useProviderStore } from "@/stores/providers";
 import { useSubscriptionStore } from "@/stores/subscriptions";
 
-const contentLoaderRetry = createAsyncLoaderRetry();
-const SubscriptionContentViewer = contentLoaderRetry.withRetryBoundary(
-  defineAsyncComponent({
-    loader: () => import("./SubscriptionContentViewer.vue"),
-    delay: 0,
-    loadingComponent: defineComponent({
-      name: "SubscriptionContentLoading",
-      inheritAttrs: false,
-      setup() {
-        return () => h(Text, { variant: "muted", role: "status" }, "正在加载订阅内容查看器…");
-      },
-    }),
-    errorComponent: defineComponent({
-      name: "SubscriptionContentError",
-      inheritAttrs: false,
-      props: { error: { type: null, required: true } },
-      setup(props) {
-        return () =>
-          h(AsyncError, {
-            error: props.error,
-            title: "加载订阅内容查看器失败",
-            retryLabel: "重新加载查看器",
-            onRetry: contentLoaderRetry.retry,
-          });
-      },
-    }),
-    onError: contentLoaderRetry.onError,
-  }),
-);
+const SubscriptionContentViewer = defineAsyncView(() => import("./SubscriptionContentViewer.vue"), {
+  loadingText: "正在加载订阅内容查看器…",
+  errorText: "加载订阅内容查看器失败",
+  retryLabel: "重新加载查看器",
+});
 
 const id = useRouteParams<string>("id");
 const router = useRouter();
