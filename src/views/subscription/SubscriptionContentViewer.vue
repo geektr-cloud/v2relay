@@ -3,7 +3,8 @@ import { computed, ref, useId, watch } from "vue";
 import { useFileDialog } from "@vueuse/core";
 import { Download, Eye, EyeOff, RefreshCw, Upload } from "@lucide/vue";
 import { useAsyncState, useHonoApi } from "@geektr.cloud/acrux-core";
-import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { CopyBtn, IconBtn } from "@/components/acrux-ui/base";
+import { Separator } from "@/components/ui/separator";
 import { AsyncError, CodeBlock, CopyTag, DateFormatter as DateView, Notice } from "@/components/acrux-ui/display";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { subscription } from "@server/core/subscriptions";
@@ -245,7 +246,7 @@ const doDownload = async () => {
             title="下载订阅内容"
             @click="void doDownload()"
           />
-          <VSeparator class="h-5" />
+          <Separator as="span" orientation="vertical" class="mx-1 h-5" />
         </template>
         <IconBtn
           variant="secondary"
@@ -283,13 +284,13 @@ const doDownload = async () => {
       <div v-else-if="cacheStatus" class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <span>来源</span>
         <span class="max-w-[24rem] truncate">{{ cacheStatus.sourceUrl }}</span>
-        <VSeparator />
+        <Separator as="span" orientation="vertical" class="mx-1" />
         <span>大小</span>
         <span>{{ formatSize(cacheStatus.size) }}</span>
-        <VSeparator />
+        <Separator as="span" orientation="vertical" class="mx-1" />
         <span>类型</span>
         <span class="max-w-[24rem] truncate">{{ cacheStatus.contentType }}</span>
-        <VSeparator />
+        <Separator as="span" orientation="vertical" class="mx-1" />
         <span>缓存于</span>
         <DateView :value="cacheStatus.cachedAt" format="distance" />
       </div>

@@ -66,7 +66,7 @@ function update(event: Event) {
       @change="update"
     />
     <Icon
-      v-if="selected"
+      v-if="multiple && selected"
       :icon="Check"
       size="xs"
       class="pointer-events-none absolute -top-1 -right-1 bg-primary text-primary-foreground"

@@ -2,8 +2,9 @@
 import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
 import { Edit } from "@lucide/vue";
-import { RemovalButton, useFormModel } from "@/components/acrux-ui/actions";
-import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { RemovalBtn, useFormModel } from "@/components/acrux-ui/actions";
+import { CopyBtn, IconBtn } from "@/components/acrux-ui/base";
+import { Separator } from "@/components/ui/separator";
 import { DataItem, DataView, DateFormatter as DateView, defineAsyncView, Link } from "@/components/acrux-ui/display";
 import { PageDetail } from "@/components/acrux-ui/page";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +49,7 @@ const onRemoved = () => {
         :title="`编辑规则集 ${item.name}`"
         @click="update(item.id)"
       />
-      <RemovalButton
+      <RemovalBtn
         v-show="item"
         :ctx="removal"
         :message="`确定删除规则集 ${item?.name}？不可恢复。`"
@@ -66,7 +67,7 @@ const onRemoved = () => {
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
-              <VSeparator />
+              <Separator as="span" orientation="vertical" class="mx-1" />
               <CopyBtn :value="item.id" label="复制规则集 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>

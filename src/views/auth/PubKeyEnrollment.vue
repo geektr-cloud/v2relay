@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, useId } from "vue";
-import { PubKeyClient } from "@geektr.cloud/acrux-auth";
+import { PubKeyClient } from "@/components/acrux-ui/auth";
 import { Text } from "@/components/acrux-ui/base";
 import { Notice } from "@/components/acrux-ui/display";
 import { Button } from "@/components/ui/button";

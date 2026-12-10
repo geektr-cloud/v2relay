@@ -8,12 +8,14 @@ defineOptions({ name: "ChoiceGroup", inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     multiple?: boolean;
+    framed?: boolean;
     name: string;
     disabled?: boolean;
     class?: HTMLAttributes["class"];
   }>(),
   {
     multiple: false,
+    framed: false,
     disabled: false,
     class: undefined,
   },
@@ -54,8 +56,9 @@ provide(ChoiceGroupKey, {
     v-bind="$attrs"
     data-slot="choice-group"
     :data-multiple="multiple ? 'true' : undefined"
+    :data-framed="framed ? 'true' : undefined"
     :class="
-      cn('flex min-w-0 flex-wrap items-center gap-2', !multiple && 'border border-border bg-card/30 p-2', props.class)
+      cn('flex min-w-0 flex-wrap items-center gap-2', framed && 'border border-border bg-card/30 p-1.5', props.class)
     "
   >
     <slot />

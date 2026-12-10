@@ -3,8 +3,8 @@ import {
   PasskeyRequestError,
   PubKeyPasskeyRequestError,
   type PasskeyRegistrationResult,
-  type PubKeyClientSubmitPayload,
 } from "@geektr.cloud/acrux-auth";
+import type { PubKeyClientSubmitPayload } from "@/components/acrux-ui/auth";
 
 const mocks = vi.hoisted(() => ({
   buildMessage: vi.fn((uuid: string, credential: { id: string; public_key: string }) =>

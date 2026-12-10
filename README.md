@@ -37,11 +37,11 @@ v2relay 是一个部署在 Cloudflare Workers 上的代理订阅管理与分发�
 - pnpm
 - Cloudflare 账号及 Wrangler 登录状态（远程部署时需要）
 
-Acrux 的 Core、Server、Auth 和 UI 使用 npm 上已发布的 `@geektr.cloud/acrux-*` source-only 包，当前验证版本为 `0.1.1`，由宿主 Vite 与 Vue/TypeScript 工具链直接编译，不需要 `dist`。宿主页面使用的 UI 同时通过 shadcn-vue registry 写入 `src/components/acrux-ui/` 与 `src/components/ui/`；Auth 内部继续使用 npm UI。安装和升级边界见 [ADR-0017](./docs/adr/0017-published-acrux-dependencies.md)。
+Acrux 的 Core、Server 和 Auth 使用 npm 上已发布的 `@geektr.cloud/acrux-*` source-only 包，当前验证版本为 `0.5.0`，由宿主 Vite 与 TypeScript 工具链直接编译，不需要 `dist`。全部 Vue UI（包括 AuthLogin 与 PubKeyClient）通过 shadcn-vue registry 写入 `src/components/acrux-ui/` 与 `src/components/ui/`。安装和升级边界见 [ADR-0017](./docs/adr/0017-published-acrux-dependencies.md)。
 
-SPA 从 `@geektr.cloud/acrux-core` 获取集合、校验与 Hono RPC 能力，从 `@geektr.cloud/acrux-auth` 获取 Passkey 与 PGP 客户端协议，从 `@/components/acrux-ui/{base,display,fields,page,actions}` 和 `@/components/ui/<primitive>` 获取组件。Worker 使用 `@geektr.cloud/acrux-server` 和 `@geektr.cloud/acrux-auth/server`；SPA 不得值导入 Server 或 Worker routes。领域页面与组件保留在 `src/views/`，不维护数据层副本或 re-export shim。管理 CRUD 约定与例外见 [ADR-0015](./docs/adr/0015-acrux-management-crud.md)。
+SPA 从 `@geektr.cloud/acrux-core` 获取集合、校验与 Hono RPC 能力，从 `@geektr.cloud/acrux-auth` 获取 Passkey 与 PGP 客户端协议，从 `@/components/acrux-ui/{base,display,fields,page,actions,auth}` 和 `@/components/ui/<primitive>` 获取组件。Worker 使用 `@geektr.cloud/acrux-server` 和 `@geektr.cloud/acrux-auth/server`；SPA 不得值导入 Server 或 Worker routes。领域页面与组件保留在 `src/views/`，不维护数据层副本或 re-export shim。管理 CRUD 约定与例外见 [ADR-0015](./docs/adr/0015-acrux-management-crud.md)。
 
-registry 组件升级时重新 add 对应组并人工合并本地修改，不改写组件内部的相对 import。`vite.config.ts` 继续去重 Hono 等共享运行时；`src/assets/main.css` 通过 `@source` 同时扫描 npm Auth/UI 与本地 registry 组件。
+registry 组件升级时重新 add 对应组并人工合并本地修改，不改写组件内部的相对 import。`vite.config.ts` 继续去重 Hono 等共享运行时；`src/assets/main.css` 通过 `@source` 扫描本地 registry 组件（包括 `acrux-ui/auth`）。
 
 ### 配置
 

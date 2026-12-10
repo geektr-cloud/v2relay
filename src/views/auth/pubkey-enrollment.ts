@@ -10,11 +10,11 @@ import {
   registerPubKeyPasskey,
   supportsPasskeys,
   type PasskeyRegistrationResult,
-  type PubKeyClientSubmitPayload,
   type PubKeyPasskeyKeysResult,
   type PubKeyPasskeyRegisterResponse,
   type ResolvedPubKey,
 } from "@geektr.cloud/acrux-auth";
+import type { PubKeyClientSubmitPayload } from "@/components/acrux-ui/auth";
 
 export const PUBKEY_ENROLLMENT_UNSUPPORTED_TEXT =
   "当前浏览器或访问环境不支持 Passkey，请使用支持 WebAuthn 的浏览器，并确保通过 HTTPS 或 localhost 访问。";

@@ -2,7 +2,7 @@
 import { computed, ref, useId } from "vue";
 import { FormShell } from "@/components/acrux-ui/actions";
 import { CopyTag, Notice } from "@/components/acrux-ui/display";
-import { JsonTextArea } from "@/components/acrux-ui/fields";
+import { TextArea } from "@/components/acrux-ui/fields";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -267,9 +267,10 @@ const clearTagErrors = () => issues.ingore("tags");
     <Field :data-invalid="connInfoInvalid || connInfoErrors.length > 0">
       <FieldLabel :for="connInfoId">连接信息 (JSON) <span aria-hidden="true">*</span></FieldLabel>
       <FieldDescription :id="connInfoDescriptionId">填写合法 JSON 值；对象可直接用于协议导出。</FieldDescription>
-      <JsonTextArea
+      <TextArea
         :id="connInfoId"
         v-model="form.connInfo"
+        codec="json"
         name="connInfo"
         required
         :disabled="status.loading"

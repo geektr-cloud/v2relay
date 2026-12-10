@@ -111,13 +111,13 @@ const onKeydown = (index: number, event: KeyboardEvent) => {
 </script>
 
 <template>
-  <div data-slot="multi-line-input" :class="cn('flex flex-col gap-2', props.class)">
+  <div data-slot="multi-line-input" :class="cn('flex flex-col gap-2.5', props.class)">
     <div
       v-for="(row, index) in rows"
       :key="row.id"
       :ref="(el) => setRowRef(row.id, el)"
       data-slot="multi-line-input-row"
-      class="flex min-w-0 items-center gap-2"
+      class="flex min-w-0 items-stretch"
     >
       <Input
         :id="row.id"
@@ -125,15 +125,16 @@ const onKeydown = (index: number, event: KeyboardEvent) => {
         :placeholder="placeholder"
         :disabled="disabled"
         :aria-label="props.rowLabel(index)"
-        class="min-w-0 flex-1"
+        class="min-w-0 flex-1 focus-visible:relative focus-visible:z-10 focus-visible:border-ring focus-visible:bg-accent/60 focus-visible:ring-0 dark:focus-visible:bg-accent/40"
         @update:model-value="(value) => setLine(index, value)"
         @keydown="onKeydown(index, $event)"
       />
       <IconBtn
         :icon="X"
         type="button"
-        size="icon-xs"
-        class="shrink-0 text-destructive hover:text-destructive"
+        variant="outline"
+        size="icon"
+        class="-ml-px w-8 shrink-0 border-input bg-background text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:z-10 dark:bg-input/30 dark:hover:bg-destructive/20"
         :aria-label="props.removeLabel(index)"
         :title="props.removeLabel(index)"
         :disabled="disabled"
@@ -141,7 +142,7 @@ const onKeydown = (index: number, event: KeyboardEvent) => {
       />
     </div>
 
-    <Button type="button" variant="outline" size="sm" class="w-fit" :disabled="disabled" @click="addLine">
+    <Button type="button" variant="outline" size="sm" class="mt-1 w-fit" :disabled="disabled" @click="addLine">
       <Plus class="size-4" aria-hidden="true" />
       {{ addText }}
     </Button>

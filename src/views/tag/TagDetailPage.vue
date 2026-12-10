@@ -2,8 +2,9 @@
 import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
 import { PageDetail } from "@/components/acrux-ui/page";
-import { RemovalButton, useFormModel } from "@/components/acrux-ui/actions";
-import { CopyBtn, EmptyValue, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { RemovalBtn, useFormModel } from "@/components/acrux-ui/actions";
+import { CopyBtn, EmptyValue, IconBtn } from "@/components/acrux-ui/base";
+import { Separator } from "@/components/ui/separator";
 import { DataItem, DataView } from "@/components/acrux-ui/display";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +44,7 @@ const onRemoved = () => {
         :title="`编辑标签 ${item.name}`"
         @click="update(item.id)"
       />
-      <RemovalButton
+      <RemovalBtn
         v-show="item"
         :ctx="removal"
         :message="`确定删除标签 ${item?.name}？不可恢复；节点上的同名标签不会被修改。`"
@@ -61,7 +62,7 @@ const onRemoved = () => {
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
-              <VSeparator />
+              <Separator as="span" orientation="vertical" class="mx-1" />
               <CopyBtn :value="item.id" label="复制标签 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>

@@ -8,7 +8,7 @@ export type ConfirmAction = readonly [status: AsyncStatus, execute: () => Promis
 export { useFormModel } from "./utils";
 export type { FormModelComponent, FormModelEmits, FormModelLoader, FormModelProps, UseFormModelOptions } from "./utils";
 export { default as FormShell } from "./FormShell.vue";
-export { default as RemovalButton } from "./RemovalButton.vue";
+export { default as RemovalBtn } from "./RemovalBtn.vue";
 export { default as ConfirmPopover } from "./ConfirmPopover.vue";
 export { default as Stepper } from "./Stepper.vue";
 export { createStepperState } from "./stepper";

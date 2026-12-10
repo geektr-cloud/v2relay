@@ -18,10 +18,8 @@ const acruxAuthEntry = import.meta.resolve("@geektr.cloud/acrux-auth");
 const acruxAuthRequire = createRequire(acruxAuthEntry);
 const openpgp = acruxAuthRequire("openpgp");
 const { cose, isoBase64URL, isoCBOR } = acruxAuthRequire("@simplewebauthn/server/helpers");
-// Node does not strip TypeScript types inside node_modules; the smoke script uses jiti for this source-only module.
-const { buildPubKeyCredentialProofMessage } = await createJiti(import.meta.url).import(
-  new URL("./pubkey-proof.ts", acruxAuthEntry).href,
-);
+// Node does not strip TypeScript types inside node_modules; the smoke script uses jiti for this source-only package.
+const { buildPubKeyCredentialProofMessage } = await createJiti(import.meta.url).import("@geektr.cloud/acrux-auth");
 const state = await mkdtemp(join(tmpdir(), "v2relay-worker-smoke-"));
 const logPath = join(tmpdir(), `v2relay-worker-smoke-${process.pid}-${Date.now()}.log`);
 const testSessionSecret = "v2relay-local-session-secret-only";

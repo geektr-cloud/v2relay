@@ -2,8 +2,9 @@
 import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
 import { PageDetail } from "@/components/acrux-ui/page";
-import { RemovalButton, useFormModel } from "@/components/acrux-ui/actions";
-import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { RemovalBtn, useFormModel } from "@/components/acrux-ui/actions";
+import { CopyBtn, IconBtn } from "@/components/acrux-ui/base";
+import { Separator } from "@/components/ui/separator";
 import { DataItem, DataView, Link } from "@/components/acrux-ui/display";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Edit } from "@lucide/vue";
@@ -44,7 +45,7 @@ const onRemoved = () => {
         @click="update(item.id)"
       />
       <!-- v-show 保持组件挂载，确保缓存移除详情项后仍能触发 removed 导航。 -->
-      <RemovalButton
+      <RemovalBtn
         v-show="item"
         :ctx="removal"
         message="确定删除此提供商？不可恢复。"
@@ -62,7 +63,7 @@ const onRemoved = () => {
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
-              <VSeparator />
+              <Separator as="span" orientation="vertical" class="mx-1" />
               <CopyBtn :value="item.id" label="复制提供商 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>

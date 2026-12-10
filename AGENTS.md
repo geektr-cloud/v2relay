@@ -45,9 +45,9 @@ SPA 可以从 client-safe barrel 值导入 Schema；不得把 `@server/db`、`@s
 ## 前端
 
 - 集合和表单逻辑复用 `@geektr.cloud/acrux-core`，store 模式参考 `src/stores/nodes.ts`，不要恢复 `src/lib/acrux` 副本或 shim，也不要绕过共享校验和 Hono RPC 封装另建平行的数据层。cached 集合必须显式设置 `maxAge`，当前管理集合使用 `Infinity`。
-- SPA 只值导入 client-safe 的 `@geektr.cloud/acrux-core` 与 `@geektr.cloud/acrux-auth`；`@geektr.cloud/acrux-server` 和 `@geektr.cloud/acrux-auth/server` 仅供 Worker。npm UI、Acrux Auth 与本地 registry 组件均由宿主 Tailwind `@source` 扫描。
+- SPA 只值导入 client-safe 的 `@geektr.cloud/acrux-core` 与 `@geektr.cloud/acrux-auth`；`@geektr.cloud/acrux-server` 和 `@geektr.cloud/acrux-auth/server` 仅供 Worker。全部 Vue UI 来自本地 registry 副本，并由宿主 Tailwind `@source` 扫描。
 - 标签选择使用 `useAllTagsStore`，同时覆盖注册 Tag 与 Node 上的隐式标签。
-- UI 从 registry 写入的 `@/components/acrux-ui/{base,display,fields,page,actions}` 和 `@/components/ui/<primitive>` 导入。升级时重新 add 对应 registry 组并人工合并本地修改，不改写组件内部的相对 import；`src/views/` 中只保留领域组件，路由与实际参数以 `src/router/index.ts` 为准。
+- UI 从 registry 写入的 `@/components/acrux-ui/{base,display,fields,page,actions,auth}` 和 `@/components/ui/<primitive>` 导入。升级时重新 add 对应 registry 组并人工合并本地修改，不改写组件内部的相对 import；`src/views/` 中只保留领域组件，路由与实际参数以 `src/router/index.ts` 为准。
 - 401 统一复用 `src/utils/api.ts` 的共享 handler：`useHonoApi` 由启动时的 interceptor 接入，`rpc()` 和 raw fetch 分别使用共享封装；非 JSON 或文本响应不要交给 JSON helper。
 
 ## 关键不变量

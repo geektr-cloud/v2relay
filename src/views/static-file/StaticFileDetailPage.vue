@@ -5,8 +5,9 @@ import { useRouter } from "vue-router";
 import { Edit, RefreshCw } from "@lucide/vue";
 import { useStaticFileStore } from "@/stores/static-files";
 import { PageDetail } from "@/components/acrux-ui/page";
-import { RemovalButton, useFormModel } from "@/components/acrux-ui/actions";
-import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { RemovalBtn, useFormModel } from "@/components/acrux-ui/actions";
+import { CopyBtn, IconBtn } from "@/components/acrux-ui/base";
+import { Separator } from "@/components/ui/separator";
 import { CopyTag, DataItem, DataView, DateFormatter as DateView, Link } from "@/components/acrux-ui/display";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,7 +101,7 @@ const onRemoved = () => {
         :title="`编辑静态文件 ${item.name}`"
         @click="update(item.id)"
       />
-      <RemovalButton
+      <RemovalBtn
         v-show="item"
         :ctx="removal"
         :message="`确定删除静态文件 ${item?.name}？不可恢复。`"
@@ -118,7 +119,7 @@ const onRemoved = () => {
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
-              <VSeparator />
+              <Separator as="span" orientation="vertical" class="mx-1" />
               <CopyBtn :value="item.id" label="复制静态文件 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>

@@ -4,8 +4,9 @@ import { useRouteParams } from "@vueuse/router";
 import { useRouter } from "vue-router";
 import { Edit, RefreshCw } from "@lucide/vue";
 import { useAsyncState, useHonoApi } from "@geektr.cloud/acrux-core";
-import { ConfirmPopover, RemovalButton, useFormModel, type ConfirmAction } from "@/components/acrux-ui/actions";
-import { CopyBtn, IconBtn, VSeparator } from "@/components/acrux-ui/base";
+import { ConfirmPopover, RemovalBtn, useFormModel, type ConfirmAction } from "@/components/acrux-ui/actions";
+import { CopyBtn, IconBtn } from "@/components/acrux-ui/base";
+import { Separator } from "@/components/ui/separator";
 import { CodeBlock, CopyTag, DataItem, DataView, Notice, QrBtn, Route } from "@/components/acrux-ui/display";
 import { PageDetail } from "@/components/acrux-ui/page";
 import { Badge } from "@/components/ui/badge";
@@ -106,7 +107,7 @@ const onRemoved = () => {
         :title="`编辑配置 ${item.name}`"
         @click="update(item.id)"
       />
-      <RemovalButton
+      <RemovalBtn
         v-show="item"
         :ctx="removal"
         :message="`确定删除配置 ${item?.name}？不可恢复。`"
@@ -124,7 +125,7 @@ const onRemoved = () => {
           <DataView>
             <DataItem label="ID">
               {{ item.id }}
-              <VSeparator />
+              <Separator as="span" orientation="vertical" class="mx-1" />
               <CopyBtn :value="item.id" label="复制配置 ID" />
             </DataItem>
             <DataItem label="名称">{{ item.name }}</DataItem>
@@ -133,7 +134,7 @@ const onRemoved = () => {
             <DataItem label="订阅 Token">
               <CopyTag v-if="item.apiToken" :value="item.apiToken" copy-label="复制订阅 Token" />
               <span v-else class="text-muted-foreground text-xs">未生成，点击轮换</span>
-              <VSeparator />
+              <Separator as="span" orientation="vertical" class="mx-1" />
               <ConfirmPopover
                 message="轮换后旧订阅链接立即失效，确认轮换？"
                 :ctx="rotateAction"
@@ -162,7 +163,7 @@ const onRemoved = () => {
               <CopyTag v-if="subUrl" :value="subUrl" copy-label="复制订阅链接" />
               <span v-else class="text-muted-foreground text-xs">需先轮换生成订阅 Token</span>
               <template v-if="subUrl">
-                <VSeparator />
+                <Separator as="span" orientation="vertical" class="mx-1" />
                 <QrBtn :value="subUrl" small label="查看订阅链接二维码" modal-title="订阅链接" />
               </template>
             </DataItem>
@@ -170,7 +171,7 @@ const onRemoved = () => {
               <div class="max-w-[40ch]">
                 <CopyTag :value="importUrl" copy-label="复制 Clash 导入链接" />
               </div>
-              <VSeparator />
+              <Separator as="span" orientation="vertical" class="mx-1" />
               <QrBtn :value="importUrl" small label="查看 Clash 导入链接二维码" modal-title="Clash 导入链接" />
             </DataItem>
             <DataItem label="节点筛选">

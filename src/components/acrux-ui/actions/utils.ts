@@ -55,7 +55,7 @@ export const useFormModel = (loader: FormModelLoader, options: UseFormModelOptio
           VueFinalModal,
           {
             class: "flex overflow-y-auto py-[10vh]",
-            contentClass: "m-auto flex w-full flex-col max-w-5xl px-4",
+            contentClass: "m-auto flex w-full max-w-md flex-col px-4",
             focusTrap: { returnFocusOnDeactivate: true },
             escToClose: true,
             zIndexFn: ({ index }) => 50 + index,
@@ -64,19 +64,25 @@ export const useFormModel = (loader: FormModelLoader, options: UseFormModelOptio
           },
           {
             default: () =>
-              h(Card, null, {
-                default: () =>
-                  h(
-                    CardContent,
-                    { class: "flex flex-col gap-3" },
-                    {
-                      default: () => [
-                        options.title ? h("h2", { id: titleId, class: "text-sm font-semibold" }, options.title) : null,
-                        h(AsyncForm, { id: id.value, onClose: handleClose }),
-                      ],
-                    },
-                  ),
-              }),
+              h(
+                Card,
+                { class: "w-full" },
+                {
+                  default: () =>
+                    h(
+                      CardContent,
+                      { class: "flex flex-col gap-3" },
+                      {
+                        default: () => [
+                          options.title
+                            ? h("h2", { id: titleId, class: "text-sm font-semibold" }, options.title)
+                            : null,
+                          h(AsyncForm, { id: id.value, onClose: handleClose }),
+                        ],
+                      },
+                    ),
+                },
+              ),
           },
         );
     },

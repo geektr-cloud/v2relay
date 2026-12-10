@@ -1,6 +1,7 @@
 import type { Component } from "vue";
 import { defineAsyncComponent, defineComponent, h } from "vue";
 import { createAsyncLoaderRetry, Text } from "../base";
+import { Spinner } from "../../ui/spinner";
 import AsyncError from "./AsyncError.vue";
 
 export interface AsyncViewOptions {
@@ -22,11 +23,10 @@ export const defineAsyncView = <T extends Component>(loader: AsyncViewLoader<T>,
       inheritAttrs: false,
       setup() {
         return () =>
-          h(
-            Text,
-            { variant: "muted", role: "status", class: "py-4" },
-            { default: () => options.loadingText ?? "加载中…" },
-          );
+          h("div", { class: "flex items-center gap-2 py-4", role: "status" }, [
+            h(Spinner, { "aria-hidden": "true" }),
+            h(Text, { variant: "muted" }, { default: () => options.loadingText ?? "加载中…" }),
+          ]);
       },
     }),
     errorComponent: defineComponent({
